@@ -1,12 +1,14 @@
 # Recommender configuration (FR-E-06). Read by recsys.config.RecommenderConfig.
-# Starting weights come from the project brief. Phase 4 tunes them on the VALIDATION split only;
-# see docs/04_evaluation.md for the tuned values and the evidence behind them.
-version: 1
+# Weights tuned on the VALIDATION split of the synthetic dataset (Phase 4, docs/04_evaluation.md §2.4).
+# Brief's starting weights were semantic 0.35, skill 0.35, preference 0.15, collaborative 0.15.
+# Caveats (04_evaluation.md §8): tuned on SYNTHETIC data; preference = 0 means stated preferences do not
+# change the score (they are still shown as matched preferences); retune when real interaction data exists.
+version: 2
 weights:               # must sum to 1.0
-  semantic: 0.35
-  skill: 0.35
-  preference: 0.15
-  collaborative: 0.15
+  semantic: 0.4
+  skill: 0.1
+  preference: 0.0
+  collaborative: 0.5
 skill_match:
   required_weight: 2.0
   preferred_weight: 1.0

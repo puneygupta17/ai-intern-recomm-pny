@@ -1979,6 +1979,12 @@ One database transaction per request, managed by the session dependency: commit 
 | `02_analysis.md` §7 (RTM) | FR-S-17 endpoint is `POST /students/me/delete-account` (was `DELETE /students/me`). The design-element column is now final, not provisional. |
 | `02_analysis.md` §5.4 (DFD 4.0) | Profile vectors are computed per request, not cached in D9; D9 holds internship vectors only (`internship_embeddings` table plus the in-memory matrix). |
 | SRS FR-S-07 | Clarified: confirmed resume skills are **added** to existing skills (never replace them); removing a skill is done on the profile. |
+| §7.4c preference match (Phase 4) | Applicability now depends on the **student only**: the city sub-score applies whenever the student listed cities, and a remote internship counts as a location match. Every internship then gets a value, so final scores stay comparable across internships (per-internship rescaling would have made them incomparable). |
+| §7.1 weights (Phase 4) | `weights.yaml` now holds the weights tuned on validation data: semantic 0.4, skill 0.1, preference 0.0, collaborative 0.5 (`04_evaluation.md` §2.4, §8). |
+| §2.4 layout (Phase 4) | PDF text extraction lives in `recsys/resume.py` (works on bytes, no file I/O) so the backend and the parser evaluation share it. `datagen/` and `evaluation/` are sibling packages in `ml/`. |
+| §7.12 baselines (Phase 4) | The evaluation also reports an *oracle* ranker using the generator's hidden utility, as a ceiling reference (not a model). |
+| §7.12 evaluation split (Phase 4) | A **global temporal split** (one pair of cut-off dates for all students: test = last 12 days, validation = the 6 days before), so no future behaviour of any student reaches the collaborative or popularity models. Evaluation lives in `ml/evaluation/`, not in `recsys` (the baselines that are not part of production stay out of the production package). |
+| §7.6 collaborative component (Phase 4) | The collaborative score is computed for every non-cold-start student whenever a model is loaded, even if its configured weight is 0, so weight overrides (tuning, ablation) and explanations see the same component values. |
 
 ### 10.3 Requirement → design coverage
 
