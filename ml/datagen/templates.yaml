@@ -1,0 +1,120 @@
+# Text templates and priors for the SYNTHETIC data generator. Not used by the recommender.
+
+company_prefixes: [Nimbus, Quantra, Velora, Brightpath, Corvanta, Lumio, Tessar, Orbitly, Kestrel, Zephyrine,
+                   Arvexa, Solvane, Cindral, Halvio, Prismora, Trelix, Vantiq, Mirevo, Ostria, Pelora]
+company_suffixes: [Labs, Systems, Analytics, Technologies, Digital, Works, Solutions, Studio, Networks, Innovations]
+
+# Which categories students of each branch tend to be interested in (relative weights).
+branch_interest_priors:
+  Computer Science: {web_dev: 3, backend: 3, mobile_dev: 2, data_science: 2, machine_learning: 3, devops_cloud: 2, cybersecurity: 1, data_analytics: 1}
+  Information Technology: {web_dev: 3, backend: 3, mobile_dev: 2, devops_cloud: 2, cybersecurity: 2, data_analytics: 1, data_science: 1}
+  Artificial Intelligence and Data Science: {machine_learning: 4, data_science: 4, data_analytics: 2, backend: 1}
+  Electronics and Communication: {embedded_iot: 4, machine_learning: 1, web_dev: 1, backend: 1, data_analytics: 1}
+  Electrical Engineering: {embedded_iot: 4, data_analytics: 1, machine_learning: 1}
+  Mechanical Engineering: {embedded_iot: 2, data_analytics: 2, business_analysis: 1, ui_ux: 1}
+  Civil Engineering: {data_analytics: 2, business_analysis: 2, ui_ux: 1}
+  Mathematics: {data_science: 3, data_analytics: 3, machine_learning: 2, business_analysis: 1}
+  Physics: {data_science: 2, machine_learning: 2, embedded_iot: 1, data_analytics: 1}
+  Commerce: {business_analysis: 4, data_analytics: 2, digital_marketing: 2}
+  Management: {business_analysis: 3, digital_marketing: 3, data_analytics: 2}
+  Design: {ui_ux: 5, digital_marketing: 2, web_dev: 1}
+
+degree_branches:
+  B.Tech: [Computer Science, Information Technology, Artificial Intelligence and Data Science, Electronics and Communication, Electrical Engineering, Mechanical Engineering, Civil Engineering]
+  B.E.: [Computer Science, Information Technology, Electronics and Communication, Electrical Engineering, Mechanical Engineering, Civil Engineering]
+  BCA: [Computer Science, Information Technology]
+  B.Sc: [Computer Science, Mathematics, Physics, Artificial Intelligence and Data Science]
+  BBA: [Management]
+  B.Com: [Commerce]
+  B.Des: [Design]
+  MCA: [Computer Science, Information Technology]
+  M.Tech: [Computer Science, Artificial Intelligence and Data Science, Electronics and Communication]
+  MBA: [Management]
+degree_weights: {B.Tech: 40, B.E.: 10, BCA: 10, B.Sc: 8, BBA: 6, B.Com: 6, B.Des: 4, MCA: 7, M.Tech: 4, MBA: 5}
+
+# Per category: base stipend (₹/month), relevant branches for eligibility restrictions, titles, phrases.
+categories:
+  web_dev:
+    stipend: 12000
+    branches: [Computer Science, Information Technology, Artificial Intelligence and Data Science]
+    titles: [Web Development Intern, Frontend Developer Intern, Full Stack Developer Intern, Web Engineering Intern]
+    phrases: ["Build responsive web pages for our customer portal.", "Turn design mock-ups into reusable UI components.",
+              "Improve page load times and accessibility.", "Integrate frontend screens with backend APIs.",
+              "Write tests and fix bugs reported by users.", "Work in short sprints with designers and backend engineers."]
+  backend:
+    stipend: 14000
+    branches: [Computer Science, Information Technology]
+    titles: [Backend Developer Intern, Software Engineering Intern, API Development Intern, Server-side Intern]
+    phrases: ["Design and build REST endpoints for internal services.", "Model data and write efficient database queries.",
+              "Add logging, monitoring and error handling to services.", "Write unit and integration tests.",
+              "Refactor legacy modules for maintainability.", "Review code with senior engineers."]
+  mobile_dev:
+    stipend: 12000
+    branches: [Computer Science, Information Technology]
+    titles: [Android Developer Intern, Mobile App Developer Intern, Flutter Developer Intern, iOS Developer Intern]
+    phrases: ["Build new screens for our consumer mobile app.", "Fix crashes and improve app performance.",
+              "Integrate push notifications and offline storage.", "Publish builds to internal testers.",
+              "Collaborate with designers on smooth user flows.", "Consume REST APIs from the mobile client."]
+  data_science:
+    stipend: 15000
+    branches: [Computer Science, Artificial Intelligence and Data Science, Mathematics, Physics]
+    titles: [Data Science Intern, Data Scientist Intern, Research Data Intern, Applied Statistics Intern]
+    phrases: ["Explore large datasets to find patterns that guide product decisions.", "Build and validate predictive models.",
+              "Run statistical tests on experiment results.", "Clean and prepare data from several sources.",
+              "Present findings to business stakeholders.", "Automate recurring analysis in notebooks."]
+  machine_learning:
+    stipend: 18000
+    branches: [Computer Science, Artificial Intelligence and Data Science, Electronics and Communication, Mathematics]
+    titles: [Machine Learning Intern, AI Engineering Intern, Deep Learning Intern, NLP Intern]
+    phrases: ["Train and evaluate machine learning models on real data.", "Experiment with neural network architectures.",
+              "Build data pipelines for model training.", "Deploy models behind simple APIs.",
+              "Read research papers and reproduce results.", "Measure model quality and track experiments."]
+  data_analytics:
+    stipend: 10000
+    branches: [Computer Science, Information Technology, Mathematics, Commerce, Management, Artificial Intelligence and Data Science]
+    titles: [Data Analyst Intern, Business Intelligence Intern, Reporting Analyst Intern, Analytics Intern]
+    phrases: ["Build dashboards that track key business metrics.", "Write queries to answer questions from managers.",
+              "Clean messy spreadsheets and automate reports.", "Analyse sales and customer data.",
+              "Present weekly insights to the team.", "Define and document metrics."]
+  devops_cloud:
+    stipend: 15000
+    branches: [Computer Science, Information Technology]
+    titles: [DevOps Intern, Cloud Engineering Intern, Site Reliability Intern, Infrastructure Intern]
+    phrases: ["Automate build and deployment pipelines.", "Containerise services and manage cloud resources.",
+              "Set up monitoring and alerting.", "Write infrastructure as code.",
+              "Improve reliability of production systems.", "Document runbooks for the operations team."]
+  ui_ux:
+    stipend: 10000
+    branches: [Design, Computer Science, Information Technology]
+    titles: [UI/UX Design Intern, Product Design Intern, Visual Design Intern, UX Research Intern]
+    phrases: ["Design user flows and wireframes for new features.", "Create high-fidelity mock-ups and prototypes.",
+              "Run usability tests with real users.", "Maintain our design system components.",
+              "Work closely with developers during implementation.", "Turn research insights into design changes."]
+  cybersecurity:
+    stipend: 14000
+    branches: [Computer Science, Information Technology, Electronics and Communication]
+    titles: [Cybersecurity Intern, Security Analyst Intern, Penetration Testing Intern, Network Security Intern]
+    phrases: ["Assess web applications for common vulnerabilities.", "Monitor network traffic for suspicious activity.",
+              "Help harden servers and cloud configurations.", "Write security reports with clear fixes.",
+              "Support incident response exercises.", "Review code for security issues."]
+  embedded_iot:
+    stipend: 11000
+    branches: [Electronics and Communication, Electrical Engineering, Mechanical Engineering, Computer Science]
+    titles: [Embedded Systems Intern, IoT Developer Intern, Firmware Intern, Hardware Design Intern]
+    phrases: ["Write firmware for sensor-based devices.", "Prototype connected devices and test them in the lab.",
+              "Debug hardware and software integration issues.", "Design and test small circuit boards.",
+              "Collect and send sensor data to the cloud.", "Optimise code for low-power microcontrollers."]
+  digital_marketing:
+    stipend: 7000
+    branches: [Management, Commerce, Design]
+    titles: [Digital Marketing Intern, Social Media Intern, Content Marketing Intern, Growth Marketing Intern]
+    phrases: ["Plan and run social media campaigns.", "Write blog posts and marketing copy.",
+              "Track campaign performance and report results.", "Improve search rankings for our website.",
+              "Create visual content for posts and ads.", "Research competitors and audience trends."]
+  business_analysis:
+    stipend: 9000
+    branches: [Management, Commerce, Mathematics]
+    titles: [Business Analyst Intern, Finance Intern, Strategy Intern, Operations Analyst Intern]
+    phrases: ["Analyse business processes and suggest improvements.", "Build financial models and forecasts.",
+              "Prepare presentations for leadership reviews.", "Gather requirements from internal teams.",
+              "Research markets and competitors.", "Track project milestones and budgets."]
