@@ -212,7 +212,7 @@ Likelihood (L) and impact (I) are rated 1 (low) to 3 (high). **Score = L × I.**
 
 - [x] `CLAUDE.md`, folder structure, Git repository, `.env.example`
 - [x] `docs/00_project_plan.md` (this document)
-- [ ] `docs/01_requirements.md`
+- [x] `docs/01_requirements.md`
 - [ ] `docs/02_analysis.md`
 - [ ] `docs/03_design.md`
 - [ ] `docs/04_evaluation.md`

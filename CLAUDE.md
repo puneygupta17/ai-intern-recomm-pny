@@ -4,8 +4,10 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 
 ## Current status
 
-- **Current phase:** Phase 0 (Setup and planning). **Done; waiting for "continue".**
-- **Next phase:** Phase 1 (Requirement gathering) → `docs/01_requirements.md`
+- **Current phase:** Phase 1 (Requirement gathering). **Done; waiting for "continue".**
+- **Next phase:** Phase 2 (System analysis) → `docs/02_analysis.md`
+- **Open issues:** OI-1 to OI-4 in `docs/01_requirements.md` §4.1 (proposed defaults, waiting for the user's decision)
+- **Pending real-world input:** survey (E1), recruiter interviews (E2) and [VERIFY] items in the existing-system study. Leave §6 results blank until the user supplies real responses.
 - **Timeline:** 14 weeks, from Tue 8 Dec 2026 to Sun 14 Mar 2027 (plan in `docs/00_project_plan.md`)
 - **Team:** solo developer. The project is a CV/portfolio piece with no college report template, so use a standard report structure and IEEE-style references.
 
@@ -52,7 +54,7 @@ tests/     cross-module system/integration tests (unit tests live next to their 
 - JavaScript: functional React components with hooks, `camelCase`, one component per file.
 - Configuration comes from environment variables (`.env`, loaded by pydantic-settings). Recommender weights live in `ml/config/weights.yaml`.
 - Diagrams are in Mermaid, inside the markdown docs.
-- Requirement IDs: `FR-S-xx` (student), `FR-R-xx` (recruiter), `FR-A-xx` (admin), `NFR-xx`. Test IDs: `TC-xx`.
+- Requirement IDs: `FR-S-xx` (student), `FR-R-xx` (recruiter), `FR-A-xx` (admin), `FR-E-xx` (recommendation engine and data processing), `NFR-xx`, business rules `BR-xx`, open issues `OI-x`. Test IDs: `TC-xx`. The SRS (`docs/01_requirements.md`) is the source of truth for IDs.
 - Fairness: gender, religion, caste, name and photo are never stored as ranking features and never read by the recommender.
 - Commit messages are imperative ("Add eligibility filter"), with one logical change per commit.
 
@@ -75,8 +77,8 @@ python3.11 -m venv .venv && source .venv/bin/activate
 | Phase | Status | Output |
 |---|---|---|
 | 0 Setup and planning | ✅ done | folder structure, Git, `.gitignore`, `.env.example`, `docs/00_project_plan.md` |
-| 1 Requirements | ⏳ next | `docs/01_requirements.md` |
-| 2 Analysis | — | `docs/02_analysis.md` |
+| 1 Requirements | ✅ done | `docs/01_requirements.md`: 44 FRs (35 Must, 9 Should), 25 NFRs, 9 business rules, survey and interview instruments |
+| 2 Analysis | ⏳ next | `docs/02_analysis.md` |
 | 3 Design | — | `docs/03_design.md` |
 | 4 Data and ML | — | `ml/`, `docs/04_evaluation.md` |
 | 5 Backend | — | `backend/` |
