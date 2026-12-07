@@ -65,9 +65,17 @@ class CachedEmbedder:
         self.name = inner.name
         self.path = Path(cache_path)
         self._cache: dict[str, np.ndarray] = {}
+        self._dirty = False
         if self.path.exists():
             data = np.load(self.path)
             self._cache = {k: data[k] for k in data.files}
+
+    def flush(self) -> None:
+        """Write new vectors to disk (call once at the end, not on every miss)."""
+        if self._dirty:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            np.savez(self.path, **self._cache)
+            self._dirty = False
 
     @staticmethod
     def _key(text: str) -> str:
@@ -80,8 +88,7 @@ class CachedEmbedder:
             vecs = self.inner.encode([t for _, t in missing])
             for (k, _), v in zip(missing, vecs):
                 self._cache[k] = v
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            np.savez(self.path, **self._cache)
+            self._dirty = True
         return np.stack([self._cache[k] for k in keys]) if keys else np.zeros((0, 0), np.float32)
 
 

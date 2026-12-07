@@ -157,7 +157,7 @@ class HybridRecommender:
         prefs = [preference_match(s, i, self.config) for i in candidates]
         cold = self.is_cold_start(s)
         collab = None
-        if not cold and self.collaborative is not None and self.config.weights["collaborative"] > 0:
+        if not cold and self.collaborative is not None:
             collab = self.collaborative.score(s.history, [i.internship_id for i in candidates])
         return ComponentScores(candidates, sem, skills, prefs, collab, s.has_preferences, cold)
 
