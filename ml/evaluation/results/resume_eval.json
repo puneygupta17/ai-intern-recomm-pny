@@ -1,0 +1,14 @@
+{
+  "synthetic": true,
+  "resumes": 60,
+  "true_skills": 609,
+  "tp": 609,
+  "fp": 40,
+  "fn": 0,
+  "precision": 0.938366718027735,
+  "recall": 1.0,
+  "f1": 0.9682034976152624,
+  "latency_ms_p50": 5.5578749743290246,
+  "latency_ms_max": 24.379125039558858,
+  "pages_max": 1
+}
