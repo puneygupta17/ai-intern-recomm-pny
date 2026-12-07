@@ -4,8 +4,9 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 
 ## Current status
 
-- **Current phase:** Phase 3 (System design). **Done (design freeze, M2); waiting for "continue".**
-- **Next phase:** Phase 4 (Data and ML) → `ml/` (recsys package, data generator, evaluation) and `docs/04_evaluation.md`.
+- **Current phase:** Phase 5 (Backend) → `backend/`. Phase 4 is done (M3).
+- **Autonomy:** the user asked to run phases back to back without waiting for "continue"; still write each phase summary and commit. Stop only for something critical.
+- **Phase 4 findings to carry forward:** tuned weights in `weights.yaml` are 0.4/0.1/0.0/0.5 (preference = 0, so preferences are shown but do not score). The hybrid ties pure collaborative overall and is weakest for cold-start students. Human labels (`data/labelling/`) and real resumes are pending.
 - **Design is frozen:** any change to the schema, API or algorithm must be recorded in `docs/03_design.md` §10.2 and reflected in the traceability matrix (`docs/02_analysis.md` §7).
 - **Decisions:** OI-1 to OI-4 are resolved (`docs/01_requirements.md` §4.1): show ineligible internships in search, labelled; hard-delete on account deletion; no re-approval after edits; withdraw only before shortlisting.
 - **Pending real-world input:** survey (E1), recruiter interviews (E2) and [VERIFY] items in the existing-system study. Leave §6 results blank until the user supplies real responses.
@@ -79,7 +80,12 @@ python3.11 -m venv .venv && source .venv/bin/activate
 
 # Mermaid check: every doc diagram must parse (validator: mermaid@11 + jsdom; note it does not check Gantt dates)
 # Feasibility spike (Phase 2): python ml/spikes/feasibility_spike.py [threads]
-# Phase 4+: ML (TBD)
+# Phase 4 ML (from ml/, venv active; set HF_HUB_OFFLINE=1):
+#   pip install -r requirements-dev.txt && pip install -e .     # pins in requirements.txt, full freeze in requirements.lock.txt
+#   pytest -q                                   # 95 tests
+#   python -m datagen.generate                  # synthetic data → data/processed/synthetic/ (seed 42)
+#   python -m evaluation.run                    # → ml/evaluation/results/results.json (~30 s)
+#   python -m evaluation.resume_eval | evaluation.figures | evaluation.labelling build|score
 # Phase 5+: backend (TBD) — uvicorn, alembic upgrade head, pytest
 # Phase 6+: frontend (TBD) — npm run dev, npm test
 # Phase 8: docker compose up --build
@@ -100,8 +106,8 @@ python3.11 -m venv .venv && source .venv/bin/activate
 | 1 Requirements | ✅ done | `docs/01_requirements.md`: 44 FRs (35 Must, 9 Should), 25 NFRs, 9 business rules, survey and interview instruments |
 | 2 Analysis | ✅ done | `docs/02_analysis.md`: feasibility (with a measured embedding spike), 20 use cases, DFD 0/1/2, 3 activity diagrams, traceability matrix (78 planned test cases) |
 | 3 Design | ✅ done | `docs/03_design.md`: architecture, class/sequence/component/deployment diagrams, 26-table 3NF schema, 55 endpoints, algorithm pseudocode, 11 wireframes, 16 recorded design decisions |
-| 4 Data and ML | ⏳ next | `ml/`, `docs/04_evaluation.md` |
-| 5 Backend | — | `backend/` |
+| 4 Data and ML | ✅ done | `ml/recsys` (hybrid engine), `ml/datagen` (hidden-utility synthetic data), `ml/evaluation`; `docs/04_evaluation.md`: tuned hybrid NDCG@10 0.155 vs collaborative 0.159 (tie), TF-IDF 0.103, random 0.006; p95 13 ms |
+| 5 Backend | ⏳ next | `backend/` |
 | 6 Frontend | — | `frontend/` |
 | 7 Testing | — | `docs/05_testing.md` |
 | 8 Deployment and docs | — | `docker-compose.yml`, README, user manual, report |
