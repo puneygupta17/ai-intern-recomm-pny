@@ -1,0 +1,24 @@
+# Recommender configuration (FR-E-06). Read by recsys.config.RecommenderConfig.
+# Starting weights come from the project brief. Phase 4 tunes them on the VALIDATION split only;
+# see docs/04_evaluation.md for the tuned values and the evidence behind them.
+version: 1
+weights:               # must sum to 1.0
+  semantic: 0.35
+  skill: 0.35
+  preference: 0.15
+  collaborative: 0.15
+skill_match:
+  required_weight: 2.0
+  preferred_weight: 1.0
+preference:
+  hybrid_partial_credit: 0.5
+  duration_penalty_per_month: 0.25
+cold_start_threshold: 5
+top_n: 10
+max_per_company: 2
+collaborative:
+  interaction_weights: {view: 1.0, save: 3.0, apply: 5.0}
+  neighbours: 50
+  rebuild_after_seconds: 900
+embedding:
+  model: sentence-transformers/all-MiniLM-L6-v2

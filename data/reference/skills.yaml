@@ -1,0 +1,177 @@
+# Curated skill dictionary (FR-E-09, FR-A-05).
+# name:           canonical display name
+# type:           language | framework | library | tool | platform | concept | soft
+# aliases:        other spellings that resolve to this skill ("ReactJS" -> React)
+# domains:        category keys (reference.yaml) where the skill is commonly needed; used by the
+#                 synthetic data generator only, never by the recommender
+# case_sensitive: match name and aliases case-sensitively in resume text. Used for names that are
+#                 also ordinary English words or initials ("C", "R", "Go", "Excel", "Swift").
+skills:
+  # ---------- programming languages ----------
+  - {name: Python, type: language, aliases: [Python3, Python 3], domains: [data_science, machine_learning, backend, data_analytics, devops_cloud]}
+  - {name: Java, type: language, aliases: [Core Java, Java SE], domains: [backend, mobile_dev]}
+  - {name: JavaScript, type: language, aliases: [JS, Javascript ES6, ECMAScript, ES6], domains: [web_dev, backend, mobile_dev]}
+  - {name: TypeScript, type: language, aliases: [TS], domains: [web_dev, backend]}
+  - {name: C, type: language, aliases: [C language, C programming, ANSI C], domains: [embedded_iot], case_sensitive: true}
+  - {name: C++, type: language, aliases: [CPP, C plus plus], domains: [embedded_iot, backend]}
+  - {name: C#, type: language, aliases: [C Sharp, CSharp], domains: [backend]}
+  - {name: Go, type: language, aliases: [Golang], domains: [backend, devops_cloud], case_sensitive: true}
+  - {name: Kotlin, type: language, aliases: [], domains: [mobile_dev]}
+  - {name: Swift, type: language, aliases: [Swift 5], domains: [mobile_dev], case_sensitive: true}
+  - {name: Dart, type: language, aliases: [], domains: [mobile_dev], case_sensitive: true}
+  - {name: R, type: language, aliases: [R programming, R language, RStudio], domains: [data_science, data_analytics], case_sensitive: true}
+  - {name: SQL, type: language, aliases: [Structured Query Language, T-SQL, PL/SQL], domains: [data_analytics, data_science, backend, business_analysis]}
+  - {name: PHP, type: language, aliases: [], domains: [web_dev, backend]}
+  - {name: Ruby, type: language, aliases: [], domains: [backend], case_sensitive: true}
+  - {name: Rust, type: language, aliases: [Rust lang], domains: [backend, embedded_iot], case_sensitive: true}
+  - {name: MATLAB, type: language, aliases: [Matlab], domains: [embedded_iot, data_science]}
+  - {name: Bash, type: language, aliases: [Shell scripting, Bash scripting], domains: [devops_cloud, cybersecurity]}
+  - {name: HTML, type: language, aliases: [HTML5], domains: [web_dev, digital_marketing]}
+  - {name: CSS, type: language, aliases: [CSS3], domains: [web_dev, ui_ux]}
+
+  # ---------- web frameworks and libraries ----------
+  - {name: React, type: framework, aliases: [ReactJS, React.js, React JS], domains: [web_dev]}
+  - {name: Angular, type: framework, aliases: [AngularJS, Angular 2+], domains: [web_dev]}
+  - {name: Vue.js, type: framework, aliases: [Vue, VueJS, Vue JS], domains: [web_dev]}
+  - {name: Next.js, type: framework, aliases: [NextJS, Next JS], domains: [web_dev]}
+  - {name: Node.js, type: platform, aliases: [NodeJS, Node JS], domains: [web_dev, backend]}
+  - {name: Express.js, type: framework, aliases: [ExpressJS, Express JS], domains: [backend, web_dev]}
+  - {name: Django, type: framework, aliases: [Django REST Framework, DRF], domains: [backend, web_dev]}
+  - {name: Flask, type: framework, aliases: [], domains: [backend]}
+  - {name: FastAPI, type: framework, aliases: [Fast API], domains: [backend]}
+  - {name: Spring Boot, type: framework, aliases: [SpringBoot, Spring Framework], domains: [backend]}
+  - {name: Laravel, type: framework, aliases: [], domains: [web_dev, backend]}
+  - {name: Ruby on Rails, type: framework, aliases: [Rails, RoR], domains: [backend]}
+  - {name: Tailwind CSS, type: framework, aliases: [Tailwind, TailwindCSS], domains: [web_dev, ui_ux]}
+  - {name: Bootstrap, type: framework, aliases: [], domains: [web_dev]}
+  - {name: Redux, type: library, aliases: [Redux Toolkit], domains: [web_dev]}
+  - {name: jQuery, type: library, aliases: [JQuery], domains: [web_dev]}
+  - {name: GraphQL, type: concept, aliases: [Graph QL], domains: [backend, web_dev]}
+  - {name: REST APIs, type: concept, aliases: [REST API, RESTful APIs, RESTful API], domains: [backend, web_dev, mobile_dev]}
+
+  # ---------- mobile ----------
+  - {name: Android, type: platform, aliases: [Android development, Android SDK], domains: [mobile_dev]}
+  - {name: Flutter, type: framework, aliases: [], domains: [mobile_dev]}
+  - {name: React Native, type: framework, aliases: [ReactNative], domains: [mobile_dev]}
+  - {name: Jetpack Compose, type: framework, aliases: [], domains: [mobile_dev]}
+  - {name: SwiftUI, type: framework, aliases: [Swift UI], domains: [mobile_dev]}
+  - {name: Firebase, type: platform, aliases: [Google Firebase], domains: [mobile_dev, web_dev]}
+
+  # ---------- data science / ML ----------
+  - {name: Pandas, type: library, aliases: [], domains: [data_science, data_analytics, machine_learning]}
+  - {name: NumPy, type: library, aliases: [Numpy], domains: [data_science, machine_learning]}
+  - {name: Matplotlib, type: library, aliases: [], domains: [data_science, data_analytics]}
+  - {name: Seaborn, type: library, aliases: [], domains: [data_science, data_analytics]}
+  - {name: Scikit-learn, type: library, aliases: [sklearn, scikit learn, SciKit-Learn], domains: [machine_learning, data_science]}
+  - {name: TensorFlow, type: library, aliases: [Tensorflow 2], domains: [machine_learning]}
+  - {name: PyTorch, type: library, aliases: [Pytorch], domains: [machine_learning]}
+  - {name: Keras, type: library, aliases: [], domains: [machine_learning]}
+  - {name: OpenCV, type: library, aliases: [Open CV], domains: [machine_learning, embedded_iot]}
+  - {name: Machine Learning, type: concept, aliases: [ML], domains: [machine_learning, data_science]}
+  - {name: Deep Learning, type: concept, aliases: [DL, Neural Networks], domains: [machine_learning]}
+  - {name: Natural Language Processing, type: concept, aliases: [NLP], domains: [machine_learning]}
+  - {name: Computer Vision, type: concept, aliases: [Image Processing], domains: [machine_learning]}
+  - {name: Large Language Models, type: concept, aliases: [LLM, LLMs, Generative AI, GenAI], domains: [machine_learning]}
+  - {name: Hugging Face, type: library, aliases: [HuggingFace, Hugging Face Transformers], domains: [machine_learning]}
+  - {name: Statistics, type: concept, aliases: [Statistical Analysis, Probability and Statistics], domains: [data_science, data_analytics, business_analysis]}
+  - {name: Feature Engineering, type: concept, aliases: [], domains: [machine_learning, data_science]}
+  - {name: Time Series Analysis, type: concept, aliases: [Time Series, Forecasting], domains: [data_science, business_analysis]}
+  - {name: A/B Testing, type: concept, aliases: [AB Testing, Split Testing], domains: [data_analytics, digital_marketing]}
+  - {name: Apache Spark, type: platform, aliases: [PySpark, Spark], domains: [data_science], case_sensitive: true}
+  - {name: Hadoop, type: platform, aliases: [Apache Hadoop], domains: [data_science]}
+  - {name: Jupyter, type: tool, aliases: [Jupyter Notebook, JupyterLab], domains: [data_science, machine_learning]}
+
+  # ---------- analytics / BI ----------
+  - {name: Excel, type: tool, aliases: [MS Excel, Microsoft Excel, Advanced Excel], domains: [data_analytics, business_analysis, digital_marketing], case_sensitive: true}
+  - {name: Power BI, type: tool, aliases: [PowerBI, Microsoft Power BI], domains: [data_analytics, business_analysis]}
+  - {name: Tableau, type: tool, aliases: [], domains: [data_analytics, business_analysis]}
+  - {name: Google Analytics, type: tool, aliases: [GA4], domains: [digital_marketing, data_analytics]}
+  - {name: Data Visualization, type: concept, aliases: [Data Visualisation, Dashboarding], domains: [data_analytics, data_science]}
+  - {name: Data Cleaning, type: concept, aliases: [Data Wrangling, Data Preprocessing], domains: [data_analytics, data_science]}
+  - {name: ETL, type: concept, aliases: [ETL pipelines, Extract Transform Load], domains: [data_analytics, data_science, backend]}
+
+  # ---------- databases ----------
+  - {name: MySQL, type: tool, aliases: [My SQL], domains: [backend, web_dev, data_analytics]}
+  - {name: PostgreSQL, type: tool, aliases: [Postgres, Postgre SQL], domains: [backend, data_analytics]}
+  - {name: MongoDB, type: tool, aliases: [Mongo DB, Mongo], domains: [backend, web_dev]}
+  - {name: Redis, type: tool, aliases: [], domains: [backend]}
+  - {name: SQLite, type: tool, aliases: [], domains: [mobile_dev, backend]}
+  - {name: Oracle Database, type: tool, aliases: [Oracle DB, Oracle SQL], domains: [backend, business_analysis]}
+
+  # ---------- DevOps / cloud ----------
+  - {name: Docker, type: tool, aliases: [Docker Compose, Containerization], domains: [devops_cloud, backend]}
+  - {name: Kubernetes, type: platform, aliases: [K8s], domains: [devops_cloud]}
+  - {name: AWS, type: platform, aliases: [Amazon Web Services, AWS EC2, AWS S3], domains: [devops_cloud, backend]}
+  - {name: Microsoft Azure, type: platform, aliases: [Azure], domains: [devops_cloud]}
+  - {name: Google Cloud Platform, type: platform, aliases: [GCP, Google Cloud], domains: [devops_cloud]}
+  - {name: Linux, type: platform, aliases: [Ubuntu, Unix], domains: [devops_cloud, cybersecurity, embedded_iot, backend]}
+  - {name: Git, type: tool, aliases: [GitHub, Git/GitHub, GitLab, Version Control], domains: [web_dev, backend, mobile_dev, devops_cloud, data_science]}
+  - {name: GitHub Actions, type: tool, aliases: [], domains: [devops_cloud]}
+  - {name: Jenkins, type: tool, aliases: [], domains: [devops_cloud]}
+  - {name: CI/CD, type: concept, aliases: [CICD, CI CD, Continuous Integration], domains: [devops_cloud]}
+  - {name: Terraform, type: tool, aliases: [], domains: [devops_cloud]}
+  - {name: Nginx, type: tool, aliases: [NGINX], domains: [devops_cloud, backend]}
+
+  # ---------- design ----------
+  - {name: Figma, type: tool, aliases: [], domains: [ui_ux, web_dev]}
+  - {name: Adobe XD, type: tool, aliases: [AdobeXD], domains: [ui_ux]}
+  - {name: Adobe Photoshop, type: tool, aliases: [Photoshop], domains: [ui_ux, digital_marketing]}
+  - {name: Adobe Illustrator, type: tool, aliases: [Illustrator], domains: [ui_ux, digital_marketing]}
+  - {name: Wireframing, type: concept, aliases: [Wireframes], domains: [ui_ux]}
+  - {name: Prototyping, type: concept, aliases: [UI Prototyping], domains: [ui_ux]}
+  - {name: User Research, type: concept, aliases: [UX Research, Usability Testing], domains: [ui_ux]}
+  - {name: Canva, type: tool, aliases: [], domains: [digital_marketing, ui_ux]}
+
+  # ---------- security ----------
+  - {name: Network Security, type: concept, aliases: [], domains: [cybersecurity]}
+  - {name: Penetration Testing, type: concept, aliases: [Pentesting, Pen Testing, VAPT], domains: [cybersecurity]}
+  - {name: Ethical Hacking, type: concept, aliases: [], domains: [cybersecurity]}
+  - {name: Wireshark, type: tool, aliases: [], domains: [cybersecurity]}
+  - {name: Burp Suite, type: tool, aliases: [BurpSuite], domains: [cybersecurity]}
+  - {name: Nmap, type: tool, aliases: [], domains: [cybersecurity]}
+  - {name: Kali Linux, type: platform, aliases: [Kali], domains: [cybersecurity]}
+  - {name: Cryptography, type: concept, aliases: [Encryption], domains: [cybersecurity]}
+  - {name: OWASP, type: concept, aliases: [OWASP Top 10], domains: [cybersecurity, web_dev]}
+
+  # ---------- embedded / IoT ----------
+  - {name: Arduino, type: platform, aliases: [], domains: [embedded_iot]}
+  - {name: Raspberry Pi, type: platform, aliases: [RaspberryPi, RPi], domains: [embedded_iot]}
+  - {name: Embedded C, type: language, aliases: [], domains: [embedded_iot]}
+  - {name: Verilog, type: language, aliases: [], domains: [embedded_iot]}
+  - {name: VHDL, type: language, aliases: [], domains: [embedded_iot]}
+  - {name: PCB Design, type: concept, aliases: [PCB], domains: [embedded_iot]}
+  - {name: IoT, type: concept, aliases: [Internet of Things], domains: [embedded_iot]}
+  - {name: RTOS, type: concept, aliases: [FreeRTOS, Real-Time Operating Systems], domains: [embedded_iot]}
+  - {name: Microcontrollers, type: concept, aliases: [Microcontroller, 8051, STM32], domains: [embedded_iot]}
+
+  # ---------- marketing / content ----------
+  - {name: SEO, type: concept, aliases: [Search Engine Optimization, Search Engine Optimisation], domains: [digital_marketing]}
+  - {name: Social Media Marketing, type: concept, aliases: [SMM], domains: [digital_marketing]}
+  - {name: Content Writing, type: concept, aliases: [Content Creation], domains: [digital_marketing]}
+  - {name: Copywriting, type: concept, aliases: [], domains: [digital_marketing]}
+  - {name: Google Ads, type: tool, aliases: [Google AdWords, AdWords], domains: [digital_marketing]}
+  - {name: Email Marketing, type: concept, aliases: [], domains: [digital_marketing]}
+
+  # ---------- business / finance ----------
+  - {name: Financial Modeling, type: concept, aliases: [Financial Modelling], domains: [business_analysis]}
+  - {name: Accounting, type: concept, aliases: [Tally], domains: [business_analysis]}
+  - {name: Business Analysis, type: concept, aliases: [Requirements Gathering], domains: [business_analysis]}
+  - {name: Market Research, type: concept, aliases: [], domains: [business_analysis, digital_marketing]}
+  - {name: PowerPoint, type: tool, aliases: [MS PowerPoint, Microsoft PowerPoint], domains: [business_analysis, digital_marketing]}
+  - {name: Project Management, type: concept, aliases: [], domains: [business_analysis]}
+  - {name: Agile, type: concept, aliases: [Scrum, Agile methodology], domains: [business_analysis, web_dev, backend]}
+  - {name: JIRA, type: tool, aliases: [Jira], domains: [business_analysis, web_dev]}
+
+  # ---------- CS fundamentals / testing ----------
+  - {name: Data Structures and Algorithms, type: concept, aliases: [DSA, Data Structures, Algorithms], domains: [backend, web_dev, mobile_dev, machine_learning]}
+  - {name: Object-Oriented Programming, type: concept, aliases: [OOP, OOPs, OOPS], domains: [backend, mobile_dev]}
+  - {name: Computer Networks, type: concept, aliases: [Networking, TCP/IP], domains: [cybersecurity, devops_cloud]}
+  - {name: System Design, type: concept, aliases: [Low Level Design, High Level Design], domains: [backend]}
+  - {name: Unit Testing, type: concept, aliases: [pytest, JUnit, Jest], domains: [backend, web_dev]}
+  - {name: Selenium, type: tool, aliases: [Selenium WebDriver], domains: [web_dev]}
+
+  # ---------- soft skills ----------
+  - {name: Communication, type: soft, aliases: [Communication Skills, Verbal Communication], domains: [digital_marketing, business_analysis, ui_ux]}
+  - {name: Teamwork, type: soft, aliases: [Team Work, Team Player], domains: [business_analysis]}
+  - {name: Problem Solving, type: soft, aliases: [Problem-solving, Analytical Thinking], domains: [backend, data_analytics, business_analysis]}
+  - {name: Leadership, type: soft, aliases: [Team Leadership], domains: [business_analysis]}

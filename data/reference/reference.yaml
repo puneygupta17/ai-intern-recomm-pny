@@ -1,0 +1,63 @@
+# Reference (lookup) data seeded into the degrees, branches, categories and cities tables (design §5.3).
+# Changed only through migrations (SRS assumption A5).
+
+degrees:
+  - B.Tech
+  - B.E.
+  - BCA
+  - B.Sc
+  - BBA
+  - B.Com
+  - B.Des
+  - MCA
+  - M.Tech
+  - MBA
+
+branches:
+  - Computer Science
+  - Information Technology
+  - Artificial Intelligence and Data Science
+  - Electronics and Communication
+  - Electrical Engineering
+  - Mechanical Engineering
+  - Civil Engineering
+  - Mathematics
+  - Physics
+  - Commerce
+  - Management
+  - Design
+
+# key: stable identifier used in skills.yaml `domains`; name: display name
+categories:
+  - {key: web_dev, name: Web Development}
+  - {key: backend, name: Backend Development}
+  - {key: mobile_dev, name: Mobile App Development}
+  - {key: data_science, name: Data Science}
+  - {key: machine_learning, name: Machine Learning and AI}
+  - {key: data_analytics, name: Data Analytics}
+  - {key: devops_cloud, name: DevOps and Cloud}
+  - {key: ui_ux, name: UI/UX Design}
+  - {key: cybersecurity, name: Cybersecurity}
+  - {key: embedded_iot, name: Embedded Systems and IoT}
+  - {key: digital_marketing, name: Digital Marketing}
+  - {key: business_analysis, name: Business and Finance Analysis}
+
+cities:
+  - {name: Bengaluru, state: Karnataka}
+  - {name: Mumbai, state: Maharashtra}
+  - {name: Pune, state: Maharashtra}
+  - {name: Hyderabad, state: Telangana}
+  - {name: Chennai, state: Tamil Nadu}
+  - {name: New Delhi, state: Delhi}
+  - {name: Gurugram, state: Haryana}
+  - {name: Noida, state: Uttar Pradesh}
+  - {name: Kolkata, state: West Bengal}
+  - {name: Ahmedabad, state: Gujarat}
+  - {name: Jaipur, state: Rajasthan}
+  - {name: Chandigarh, state: Chandigarh}
+  - {name: Indore, state: Madhya Pradesh}
+  - {name: Kochi, state: Kerala}
+  - {name: Coimbatore, state: Tamil Nadu}
+  - {name: Lucknow, state: Uttar Pradesh}
+  - {name: Bhubaneswar, state: Odisha}
+  - {name: Nagpur, state: Maharashtra}
