@@ -4,8 +4,8 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 
 ## Current status
 
-- **Current phase:** Phase 1 (Requirement gathering). **Done; waiting for "continue".**
-- **Next phase:** Phase 2 (System analysis) → `docs/02_analysis.md`
+- **Current phase:** Phase 2 (System analysis). **Done; waiting for "continue".**
+- **Next phase:** Phase 3 (System design) → `docs/03_design.md`. It must finalise the planned design elements in the traceability matrix (`docs/02_analysis.md` §7) and update any renamed endpoints or modules there.
 - **Decisions:** OI-1 to OI-4 are resolved (`docs/01_requirements.md` §4.1): show ineligible internships in search, labelled; hard-delete on account deletion; no re-approval after edits; withdraw only before shortlisting.
 - **Pending real-world input:** survey (E1), recruiter interviews (E2) and [VERIFY] items in the existing-system study. Leave §6 results blank until the user supplies real responses.
 - **Timeline:** 14 weeks, from Tue 8 Dec 2026 to Sun 14 Mar 2027 (plan in `docs/00_project_plan.md`)
@@ -66,11 +66,20 @@ These are filled in as each phase lands.
 # Python environment (from the repo root)
 python3.11 -m venv .venv && source .venv/bin/activate
 
+# Mermaid check: every doc diagram must parse (validator: mermaid@11 + jsdom; note it does not check Gantt dates)
+# Feasibility spike (Phase 2): python ml/spikes/feasibility_spike.py [threads]
 # Phase 4+: ML (TBD)
 # Phase 5+: backend (TBD) — uvicorn, alembic upgrade head, pytest
 # Phase 6+: frontend (TBD) — npm run dev, npm test
 # Phase 8: docker compose up --build
 ```
+
+## Environment facts (checked 8 Dec 2026)
+
+- Machine: Apple M4 (arm64), 16 GB RAM. Python 3.11.15 is used for the project (system python3 is 3.14, which is too new for torch).
+- PostgreSQL 15 is installed through Homebrew but **not running**; start it in Phase 5 (`brew services start postgresql@15`).
+- The spike measured torch 2.15.0, sentence-transformers 6.3.0, numpy 2.4.6, scikit-learn 1.9.1, pandas 3.1.2 and pdfplumber 0.11.11 working together on Python 3.11. Start pinning from these versions in Phase 4.
+- The model `all-MiniLM-L6-v2` is cached in `~/.cache/huggingface` (87 MB) and works with `HF_HUB_OFFLINE=1`.
 
 ## Phase log
 
@@ -78,8 +87,8 @@ python3.11 -m venv .venv && source .venv/bin/activate
 |---|---|---|
 | 0 Setup and planning | ✅ done | folder structure, Git, `.gitignore`, `.env.example`, `docs/00_project_plan.md` |
 | 1 Requirements | ✅ done | `docs/01_requirements.md`: 44 FRs (35 Must, 9 Should), 25 NFRs, 9 business rules, survey and interview instruments |
-| 2 Analysis | ⏳ next | `docs/02_analysis.md` |
-| 3 Design | — | `docs/03_design.md` |
+| 2 Analysis | ✅ done | `docs/02_analysis.md`: feasibility (with a measured embedding spike), 20 use cases, DFD 0/1/2, 3 activity diagrams, traceability matrix (78 planned test cases) |
+| 3 Design | ⏳ next | `docs/03_design.md` |
 | 4 Data and ML | — | `ml/`, `docs/04_evaluation.md` |
 | 5 Backend | — | `backend/` |
 | 6 Frontend | — | `frontend/` |
