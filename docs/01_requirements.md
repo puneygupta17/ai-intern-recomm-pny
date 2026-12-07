@@ -2,7 +2,7 @@
 
 **Project:** AI-Based Internship Recommendation System
 **Phase:** 1 (Requirement gathering), 15–21 Dec 2026
-**Document status:** v1.0 draft. Elicitation results are pending (see §6).
+**Document status:** v1.1. Open issues are resolved (§4.1); elicitation results are pending (see §6).
 
 This document has two parts:
 
@@ -329,7 +329,7 @@ Each requirement lists an acceptance criterion (AC) used to design its test case
 | FR-S-08 | A student can view their top-N recommendations with a match score and reasons. | M | Up to N eligible internships, sorted by score. Each shows the score, matched skills, missing skills, matched preferences and component contributions (FR-E-04). |
 | FR-S-09 | A student can view an internship's detail page with its skill gap: missing required skills and missing preferred skills. | M | The gap lists exactly the internship's required and preferred skills that are not in the student's profile, in two separate lists. |
 | FR-S-10 | A student can view an overall skill-gap summary: the missing skills that appear most often across their top recommendations. | S | The summary lists the missing skills ranked by how many of the top-N recommendations need them. |
-| FR-S-11 | A student can search open, approved internships by keyword and filter by location, work mode, minimum stipend, duration, category and skill, with sorting and pagination. | S | The results match every applied filter. Pagination returns consistent pages. |
+| FR-S-11 | A student can search open, approved internships by keyword and filter by location, work mode, minimum stipend, duration, category and skill, with sorting and pagination. Internships the student is not eligible for are shown with a "Not eligible" label and the reason (OI-1). | S | The results match every applied filter. Pagination returns consistent pages. Ineligible results show the failing rule, and their Apply button is disabled. |
 | FR-S-12 | A student can save and unsave an internship and view the saved list. | S | Saving is idempotent: saving twice still leaves one saved entry. A save is recorded as an interaction. |
 | FR-S-13 | A student can dismiss a recommended internship ("not interested"). | S | The dismissed internship no longer appears in recommendations. The dismissal is recorded as an interaction. |
 | FR-S-14 | A student can apply to an eligible, open internship, with an optional cover note of up to 1,000 characters. | M | An application is created with status *applied*. Business rules BR-01 and BR-02 are enforced. |
@@ -345,7 +345,7 @@ Each requirement lists an acceptance criterion (AC) used to design its test case
 | FR-R-02 | A recruiter can log in. Until an admin approves them, they can only see their approval status. | M | A pending or rejected recruiter gets 403 from posting endpoints and sees a status message. |
 | FR-R-03 | A recruiter can edit their company profile. | S | Changes persist and appear on their postings. |
 | FR-R-04 | An approved recruiter can create an internship posting: title, description, category, required skills, preferred skills, location, work mode, monthly stipend, duration, number of openings, start date, application deadline, and eligibility (allowed degrees, branches, years of study, minimum CGPA). | M | The posting is saved with status *pending approval*. Validation: the deadline is in the future, there is at least one required skill, and the stipend is ≥ 0. |
-| FR-R-05 | A recruiter can edit their own postings. | M | Changes persist. A recruiter cannot edit another company's postings (403). Approval behaviour after an edit: see OI-3. |
+| FR-R-05 | A recruiter can edit their own postings. | M | Changes persist. A recruiter cannot edit another company's postings (403). Editing an *open* posting does not send it back for approval (OI-3). |
 | FR-R-06 | A recruiter can close their own posting. | M | The status becomes *closed*. It leaves search and recommendations, and existing applications stay visible. |
 | FR-R-07 | A recruiter can list their postings with status and applicant counts. | M | Only their own postings are listed, with correct counts. |
 | FR-R-08 | A recruiter can view the applicants for a posting ranked by match score, with matched and missing skills for each applicant. | M | Applicants are sorted by a match score that uses only job-relevant profile data: skills, education fields, semantic similarity of profile to posting, and preferences. Protected attributes and name are not used (NFR-11). |
@@ -507,14 +507,16 @@ stateDiagram-v2
 
 ## 4. Appendices
 
-### 4.1 Open issues (proposed defaults, waiting for a decision)
+### 4.1 Resolved issues (decided by the author on 8 Dec 2026)
 
-| ID | Question | Proposed default | Affects |
+These questions were open in the first draft. The decisions are now part of the requirements above.
+
+| ID | Question | Decision | Affects |
 |---|---|---|---|
-| OI-1 | Should **search** show internships the student is not eligible for? | Show them, labelled "Not eligible" with the reason, and disable Apply. Recommendations always hide them. | FR-S-11, FR-S-14 |
-| OI-2 | When a student deletes their account, what happens to their past applications that recruiters can see? | Hard-delete everything, applications included (strongest privacy; simplest to test). | FR-S-17, NFR-12 |
-| OI-3 | Does editing an *open* posting need re-approval? | No. Edits go live immediately, but admins can unpublish at any time (FR-A-07). | FR-R-05 |
-| OI-4 | Can a student withdraw an application? | Yes, but only before it is shortlisted; a withdrawn application cannot be resubmitted. | FR-S-15, BR-01 |
+| OI-1 | Should **search** show internships the student is not eligible for? | **Yes.** They are labelled "Not eligible" with the reason, and Apply is disabled. Recommendations always hide them. | FR-S-11, FR-S-14 |
+| OI-2 | When a student deletes their account, what happens to their past applications? | **Hard-delete everything**, applications included. | FR-S-17, NFR-12 |
+| OI-3 | Does editing an *open* posting need re-approval? | **No.** Edits go live immediately; admins can unpublish at any time (FR-A-07). | FR-R-05 |
+| OI-4 | Can a student withdraw an application? | **Yes, before shortlisting only**; a withdrawn application cannot be resubmitted. | FR-S-15, BR-01 |
 
 ### 4.2 Requirement summary
 

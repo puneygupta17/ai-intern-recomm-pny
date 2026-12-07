@@ -6,7 +6,7 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 
 - **Current phase:** Phase 1 (Requirement gathering). **Done; waiting for "continue".**
 - **Next phase:** Phase 2 (System analysis) → `docs/02_analysis.md`
-- **Open issues:** OI-1 to OI-4 in `docs/01_requirements.md` §4.1 (proposed defaults, waiting for the user's decision)
+- **Decisions:** OI-1 to OI-4 are resolved (`docs/01_requirements.md` §4.1): show ineligible internships in search, labelled; hard-delete on account deletion; no re-approval after edits; withdraw only before shortlisting.
 - **Pending real-world input:** survey (E1), recruiter interviews (E2) and [VERIFY] items in the existing-system study. Leave §6 results blank until the user supplies real responses.
 - **Timeline:** 14 weeks, from Tue 8 Dec 2026 to Sun 14 Mar 2027 (plan in `docs/00_project_plan.md`)
 - **Team:** solo developer. The project is a CV/portfolio piece with no college report template, so use a standard report structure and IEEE-style references.
