@@ -500,7 +500,7 @@ Data stores:
 | D6 | Interactions | View, save, apply and dismiss events |
 | D7 | Recommendation logs | Served lists with scores and components |
 | D8 | Resume files | Stored PDF files |
-| D9 | Embedding cache | Internship and profile vectors |
+| D9 | Embedding cache | Internship vectors (profile vectors are computed per request; see `03_design.md` §7.10) |
 
 ```mermaid
 flowchart TB
@@ -557,7 +557,7 @@ flowchart TB
     D5 -->|"applied internships"| P4
     P4 <-->|"interactions"| D6
     P4 -->|"served list"| D7
-    P4 <-->|"vectors"| D9
+    P4 <-->|"internship vectors"| D9
 
     ST -->|"application, withdrawal"| P5
     P5 -->|"application status"| ST
@@ -642,7 +642,6 @@ flowchart TB
 
     ST -->|"recommendation request"| P41
     D2 -->|"profile, skills, preferences"| P41
-    P41 <-->|"profile vector"| D9
     P41 -->|"profile representation"| P42
     D4 -->|"open internships, eligibility rules"| P42
     D5 -->|"applied internships"| P42
@@ -665,7 +664,7 @@ flowchart TB
 
 The weights config file is drawn as a separate shape because it is configuration, not a business data store.
 
-**Balancing check:** in Level 1, process 4.0 receives *recommendation request, save/dismiss/view* from the Student, reads D2, D4, D5, D6 and D9, and writes D6, D7 and D9. Its Level 2 child has the same external flows. D5 is read in 4.2 for already-applied internships.
+**Balancing check:** in Level 1, process 4.0 receives *recommendation request, save/dismiss/view* from the Student, reads D2, D4, D5, D6 and D9, and writes D6, D7 and D9 (internship vectors are written to D9 when a posting changes). Its Level 2 child has the same external flows. D5 is read in 4.2 for already-applied internships.
 
 ---
 
@@ -774,7 +773,7 @@ flowchart TD
 
 Every requirement in the SRS traces to a use case, a **planned** design element, and a test case.
 
-- **Design elements are provisional:** endpoint paths, module names and tables follow the brief's core tables and will be finalised in Phase 3 (`03_design.md`). Any renames will be updated here.
+- **Design elements were finalised in Phase 3** (`03_design.md`, §6 API and §5 database). Changes from the provisional Phase 2 version are listed in `03_design.md` §10.2.
 - **Test cases are planned here** and get written in full (steps, expected, actual, status) in Phase 7 (`05_testing.md`). The test type says where the test lives: *unit* (pytest/Vitest), *API* (pytest + HTTP client), *UI* (React Testing Library), *perf*, *manual*, or *eval* (offline evaluation script).
 
 API paths below are relative to `/api/v1`.
@@ -799,7 +798,7 @@ API paths below are relative to `/api/v1`.
 | FR-S-14 | UC-09 | `POST /internships/{id}/applications`; `applications` | TC-014 | API |
 | FR-S-15 | UC-10 | `GET /students/me/applications`, `POST /applications/{id}/withdraw` | TC-015 | API |
 | FR-S-16 | UC-11 | `DELETE /students/me/resume`; resume storage | TC-016 | API |
-| FR-S-17 | UC-11 | `DELETE /students/me`; cascading delete service | TC-017 | API |
+| FR-S-17 | UC-11 | `POST /students/me/delete-account`; cascading delete service | TC-017 | API |
 | FR-R-01 | UC-01 | `POST /auth/register` (role recruiter); `recruiter_profiles` | TC-018 | API |
 | FR-R-02 | UC-02 | Approval-status dependency on recruiter routes | TC-019 | API |
 | FR-R-03 | UC-12 | `PUT /recruiters/me`; `recruiter_profiles` | TC-020 | API |

@@ -4,8 +4,9 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 
 ## Current status
 
-- **Current phase:** Phase 2 (System analysis). **Done; waiting for "continue".**
-- **Next phase:** Phase 3 (System design) → `docs/03_design.md`. It must finalise the planned design elements in the traceability matrix (`docs/02_analysis.md` §7) and update any renamed endpoints or modules there.
+- **Current phase:** Phase 3 (System design). **Done (design freeze, M2); waiting for "continue".**
+- **Next phase:** Phase 4 (Data and ML) → `ml/` (recsys package, data generator, evaluation) and `docs/04_evaluation.md`.
+- **Design is frozen:** any change to the schema, API or algorithm must be recorded in `docs/03_design.md` §10.2 and reflected in the traceability matrix (`docs/02_analysis.md` §7).
 - **Decisions:** OI-1 to OI-4 are resolved (`docs/01_requirements.md` §4.1): show ineligible internships in search, labelled; hard-delete on account deletion; no re-approval after edits; withdraw only before shortlisting.
 - **Pending real-world input:** survey (E1), recruiter interviews (E2) and [VERIFY] items in the existing-system study. Leave §6 results blank until the user supplies real responses.
 - **Timeline:** 14 weeks, from Tue 8 Dec 2026 to Sun 14 Mar 2027 (plan in `docs/00_project_plan.md`)
@@ -58,6 +59,16 @@ tests/     cross-module system/integration tests (unit tests live next to their 
 - Fairness: gender, religion, caste, name and photo are never stored as ranking features and never read by the recommender.
 - Commit messages are imperative ("Add eligibility filter"), with one logical change per commit.
 
+## Design rules (from `docs/03_design.md`; follow them when coding)
+
+- `ml/recsys` is a pure package: **no imports from `backend/`, no database, no web code**. The backend maps database rows to `StudentFeatures` / `InternshipFeatures` and calls `HybridRecommender`. Evaluation calls the same code.
+- `StudentFeatures` is the fairness whitelist: never add name, email, gender, religion, caste, photo or resume text to it. A test asserts its fields.
+- The recommender takes `today` as a parameter; it never reads the clock.
+- Tunables live in `ml/config/weights.yaml`; nothing is hard-coded. Tune weights on the validation split only.
+- API: `/api/v1`; errors are `{"error": {"code", "message", "details"}}` (codes in design §6.2); another owner's resource returns 404, a wrong role 403; pagination is `page`/`size` → `{items, total, page, size}`.
+- Database: 26 tables in 3NF (design §5); enums are VARCHAR + CHECK; an internship's company is derived through `posted_by_id`; student data cascades on user delete.
+- Expired postings: use the query condition `status = 'open' AND deadline >= today(APP_TIMEZONE)`; there is no scheduler.
+
 ## Commands
 
 These are filled in as each phase lands.
@@ -88,8 +99,8 @@ python3.11 -m venv .venv && source .venv/bin/activate
 | 0 Setup and planning | ✅ done | folder structure, Git, `.gitignore`, `.env.example`, `docs/00_project_plan.md` |
 | 1 Requirements | ✅ done | `docs/01_requirements.md`: 44 FRs (35 Must, 9 Should), 25 NFRs, 9 business rules, survey and interview instruments |
 | 2 Analysis | ✅ done | `docs/02_analysis.md`: feasibility (with a measured embedding spike), 20 use cases, DFD 0/1/2, 3 activity diagrams, traceability matrix (78 planned test cases) |
-| 3 Design | ⏳ next | `docs/03_design.md` |
-| 4 Data and ML | — | `ml/`, `docs/04_evaluation.md` |
+| 3 Design | ✅ done | `docs/03_design.md`: architecture, class/sequence/component/deployment diagrams, 26-table 3NF schema, 55 endpoints, algorithm pseudocode, 11 wireframes, 16 recorded design decisions |
+| 4 Data and ML | ⏳ next | `ml/`, `docs/04_evaluation.md` |
 | 5 Backend | — | `backend/` |
 | 6 Frontend | — | `frontend/` |
 | 7 Testing | — | `docs/05_testing.md` |

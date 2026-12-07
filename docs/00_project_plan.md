@@ -214,7 +214,7 @@ Likelihood (L) and impact (I) are rated 1 (low) to 3 (high). **Score = L × I.**
 - [x] `docs/00_project_plan.md` (this document)
 - [x] `docs/01_requirements.md`
 - [x] `docs/02_analysis.md`
-- [ ] `docs/03_design.md`
+- [x] `docs/03_design.md`
 - [ ] `docs/04_evaluation.md`
 - [ ] `docs/05_testing.md`
 - [ ] Working backend, frontend and ML modules with tests
