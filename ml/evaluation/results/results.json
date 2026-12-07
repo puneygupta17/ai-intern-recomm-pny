@@ -1,0 +1,412 @@
+{
+  "synthetic_data": true,
+  "generated_at": "2026-12-08T03:42:59",
+  "dataset": {
+    "students": 500,
+    "internships": 1000,
+    "interactions": 16583,
+    "reference_date": "2027-01-15",
+    "t1_validation_start": "2026-12-28T00:00:00",
+    "t2_test_start": "2027-01-03T00:00:00",
+    "val_students": 99,
+    "test_students": 172,
+    "test_cold_start_students": 21,
+    "val_relevant_pairs": 190,
+    "test_relevant_pairs": 338,
+    "normalisation": {
+      "raw_names": 5050,
+      "resolved_correctly": 4891,
+      "resolved_wrongly": 0,
+      "unresolved": 159,
+      "unresolved_were_typos": 159,
+      "accuracy": 0.9685148514851485
+    }
+  },
+  "tuning": {
+    "grid_step": 0.1,
+    "grid_size": 286,
+    "objective": "validation NDCG@10",
+    "start_weights": {
+      "semantic": 0.35,
+      "skill": 0.35,
+      "preference": 0.15,
+      "collaborative": 0.15
+    },
+    "start_val_ndcg10": 0.14101658634202668,
+    "best_weights": {
+      "semantic": 0.4,
+      "skill": 0.1,
+      "preference": 0.0,
+      "collaborative": 0.5
+    },
+    "best_val_ndcg10": 0.19349241879787288,
+    "top10": [
+      {
+        "weights": {
+          "semantic": 0.4,
+          "skill": 0.1,
+          "preference": 0.0,
+          "collaborative": 0.5
+        },
+        "val_ndcg10": 0.19349241879787288
+      },
+      {
+        "weights": {
+          "semantic": 0.2,
+          "skill": 0.1,
+          "preference": 0.1,
+          "collaborative": 0.6
+        },
+        "val_ndcg10": 0.1861178600356617
+      },
+      {
+        "weights": {
+          "semantic": 0.3,
+          "skill": 0.1,
+          "preference": 0.0,
+          "collaborative": 0.6
+        },
+        "val_ndcg10": 0.1841496605729286
+      },
+      {
+        "weights": {
+          "semantic": 0.2,
+          "skill": 0.2,
+          "preference": 0.0,
+          "collaborative": 0.6
+        },
+        "val_ndcg10": 0.18404670813927798
+      },
+      {
+        "weights": {
+          "semantic": 0.1,
+          "skill": 0.2,
+          "preference": 0.1,
+          "collaborative": 0.6
+        },
+        "val_ndcg10": 0.18383284141225642
+      },
+      {
+        "weights": {
+          "semantic": 0.2,
+          "skill": 0.1,
+          "preference": 0.0,
+          "collaborative": 0.7
+        },
+        "val_ndcg10": 0.18370665919291448
+      },
+      {
+        "weights": {
+          "semantic": 0.1,
+          "skill": 0.1,
+          "preference": 0.1,
+          "collaborative": 0.7
+        },
+        "val_ndcg10": 0.1830929955395973
+      },
+      {
+        "weights": {
+          "semantic": 0.0,
+          "skill": 0.1,
+          "preference": 0.0,
+          "collaborative": 0.9
+        },
+        "val_ndcg10": 0.18002687396297742
+      },
+      {
+        "weights": {
+          "semantic": 0.6,
+          "skill": 0.1,
+          "preference": 0.0,
+          "collaborative": 0.3
+        },
+        "val_ndcg10": 0.1798505349739002
+      },
+      {
+        "weights": {
+          "semantic": 0.0,
+          "skill": 0.2,
+          "preference": 0.0,
+          "collaborative": 0.8
+        },
+        "val_ndcg10": 0.17950084496482588
+      }
+    ]
+  },
+  "test": {
+    "Random": {
+      "mean": {
+        "p5": 0.0,
+        "r5": 0.0,
+        "ndcg10": 0.006079678271303586,
+        "ap10": 0.0023244278331487635
+      },
+      "coverage": 0.693
+    },
+    "Popularity": {
+      "mean": {
+        "p5": 0.010465116279069767,
+        "r5": 0.03023255813953488,
+        "ndcg10": 0.027467086077955342,
+        "ap10": 0.01371816168327796
+      },
+      "coverage": 0.023
+    },
+    "TF-IDF content": {
+      "mean": {
+        "p5": 0.03953488372093024,
+        "r5": 0.11692275747508307,
+        "ndcg10": 0.10334063583891936,
+        "ap10": 0.06099056386120339
+      },
+      "coverage": 0.618
+    },
+    "Embedding content": {
+      "mean": {
+        "p5": 0.040697674418604654,
+        "r5": 0.10465808416389812,
+        "ndcg10": 0.0977360856614348,
+        "ap10": 0.06847762199194923
+      },
+      "coverage": 0.458
+    },
+    "Collaborative": {
+      "mean": {
+        "p5": 0.06511627906976744,
+        "r5": 0.17132475083056478,
+        "ndcg10": 0.15883936121004452,
+        "ap10": 0.10453224700733005
+      },
+      "coverage": 0.495
+    },
+    "Hybrid (start weights)": {
+      "mean": {
+        "p5": 0.047674418604651166,
+        "r5": 0.1272840531561462,
+        "ndcg10": 0.11285296665959063,
+        "ap10": 0.08067014273409621
+      },
+      "coverage": 0.62
+    },
+    "Hybrid (tuned)": {
+      "mean": {
+        "p5": 0.06511627906976744,
+        "r5": 0.18058554817275746,
+        "ndcg10": 0.15462438886057345,
+        "ap10": 0.10783672480620154
+      },
+      "coverage": 0.567
+    },
+    "Oracle (hidden utility)": {
+      "mean": {
+        "p5": 0.10697674418604651,
+        "r5": 0.2622231450719823,
+        "ndcg10": 0.2859928308506813,
+        "ap10": 0.18880763965793035
+      },
+      "coverage": 0.485
+    }
+  },
+  "ablation": {
+    "Hybrid (tuned)": {
+      "mean": {
+        "p5": 0.06511627906976744,
+        "r5": 0.18058554817275746,
+        "ndcg10": 0.15462438886057345,
+        "ap10": 0.10783672480620154
+      },
+      "coverage": 0.567
+    },
+    "\u2212 semantic": {
+      "mean": {
+        "p5": 0.06279069767441861,
+        "r5": 0.18223283499446288,
+        "ndcg10": 0.1608366226214568,
+        "ap10": 0.10930713209056232
+      },
+      "coverage": 0.581
+    },
+    "\u2212 skill": {
+      "mean": {
+        "p5": 0.061627906976744196,
+        "r5": 0.16769795127353265,
+        "ndcg10": 0.14161299128755425,
+        "ap10": 0.09854401224314015
+      },
+      "coverage": 0.481
+    },
+    "\u2212 collaborative": {
+      "mean": {
+        "p5": 0.04418604651162791,
+        "r5": 0.11928986710963455,
+        "ndcg10": 0.10841529007566485,
+        "ap10": 0.07572429973281301
+      },
+      "coverage": 0.624
+    },
+    "\u2212 diversification": {
+      "mean": {
+        "p5": 0.06511627906976744,
+        "r5": 0.18291112956810632,
+        "ndcg10": 0.1567029064144109,
+        "ap10": 0.11001976985884793
+      },
+      "coverage": 0.582
+    }
+  },
+  "segments_ndcg10": {
+    "Random": {
+      "cold": 0.0,
+      "warm": 0.00692519644148488
+    },
+    "Popularity": {
+      "cold": 0.03389025413253956,
+      "warm": 0.026573797805463498
+    },
+    "TF-IDF content": {
+      "cold": 0.07787849132524241,
+      "warm": 0.10688172878453006
+    },
+    "Embedding content": {
+      "cold": 0.0454513042636188,
+      "warm": 0.10500747910086618
+    },
+    "Collaborative": {
+      "cold": 0.06630044014486905,
+      "warm": 0.17170901248400933
+    },
+    "Hybrid (start weights)": {
+      "cold": 0.04733961231107003,
+      "warm": 0.12196409541004712
+    },
+    "Hybrid (tuned)": {
+      "cold": 0.03983845086387764,
+      "warm": 0.1705879961316371
+    },
+    "Oracle (hidden utility)": {
+      "cold": 0.23514587579769972,
+      "warm": 0.29306426168586414
+    }
+  },
+  "bootstrap": {
+    "Random": {
+      "ndcg10_ci": [
+        0.0009461496430557591,
+        0.012665581745596021
+      ],
+      "diff_vs_tuned_ci": [
+        0.11254558941678863,
+        0.19013276021668915
+      ]
+    },
+    "Popularity": {
+      "ndcg10_ci": [
+        0.012656289500389347,
+        0.045460525088290425
+      ],
+      "diff_vs_tuned_ci": [
+        0.09314433988936893,
+        0.16721754100674324
+      ]
+    },
+    "TF-IDF content": {
+      "ndcg10_ci": [
+        0.07624284786468646,
+        0.1339470478724575
+      ],
+      "diff_vs_tuned_ci": [
+        0.021873623272544666,
+        0.0805771371580334
+      ]
+    },
+    "Embedding content": {
+      "ndcg10_ci": [
+        0.07011811331495062,
+        0.1278551512052732
+      ],
+      "diff_vs_tuned_ci": [
+        0.02805780307359728,
+        0.08685742349489216
+      ]
+    },
+    "Collaborative": {
+      "ndcg10_ci": [
+        0.12344497563969167,
+        0.19638078015826105
+      ],
+      "diff_vs_tuned_ci": [
+        -0.03663960995513137,
+        0.02808082518244062
+      ]
+    },
+    "Hybrid (start weights)": {
+      "ndcg10_ci": [
+        0.08125630985976211,
+        0.14812286635032532
+      ],
+      "diff_vs_tuned_ci": [
+        0.016274320058182346,
+        0.0700125008137046
+      ]
+    },
+    "Hybrid (tuned)": {
+      "ndcg10_ci": [
+        0.11844080797245285,
+        0.197147816562195
+      ],
+      "diff_vs_tuned_ci": [
+        0.0,
+        0.0
+      ]
+    },
+    "Oracle (hidden utility)": {
+      "ndcg10_ci": [
+        0.24400841648916996,
+        0.32981318274886173
+      ],
+      "diff_vs_tuned_ci": [
+        -0.17880373404175498,
+        -0.08178518752537942
+      ]
+    }
+  },
+  "production_path_mismatches": 0,
+  "model_latency_ms": {
+    "Random": {
+      "p50": 0.2813119790516794,
+      "p95": 0.3962499904446304
+    },
+    "Popularity": {
+      "p50": 0.3028539940714836,
+      "p95": 0.44962496031075716
+    },
+    "TF-IDF content": {
+      "p50": 1.6997499915305525,
+      "p95": 2.8453749837353826
+    },
+    "Embedding content": {
+      "p50": 6.488583516329527,
+      "p95": 10.365125024691224
+    },
+    "Collaborative": {
+      "p50": 0.20227048662491143,
+      "p95": 0.28808298520743847
+    },
+    "Hybrid (start weights)": {
+      "p50": 6.250791979255155,
+      "p95": 7.475375023204833
+    },
+    "Hybrid (tuned)": {
+      "p50": 5.671166494721547,
+      "p95": 6.901541026309133
+    }
+  },
+  "latency_end_to_end_ms": {
+    "students": 172,
+    "p50": 8.407249522861093,
+    "p95": 13.418457994703203,
+    "max": 15.56462497683242,
+    "catalogue": 1000
+  },
+  "runtime_s": 26.6
+}
