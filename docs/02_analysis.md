@@ -886,6 +886,7 @@ The TC-xx cases are written up in Phase 7. The automated tests that already exer
 | FR-S-08, FR-S-10, FR-E-01, FR-E-03 to FR-E-05, FR-E-07, FR-E-10 (through the API) | `api/test_recommendations.py` |
 | NFR-19, NFR-25, design §7.10 vector cache | `api/test_engine.py` |
 | NFR-14, NFR-20, design §9.2/§9.3 | `api/test_platform.py`, `unit/test_helpers.py` |
+| NFR-05, NFR-06 (Phase 7: every endpoint read from the OpenAPI schema × no token and each role) | `api/test_access_matrix.py` |
 
 ### 7.5 Frontend tests after Phase 6
 
@@ -900,10 +901,29 @@ Component and page tests run against a mocked API (`frontend/src/test/`, Vitest 
 | FR-S-08, FR-S-09, FR-S-11, FR-S-13 to FR-S-15, FR-S-17, FR-E-08 (`source` passed), OI-1, OI-4 | `studentPages.test.jsx` |
 | FR-R-02, FR-R-04, FR-R-06, FR-R-08, FR-R-10, FR-A-03, NFR-11 (fairness note), NFR-16 (tab keys) | `staffPages.test.jsx` |
 | Posting rules, design §9.4 transitions, profile checklist | `units.test.js` |
+| FR-S-02 (session restored from the stored token, token dropped on logout or when refused) | `authProvider.test.jsx` |
+| FR-S-01, FR-R-01, FR-S-03 to FR-S-07, FR-S-12, FR-A-04, BR-06, BR-07, BR-08, NFR-08 (client-side checks) | `morePages.test.jsx` |
 
-Not yet checked: NFR-15 (layout at 360/768/1440 px) and the NFR-16 Lighthouse target need a real browser; they are part of Phase 7.
+Not yet checked: NFR-15 (layout at 360/768/1440 px) and the NFR-16 Lighthouse target need a real browser. `docs/05_testing.md` (TC-059, TC-060) gives the manual procedure.
 
-### 7.6 Coverage check
+### 7.6 Recommender tests (Phase 4, mapped in Phase 7)
+
+The recommender is a pure package, so its tests (`ml/tests/`) run without a database or web server. The backend tests then call the same code through the API.
+
+| Requirements | Recommender test module (`ml/tests/`) |
+|---|---|
+| FR-E-01, BR-02 (the eligibility rules, deadline day and missing-data cases) | `test_eligibility.py` |
+| FR-E-02 to FR-E-06, FR-E-10, FR-R-08 (applicant ranking ignores behaviour) | `test_hybrid.py` |
+| FR-E-02 (skill, semantic and preference scorers), FR-S-05 (preferences used in scoring) | `test_scorers.py` |
+| FR-E-02 (collaborative component), FR-E-05 (company cap) | `test_collaborative_diversify.py` |
+| FR-S-04 (alias resolution), FR-E-09 (dictionary matching on word boundaries), FR-A-05 (alias collisions refused) | `test_skills.py` |
+| NFR-11 (feature whitelist), NFR-19 (TF-IDF fallback), FR-E-09 (PDF text), NFR-08 (corrupt or wrong file) | `test_fairness_resume.py` |
+| NFR-24 (same seed gives the same files), generator and engine agree on eligibility | `test_datagen.py` |
+| Evaluation metrics (hand-computed NDCG, precision, recall, AP, coverage), split without leakage | `test_metrics_split.py` |
+
+The full TC-001 to TC-078 write-ups (steps, expected, actual, status) are in `docs/05_testing.md` §4.
+
+### 7.7 Coverage check
 
 | Category | In SRS | In this matrix |
 |---|---|---|

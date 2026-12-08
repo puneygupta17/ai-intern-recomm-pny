@@ -126,10 +126,11 @@ def frontend_coverage() -> dict | None:
 
 
 def requirement_map() -> list[dict]:
-    """Requirement groups → test files, from the tables in docs/02_analysis.md §7.4 (backend), §7.5 (frontend)."""
+    """Requirement groups → test files, from docs/02_analysis.md §7.4 (backend), §7.5 (frontend), §7.6 (recommender)."""
     text = (REPO / "docs" / "02_analysis.md").read_text()
     rows = []
-    for layer, heading, prefix in [("Backend", "### 7.4", "backend/tests/"), ("Frontend", "### 7.5", "frontend/src/test/")]:
+    for layer, heading, prefix in [("Backend", "### 7.4", "backend/tests/"), ("Frontend", "### 7.5", "frontend/src/test/"),
+                                   ("Recommender", "### 7.6", "ml/tests/")]:
         if heading not in text:
             continue
         section = text.split(heading, 1)[1].split("\n### ", 1)[0]
@@ -181,7 +182,7 @@ def build() -> None:
     write("suites.json", suites, "reports/raw: ml.xml, backend.xml (pytest JUnit), frontend.json (Vitest), coverage JSON")
     write("tests.json", tests, "reports/raw: ml.xml, backend.xml (pytest JUnit), frontend.json (Vitest JSON)")
     write("coverage.json", cov_ml + cov_backend, "reports/raw: ml-cov.json, backend-cov.json (coverage.py, line coverage)")
-    write("requirements.json", requirement_map(), "docs/02_analysis.md §7.4 and §7.5 (requirement → test file tables)")
+    write("requirements.json", requirement_map(), "docs/02_analysis.md §7.4 to §7.6 (requirement → test file tables)")
     write("open_items.json", json.loads(OPEN_ITEMS.read_text()), "tests/open_items.json (checks automation does not cover yet)")
 
 
