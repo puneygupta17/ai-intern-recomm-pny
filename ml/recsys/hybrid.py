@@ -101,6 +101,18 @@ class InternshipVectorIndex:
                 self._vectors[iid] = v
                 self._texts[iid] = text
 
+    def put(self, internship_id: int, text: str, vector: np.ndarray) -> None:
+        """Load a vector computed earlier (the backend's internship_embeddings table)."""
+        self._vectors[internship_id] = np.asarray(vector, dtype=np.float32)
+        self._texts[internship_id] = text
+
+    def has_current(self, i: InternshipFeatures) -> bool:
+        """True if a vector exists for exactly this internship's current text."""
+        return self._texts.get(i.internship_id) == self.text_builder.internship_text(i)
+
+    def vector(self, internship_id: int) -> np.ndarray:
+        return self._vectors[internship_id]
+
     def matrix(self, internships: Sequence[InternshipFeatures]) -> np.ndarray:
         self.ensure(internships)
         if not internships:
@@ -126,6 +138,13 @@ class HybridRecommender:
         self.titles = dict(titles or {})  # internship titles, for collaborative explanations
 
     # ------------------------------------------------------------------ helpers
+    def set_vocabulary(self, vocab: Vocabulary) -> None:
+        """Use new display names (e.g. after an admin renames a skill). Internship texts that change
+        are re-embedded on their next use, because the vector index compares texts."""
+        self.vocab = vocab
+        self.text_builder = TextBuilder(vocab)
+        self.vectors.text_builder = self.text_builder
+
     @property
     def model_version(self) -> str:
         return f"hybrid-{CODE_VERSION}/{self.embedder.name}/w:{self.config.version_hash()}"

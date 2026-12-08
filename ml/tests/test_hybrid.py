@@ -144,3 +144,21 @@ def test_config_loads_from_yaml():
     cfg = RecommenderConfig.from_yaml(REPO_ROOT / "ml" / "config" / "weights.yaml")
     assert sum(cfg.weights.values()) == pytest.approx(1.0)
     assert cfg.top_n == 10 and cfg.max_per_company == 2 and cfg.cold_start_threshold == 5
+
+
+def test_vector_index_put_and_vocabulary_swap(config, vocab):
+    """Backend hooks: preloaded vectors are reused; a renamed skill changes the text, so it is re-embedded."""
+    import numpy as np
+
+    from recsys.features import Vocabulary
+    i = make_internship(1)
+    rec = HybridRecommender(config, FakeEmbedder(), vocab)
+    text = rec.text_builder.internship_text(i)
+    rec.vectors.put(1, text, np.ones(64, dtype=np.float32))
+    assert rec.vectors.has_current(i)
+    renamed = Vocabulary(skills={**vocab.skills, 1: "Python 3"}, categories=vocab.categories,
+                         degrees=vocab.degrees, branches=vocab.branches, cities=vocab.cities)
+    rec.set_vocabulary(renamed)
+    assert not rec.vectors.has_current(i)
+    rec.vectors.ensure([i])
+    assert rec.vectors.has_current(i)
