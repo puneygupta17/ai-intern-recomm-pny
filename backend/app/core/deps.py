@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -10,9 +11,11 @@ from sqlalchemy.orm import Session
 
 from app.core.clock import today
 from app.core.errors import Forbidden, Unauthenticated
-from app.core.security import decode_access_token
+from app.core.security import LoginThrottle, decode_access_token
 from app.db.session import get_db
 from app.models import User
+from app.services.recommendation_service import RecommendationEngine
+from app.storage.resume_store import ResumeStore
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -22,7 +25,8 @@ _bearer = HTTPBearer(auto_error=False)
 DB = Annotated[Session, Depends(get_db, scope="function")]
 
 
-def get_today():
+def get_today() -> date:
+    """'Today' in APP_TIMEZONE; tests override this dependency to fix the date."""
     return today()
 
 
@@ -67,6 +71,20 @@ ApprovedRecruiter = Annotated[User, Depends(require_approved_recruiter)]
 Admin = Annotated[User, Depends(require_role("admin"))]
 
 
-def get_engine(request: Request):
+def get_engine(request: Request) -> RecommendationEngine:
     """The recommendation engine created at start-up (app.state.engine)."""
     return request.app.state.engine
+
+
+def get_resume_store(request: Request):
+    return request.app.state.resume_store
+
+
+def get_login_throttle(request: Request):
+    return request.app.state.login_throttle
+
+
+Today = Annotated[date, Depends(get_today)]
+Engine = Annotated[RecommendationEngine, Depends(get_engine)]
+Store = Annotated[ResumeStore, Depends(get_resume_store)]
+Throttle = Annotated[LoginThrottle, Depends(get_login_throttle)]

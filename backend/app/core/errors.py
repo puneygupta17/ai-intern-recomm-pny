@@ -56,7 +56,7 @@ def _body(code: str, message: str, details: Any = None) -> dict:
     return {"error": {"code": code, "message": message, "details": details}}
 
 
-def _json(status: int, code: str, message: str, details: Any = None, request: Request | None = None) -> JSONResponse:
+def json_error(status: int, code: str, message: str, details: Any = None, request: Request | None = None) -> JSONResponse:
     headers = {}
     if request is not None and getattr(request.state, "request_id", None):
         headers["X-Request-ID"] = request.state.request_id
@@ -66,21 +66,33 @@ def _json(status: int, code: str, message: str, details: Any = None, request: Re
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def app_error(request: Request, exc: AppError):
-        return _json(exc.status, exc.code, exc.message, exc.details, request)
+        return json_error(exc.status, exc.code, exc.message, exc.details, request)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
         details = [{"field": ".".join(str(p) for p in e["loc"] if p != "body"), "message": e["msg"]}
                    for e in exc.errors()]
-        return _json(422, "VALIDATION_ERROR", "Some fields are invalid.", details, request)
+        return json_error(422, "VALIDATION_ERROR", "Some fields are invalid.", details, request)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException):
         code = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 401: "UNAUTHENTICATED"}.get(exc.status_code, "HTTP_ERROR")
-        return _json(exc.status_code, code, str(exc.detail), None, request)
+        return json_error(exc.status_code, code, str(exc.detail), None, request)
 
     @app.exception_handler(Exception)
     async def unhandled(request: Request, exc: Exception):
         rid = getattr(request.state, "request_id", None)
         log.exception("unhandled error request_id=%s", rid)  # stack trace goes to the log only
-        return _json(500, "INTERNAL_ERROR", "Something went wrong. Please try again.", {"request_id": rid}, request)
+        return json_error(500, "INTERNAL_ERROR", "Something went wrong. Please try again.", {"request_id": rid}, request)
+
+
+class FileTooLarge(AppError):
+    status, code = 413, "FILE_TOO_LARGE"
+
+
+class UnsupportedMediaType(AppError):
+    status, code = 415, "UNSUPPORTED_MEDIA_TYPE"
+
+
+class RateLimited(AppError):
+    status, code = 429, "RATE_LIMITED"

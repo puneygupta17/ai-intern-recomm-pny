@@ -61,10 +61,11 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         start = time.perf_counter()
         try:
             response = await call_next(request)
+            ms = (time.perf_counter() - start) * 1000
+            # logged before the context is reset, so the formatter adds this request's ID
+            logging.getLogger("app.request").info("%s %s status=%s duration_ms=%.1f",
+                                                  request.method, request.url.path, response.status_code, ms)
+            response.headers["X-Request-ID"] = rid
+            return response
         finally:
             request_id_var.reset(token)
-        ms = (time.perf_counter() - start) * 1000
-        logging.getLogger("app.request").info("%s %s status=%s duration_ms=%.1f request_id=%s",
-                                              request.method, request.url.path, response.status_code, ms, rid)
-        response.headers["X-Request-ID"] = rid
-        return response
