@@ -18,15 +18,18 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.models import (Category, Interaction, Internship, InternshipEmbedding, RecommendationLog,
+from app.models import (Interaction, Internship, InternshipEmbedding, RecommendationLog,
                         RecommendationLogItem, Skill, StudentProfile)
 from recsys.collaborative import ItemItemModel
 from recsys.config import RecommenderConfig
+from recsys.eligibility import is_eligible
 from recsys.embedders import MiniLMEmbedder, TfidfEmbedder
-from recsys.features import InternshipFeatures, StudentFeatures
+from recsys.features import InternshipFeatures, StudentFeatures, TextBuilder
 from recsys.hybrid import HybridRecommender, RecommendationResult
 from recsys.skills import SkillMatcher
 
+from . import presenters
+from .internship_service import load_internships, saved_ids
 from .features import build_vocabulary, load_internship_features, open_condition, skill_entries, student_features
 
 log = logging.getLogger("app.recommender")
@@ -55,7 +58,6 @@ class RecommendationEngine:
             except Exception as exc:  # NFR-19: never fail to start because of the model
                 log.warning("embedding model unavailable (%s); using TF-IDF fallback", exc)
         if embedder is None:
-            from recsys.features import TextBuilder
             tb = TextBuilder(vocab)
             corpus = [tb.internship_text(i) for i in all_internships] or list(vocab.skills.values()) or ["internship"]
             embedder = TfidfEmbedder(corpus)
@@ -173,7 +175,6 @@ class RecommendationEngine:
 
     def explain_one(self, db: Session, s: StudentFeatures, internship: InternshipFeatures, today: date):
         """Explanation for a single internship (detail page), computed exactly as in a recommendation list."""
-        from recsys.eligibility import is_eligible
         if not s.is_scorable or not is_eligible(s, internship, today):
             return None, None
         self.sync_vectors(db, [internship])
@@ -181,11 +182,24 @@ class RecommendationEngine:
         return (result.items[0], result.weights) if result.items else (None, None)
 
     # ------------------------------------------------------------------ recruiter-facing
-    def rank_applicants(self, db: Session, internship: InternshipFeatures, profiles: list[StudentProfile]):
-        """FR-R-08: semantic + skill + preference; behaviour data is never used to rank people (§7.8)."""
+    def applicant_matches(self, db: Session, internship: InternshipFeatures,
+                          profiles: list[StudentProfile]) -> dict[int, dict]:
+        """FR-R-08: semantic + skill + preference; behaviour data is never used to rank people (§7.8, D15).
+        Returns, per student id, the score, components, contributions and matched/missing skill ids."""
         self.sync_vectors(db, [internship])
-        students = [student_features(db, p, with_activity=False) for p in profiles]
-        return self.recommender.rank_applicants(internship, students)
+        students = {p.user_id: student_features(db, p, with_activity=False) for p in profiles}
+        out = {}
+        for sid, score, comps, sk in self.recommender.rank_applicants(internship, list(students.values())):
+            w = self.recommender.effective_weights(students[sid], use_collaborative=False)
+            out[sid] = {
+                "score": round(score, 4),
+                "score_percent": int(round(score * 100)),
+                "components": {k: (None if v is None else round(float(v), 4)) for k, v in comps.items()},
+                "contributions": {k: round(w[k] * (comps[k] or 0.0), 4) for k in comps if w.get(k, 0) > 0},
+                "matched_ids": sk.matched_required | sk.matched_preferred,
+                "missing_ids": sk.missing_required | sk.missing_preferred,
+            }
+        return out
 
     # ------------------------------------------------------------------ helpers for presenters
     def skill_rows(self, db: Session, ids) -> dict[int, Skill]:
@@ -217,4 +231,39 @@ def utcnow() -> datetime:
     return datetime.now(timezone.utc)
 
 
-__all__ = ["RecommendationEngine", "utcnow", "Category"]
+# ============================================================================ student endpoints
+def recommendations_out(db: Session, engine: RecommendationEngine, profile: StudentProfile, today: date,
+                        n: int | None) -> dict:
+    """GET /students/me/recommendations (FR-S-08, FR-E-01 to FR-E-07, FR-E-10). Logged (FR-E-07)."""
+    result, _, _ = engine.recommend(db, profile, today, n=n)
+    ids = [item.internship_id for item in result.items]
+    rows = {i.id: i for i in load_internships(db, ids)}
+    saved = saved_ids(db, profile.user_id, ids)
+    items = [{"rank": item.rank, "score": round(item.final_score, 4),
+              "score_percent": int(round(item.final_score * 100)),
+              "internship": presenters.internship_summary(rows[item.internship_id]),
+              "explanation": engine.explanation_out(db, item.explanation),
+              "saved": item.internship_id in saved}
+             for item in result.items]
+    return {"items": items, "reason": result.reason, "cold_start": result.cold_start,
+            "model_version": result.model_version, "generated_at": utcnow()}
+
+
+def aggregate_skill_gap(db: Session, engine: RecommendationEngine, profile: StudentProfile, today: date,
+                        n: int) -> dict:
+    """FR-S-10 (design §7.9): missing skills counted over the student's current top-n recommendations.
+    Not logged as a served list: the student sees a summary, not the recommendations."""
+    result, _, _ = engine.recommend(db, profile, today, n=n, log_result=False)
+    needed: dict[int, int] = {}
+    required: dict[int, int] = {}
+    for item in result.items:
+        sm = item.explanation.skill_match
+        for sid in sm.missing_required | sm.missing_preferred:
+            needed[sid] = needed.get(sid, 0) + 1
+        for sid in sm.missing_required:
+            required[sid] = required.get(sid, 0) + 1
+    rows = engine.skill_rows(db, needed)
+    order = sorted(needed, key=lambda sid: (-needed[sid], -required.get(sid, 0), rows[sid].name.lower()))
+    return {"based_on": len(result.items),
+            "skills": [{"skill": {"id": sid, "name": rows[sid].name, "skill_type": rows[sid].skill_type},
+                        "needed_by": needed[sid], "required_in": required.get(sid, 0)} for sid in order]}
