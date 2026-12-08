@@ -4,9 +4,9 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 
 ## Current status
 
-- **Current phase:** Phase 7 (Testing) → `docs/05_testing.md`. Phase 6 is done: React SPA in `frontend/`, 56 frontend tests + 3 live smoke tests.
+- **Current phase:** Phase 8 (Deployment and docs). Phase 7 is done: `docs/05_testing.md` has all 78 TCs (72 Pass, 2 Pass with a gap, 4 Not run); 279 automated tests; perf targets met.
 - **Autonomy:** the user asked to run phases back to back without waiting for "continue"; still write each phase summary and commit. Stop only for something critical.
-- **Phase 6 facts for testing:** not yet checked in a real browser: NFR-15 (layouts at 360/768/1440 px) and NFR-16 (Lighthouse ≥ 90, keyboard walk-through). There is no frontend coverage tool yet (`@vitest/coverage-v8` is not installed). Phase 6 UI decisions are in design §10.2; frontend tests are mapped in `docs/02_analysis.md` §7.5.
+- **Phase 7 facts:** Not run: TC-059/060 (browser: NFR-15/16, procedure in testing §6), TC-062 (UAT, form in testing §9), TC-067 (Docker). TC-043 passes on synthetic resumes only. Coverage: backend 98.9 %, `ml/recsys` 91.4 %, frontend 66.1 %. Perf (synthetic 500/1,000, `intern_rec_perf` DB): recommendations p95 143 ms, other endpoints p95 56 ms, resume max 165 ms, RSS peak 739 MB. RTM §7.4–7.6 map test files (§7.6 = recommender). Phase 6 UI decisions are in design §10.2.
 - **Phase 5 facts:** API contract is design §6 plus the Phase 5 rows in §10.2. Pass `?source=` (recommendation | search | saved | direct) on detail, save, dismiss and apply. Demo data: `scripts/seed.py` (synthetic, `@demo.example` accounts).
 - **Phase 4 findings to carry forward:** tuned weights in `weights.yaml` are 0.4/0.1/0.0/0.5 (preference = 0, so preferences are shown but do not score). The hybrid ties pure collaborative overall and is weakest for cold-start students. Human labels (`data/labelling/`) and real resumes are pending.
 - **Design is frozen:** any change to the schema, API or algorithm must be recorded in `docs/03_design.md` §10.2 and reflected in the traceability matrix (`docs/02_analysis.md` §7).
@@ -94,12 +94,13 @@ python3.11 -m venv .venv && source .venv/bin/activate
 #   python scripts/create_admin.py --email admin@example.com     # password from ADMIN_PASSWORD or prompt
 #   python scripts/seed.py --students 100 --internships 300      # SYNTHETIC demo data; DEMO_PASSWORD or prompt
 #   HF_HUB_OFFLINE=1 uvicorn app.main:app --reload             # http://localhost:8000/docs
-#   pytest -q                                   # 108 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
+#   pytest -q                                   # 111 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
 #   pytest --cov=app                            # 99 % line coverage (slow: coverage traces the torch import)
 # Phase 6 frontend (from frontend/, Node ≥ 22.22; reads VITE_API_BASE_URL from the repo-root .env):
 #   npm ci                                      # exact pins in package.json + package-lock.json
 #   npm run dev                                 # http://localhost:5173 (backend on :8000, CORS allows :5173)
-#   npm test                                    # 56 Vitest tests (~2 s); the 3 live tests are skipped
+#   npm test                                    # 69 Vitest tests (~3 s); the 3 live tests are skipped
+#   npm run test:coverage                       # V8 line coverage summary (66 %)
 #   LIVE_API=1 DEMO_PASSWORD=… ADMIN_PASSWORD=… npx vitest run src/test/live.test.jsx   # needs the seeded backend running
 #   npm run lint && npm run build               # ESLint 10 (React Compiler hook rules) and a production build in dist/
 # All suites + test dashboard data (repo root, venv active, PostgreSQL running; ~50 s):
@@ -107,6 +108,10 @@ python3.11 -m venv .venv && source .venv/bin/activate
 #   python tests/run_all.py --build-only        # rebuild reports/dashboard/*.json from the last run
 #   Dashboard: https://claude.ai/artifact/2xyw9ZrQkWQgvaGnbwWgJj — ask Claude to refresh it (re-uploads reports/dashboard/*.json)
 #   Open items on it come from tests/open_items.json
+# Performance (repo root, venv active; SYNTHETIC 500 students / 1,000 internships in its own DB intern_rec_perf):
+#   DEMO_PASSWORD=… python tests/perf/perf_check.py --prepare   # drop/create (createdb), migrate, seed, perf admin
+#   DEMO_PASSWORD=… python tests/perf/perf_check.py             # starts its own server on :8011 → reports/perf/perf.json
+# Lint: ruff check ml backend tests  (ruff 0.12.0 pinned in dev requirements); cd frontend && npm run lint
 # Phase 8: docker compose up --build
 ```
 
@@ -128,5 +133,5 @@ python3.11 -m venv .venv && source .venv/bin/activate
 | 4 Data and ML | ✅ done | `ml/recsys` (hybrid engine), `ml/datagen` (hidden-utility synthetic data), `ml/evaluation`; `docs/04_evaluation.md`: tuned hybrid NDCG@10 0.155 vs collaborative 0.159 (tie), TF-IDF 0.103, random 0.006; p95 13 ms |
 | 5 Backend | ✅ done | `backend/`: FastAPI app, 55 endpoints, services, 2 migrations, admin/seed scripts; 108 tests (99 % coverage) on PostgreSQL; real-server check: recommendations median 33 ms / p95 42 ms (300 postings, MiniLM) |
 | 6 Frontend | ✅ done | `frontend/`: React 19 + Vite 8 + Tailwind 4 SPA, 20 screens and admin tabs across 3 roles, Vitest suite (56 tests) and a live smoke test against the real API (3 passed) |
-| 7 Testing | ⏳ next | `docs/05_testing.md` |
-| 8 Deployment and docs | — | `docker-compose.yml`, README, user manual, report |
+| 7 Testing | ✅ done | `docs/05_testing.md`: test plan, 78 TCs, security/perf/coverage, defects, UAT form; `tests/run_all.py`, `tests/perf/perf_check.py`; access-matrix test (204 checks); 279 tests |
+| 8 Deployment and docs | ⏳ next | `docker-compose.yml`, README, user manual, report |
