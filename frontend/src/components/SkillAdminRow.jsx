@@ -1,0 +1,72 @@
+/** One dictionary skill in the admin Skills tab: aliases, usage, deactivate, merge (FR-A-05). */
+import { useState } from 'react'
+
+import api from '../api/client.js'
+import Modal from './Modal.jsx'
+import SkillPicker from './SkillPicker.jsx'
+
+export default function SkillAdminRow({ skill, onChanged, onError }) {
+  const [alias, setAlias] = useState('')
+  const [merging, setMerging] = useState(false)
+  const [target, setTarget] = useState(null)
+
+  async function run(request) {
+    onError(null)
+    try {
+      await request()
+      onChanged()
+    } catch (err) {
+      onError(err)
+    }
+  }
+
+  return (
+    <li className="card py-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="font-medium">
+            {skill.name} <span className="text-xs font-normal text-slate-500">{skill.skill_type}</span>
+            {!skill.is_active && <span className="ml-2 rounded bg-slate-200 px-1.5 text-xs">inactive</span>}
+          </p>
+          <p className="text-xs text-slate-600">Used by {skill.usage.students} students and {skill.usage.internships} internships</p>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-secondary py-1" onClick={() => run(() => api.patch(`/admin/skills/${skill.id}`, { is_active: !skill.is_active }))}>
+            {skill.is_active ? 'Deactivate' : 'Activate'}
+          </button>
+          <button type="button" className="btn-secondary py-1" onClick={() => setMerging(true)}>Merge into…</button>
+        </div>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
+        <span className="text-slate-600">Aliases:</span>
+        {skill.aliases.length === 0 && <span className="text-slate-500">none</span>}
+        {skill.aliases.map((a) => (
+          <span key={a.id} className="flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pl-2.5 pr-1">
+            {a.alias}
+            <button type="button" aria-label={`Remove alias ${a.alias}`} className="rounded-full px-1.5 hover:bg-slate-200"
+              onClick={() => run(() => api.delete(`/admin/skills/${skill.id}/aliases/${a.id}`))}>×</button>
+          </span>
+        ))}
+        <form className="flex items-center gap-1" onSubmit={(e) => { e.preventDefault(); if (alias.trim()) run(async () => { await api.post(`/admin/skills/${skill.id}/aliases`, { alias: alias.trim() }); setAlias('') }) }}>
+          <label htmlFor={`alias-${skill.id}`} className="sr-only">New alias for {skill.name}</label>
+          <input id={`alias-${skill.id}`} className="input w-36 py-1" placeholder="+ alias" value={alias} onChange={(e) => setAlias(e.target.value)} maxLength={80} />
+        </form>
+      </div>
+      {merging && (
+        <Modal title={`Merge "${skill.name}" into another skill`} onClose={() => setMerging(false)}>
+          <p className="mb-3 text-sm text-slate-700">
+            Every student and internship using {skill.name} moves to the skill you choose, and “{skill.name}” becomes one of its aliases. This cannot be undone.
+          </p>
+          <SkillPicker label="Merge into" selected={target ? [target] : []} exclude={[skill.id]} onAdd={setTarget} onRemove={() => setTarget(null)} />
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setMerging(false)}>Cancel</button>
+            <button type="button" className="btn-danger" disabled={!target}
+              onClick={() => { setMerging(false); run(() => api.post(`/admin/skills/${skill.id}/merge`, { into_skill_id: target.id })) }}>
+              Merge
+            </button>
+          </div>
+        </Modal>
+      )}
+    </li>
+  )
+}
