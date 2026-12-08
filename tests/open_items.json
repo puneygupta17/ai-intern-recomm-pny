@@ -1,50 +1,50 @@
 [
   {
     "id": "nfr15",
-    "item": "NFR-15: check every page at 360, 768 and 1440 px (no sideways scrolling)",
+    "item": "TC-059 / NFR-15: check every page at 360, 768 and 1440 px (no sideways scrolling); procedure in docs/05_testing.md §6",
     "area": "Browser",
-    "source": "RTM §7.5"
+    "source": "docs/05_testing.md"
   },
   {
     "id": "nfr16",
-    "item": "NFR-16: keyboard-only walk-through and Lighthouse accessibility ≥ 90 on main pages",
+    "item": "TC-060 / NFR-16: keyboard-only walk-through and Lighthouse accessibility ≥ 90 on the main pages",
     "area": "Browser",
-    "source": "RTM §7.5"
+    "source": "docs/05_testing.md"
   },
   {
-    "id": "fe-cov",
-    "item": "Add @vitest/coverage-v8 and measure frontend coverage",
-    "area": "Tooling",
-    "source": "CLAUDE.md"
+    "id": "uat",
+    "item": "TC-062 / NFR-18: UAT with 5–8 real users using the form in docs/05_testing.md §9",
+    "area": "Real-world input",
+    "source": "docs/05_testing.md"
   },
   {
-    "id": "live",
-    "item": "Run the live smoke tests (LIVE_API=1) against the seeded backend before each release",
-    "area": "Tooling",
-    "source": "frontend/src/test/live.test.jsx"
-  },
-  {
-    "id": "tc",
-    "item": "Write the TC-xx test cases in docs/05_testing.md (78 planned in the RTM)",
-    "area": "Docs",
-    "source": "CLAUDE.md"
+    "id": "resumes",
+    "item": "TC-043: real, hand-labelled resumes for the parser evaluation (synthetic only so far)",
+    "area": "Real-world input",
+    "source": "docs/05_testing.md"
   },
   {
     "id": "labels",
     "item": "Human relevance labels in data/labelling/ (evaluation still uses synthetic data)",
     "area": "Real-world input",
-    "source": "CLAUDE.md"
+    "source": "docs/04_evaluation.md §7"
   },
   {
-    "id": "resumes",
-    "item": "Real resumes for the parser evaluation",
-    "area": "Real-world input",
-    "source": "CLAUDE.md"
+    "id": "docker",
+    "item": "TC-067 / NFR-23: fresh clone + docker compose up, then offline (Phase 8; Docker not installed)",
+    "area": "Tooling",
+    "source": "docs/05_testing.md"
   },
   {
-    "id": "uat",
-    "item": "NFR-18: UAT with real users (registration → recommendations in ≤ 5 min)",
-    "area": "Real-world input",
-    "source": "SRS NFR-18"
+    "id": "live",
+    "item": "Run the live smoke tests (LIVE_API=1) and tests/perf/perf_check.py before each release",
+    "area": "Tooling",
+    "source": "docs/05_testing.md §2.4"
+  },
+  {
+    "id": "fe-pages",
+    "item": "Page tests for the untested frontend shells and forms (frontend coverage 66 %)",
+    "area": "Tooling",
+    "source": "docs/05_testing.md §7"
   }
 ]
