@@ -991,6 +991,7 @@ Resume **text is not stored** (data minimisation, NFR-14).
 | name | VARCHAR(80) | NOT NULL, UNIQUE | Canonical display name, e.g. "React" |
 | name_normalised | VARCHAR(80) | NOT NULL, UNIQUE | `normalise(name)` (§7.7), e.g. "react" |
 | skill_type | VARCHAR(20) | NOT NULL, CHECK IN ('language','framework','library','tool','platform','concept','soft') | Used for grouping in the UI |
+| case_sensitive | BOOLEAN | NOT NULL DEFAULT FALSE | Match case-sensitively in resume text ("C", "R", "Go"; §7.7). Added in Phase 5 |
 | is_active | BOOLEAN | NOT NULL DEFAULT TRUE | Inactive skills cannot be newly added but remain on existing records |
 
 #### skill_aliases
@@ -999,7 +1000,8 @@ Resume **text is not stored** (data minimisation, NFR-14).
 | id | BIGSERIAL | PK | |
 | skill_id | BIGINT | NOT NULL, FK → skills.id, cascade | |
 | alias | VARCHAR(80) | NOT NULL | e.g. "ReactJS" |
-| alias_normalised | VARCHAR(80) | NOT NULL, UNIQUE | The service also rejects a value that equals any `skills.name_normalised` |
+| alias | (index) | UNIQUE on `lower(alias)` | Phase 5: case-insensitive uniqueness of the surface form |
+| alias_normalised | VARCHAR(80) | NOT NULL, indexed | Spacing variants of the same skill may share a key; the service rejects a key that belongs to a **different** skill (§10.2) |
 
 #### internships
 | Column | Type | Constraints | Description |
@@ -1985,6 +1987,18 @@ One database transaction per request, managed by the session dependency: commit 
 | §7.12 baselines (Phase 4) | The evaluation also reports an *oracle* ranker using the generator's hidden utility, as a ceiling reference (not a model). |
 | §7.12 evaluation split (Phase 4) | A **global temporal split** (one pair of cut-off dates for all students: test = last 12 days, validation = the 6 days before), so no future behaviour of any student reaches the collaborative or popularity models. Evaluation lives in `ml/evaluation/`, not in `recsys` (the baselines that are not part of production stay out of the production package). |
 | §7.6 collaborative component (Phase 4) | The collaborative score is computed for every non-cold-start student whenever a model is loaded, even if its configured weight is 0, so weight overrides (tuning, ablation) and explanations see the same component values. |
+| §5.3 `skills` (Phase 5) | New column `case_sensitive BOOLEAN NOT NULL DEFAULT FALSE`. It implements the §7.7 rule for ambiguous short names ("C", "R", "Go"): those skills are matched case-sensitively in resume text. Seeded from `skills.yaml`. |
+| §5.3 `skill_aliases` (Phase 5) | Uniqueness is on `lower(alias)` (unique index), not on `alias_normalised` (now a plain index). Aliases are also resume surface forms, so spacing variants of the **same** skill ("Fast API", "FastAPI") must be able to share a normalised key. The skill service keeps the real invariant: a normalised key never points to two different skills (409 `SKILL_CONFLICT`). |
+| §6.4 student internship detail (Phase 5) | A student can open any **published** posting (status `open` or `closed`), so links from "My applications" and "Saved" keep working after a posting closes; eligibility then shows `CLOSED`/`DEADLINE`. Pending and rejected postings are 404. Search and recommendations still show only open, before-deadline postings. |
+| §6.3 `Eligibility` (Phase 5) | `DISMISSED` is not reported on search and detail pages and does not block applying: a dismissal only hides an internship from recommendations (FR-S-13). Apply checks BR-02 (open, deadline, degree, branch, year, CGPA) and BR-01; `NOT_ELIGIBLE` lists only the profile rules. |
+| §6.4 dismiss (Phase 5) | The optional `reason` is accepted but not stored in v1: `interactions` has no column for it, and adding one only for this is not worth a schema change. Repeating a dismissal records no new interaction. |
+| §6.4 postings (Phase 5) | A posting's deadline cannot be in the past when it is created, or when an edit changes the deadline (422). Responses to the recruiter include `expired: bool` (open but past the deadline, §9.5). An admin's unpublish reason is stored in `rejection_reason`, so the recruiter can see why. |
+| §6.4 applicants (Phase 5) | `sort=applied_at` lists the oldest application first (the order received). All applicants are scored, then the page is cut from the sorted list. |
+| §6.4 analytics (Phase 5) | Exact definitions: `top_demanded_skills` counts **open** postings (approved, deadline not passed); `conversion_rate` = applications made from a recommendation card (`source = recommendation`) **to an internship that was in a logged list for that student** ÷ distinct (student, internship) pairs ever recommended, so it always lies in [0, 1]. The denominator is also returned as `distinct_recommended_pairs`; serving the same list twice does not lower the rate. `/students/me/skill-gap` does not write a recommendation log, because no list is shown. |
+| §6.4 health, meta (Phase 5) | `/health` returns `status: "degraded"` with `db: "unavailable"` if the database check fails. `/meta/options.work_modes` lists the internship modes (`onsite`, `remote`, `hybrid`); the student-only value `any` means "no preference". |
+| §9.1 uploads (Phase 5) | A middleware also refuses any request whose `Content-Length` exceeds the upload limit plus 64 KB with 413 before the body is read; the resume service still checks the real size while reading. |
+| §9.6 transactions (Phase 5) | The commit runs when the endpoint returns, **before** the response is sent (FastAPI dependency `scope="function"`), so a failed commit can never produce a 2xx. File side effects are tied to the outcome: a replaced or deleted resume file is removed after the commit, and a newly written file is removed after a rollback. Savepoints (used for the duplicate-application guard) do not trigger these hooks. Skill-dictionary changes reach the in-memory recommender and resume matcher after the commit. |
+| §2.4 layout (Phase 5) | Extra service modules: `lookups.py` (reference-id checks, LIKE escaping, CGPA rounding), `recruiter_service.py` (own profile), `admin_service.py` (moderation and users). `recsys` gained `InternshipVectorIndex.put/has_current/vector` and `HybridRecommender.set_vocabulary` so the backend can preload stored vectors and apply renamed skills. `scripts/seed.py` loads the **synthetic** Phase 4 dataset as demo data. |
 
 ### 10.3 Requirement → design coverage
 

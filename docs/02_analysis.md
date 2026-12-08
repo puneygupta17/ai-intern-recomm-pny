@@ -794,7 +794,7 @@ API paths below are relative to `/api/v1`.
 | FR-S-10 | UC-06 | `GET /students/me/skill-gap`; skill-gap aggregator | TC-010 | unit, API |
 | FR-S-11 | UC-07 | `GET /internships` (search, filters, pagination, eligibility labels) | TC-011 | API |
 | FR-S-12 | UC-08 | `PUT`/`DELETE /internships/{id}/save`; `interactions` | TC-012 | API |
-| FR-S-13 | UC-08 | `POST /internships/{id}/dismiss`; `interactions` | TC-013 | API |
+| FR-S-13 | UC-08 | `POST /internships/{id}/dismiss`; `interactions` (hides from recommendations only; does not block applying, design §10.2) | TC-013 | API |
 | FR-S-14 | UC-09 | `POST /internships/{id}/applications`; `applications` | TC-014 | API |
 | FR-S-15 | UC-10 | `GET /students/me/applications`, `POST /applications/{id}/withdraw` | TC-015 | API |
 | FR-S-16 | UC-11 | `DELETE /students/me/resume`; resume storage | TC-016 | API |
@@ -813,8 +813,8 @@ API paths below are relative to `/api/v1`.
 | FR-A-02 | UC-16 | `POST /admin/recruiters/{id}/approve` and `/reject` | TC-029 | API |
 | FR-A-03 | UC-17 | `POST /admin/internships/{id}/approve` and `/reject` | TC-030 | API |
 | FR-A-04 | UC-18 | `GET /admin/users`, `PATCH /admin/users/{id}`; token check of user status | TC-031 | API |
-| FR-A-05 | UC-19 | `/admin/skills` CRUD, `POST /admin/skills/{id}/merge`; `skills` | TC-032 | API, unit |
-| FR-A-06 | UC-20 | `GET /admin/analytics`; analytics queries | TC-033 | API |
+| FR-A-05 | UC-19 | `/admin/skills` CRUD, `POST /admin/skills/{id}/merge`; `skills`, `skill_aliases` (unique `lower(alias)`, one skill per normalised key; design §10.2) | TC-032 | API, unit |
+| FR-A-06 | UC-20 | `GET /admin/analytics`; analytics queries (conversion defined in design §10.2) | TC-033 | API |
 | FR-A-07 | UC-17 | `POST /admin/internships/{id}/unpublish` | TC-034 | API |
 | FR-E-01 | UC-05 | Recommender: eligibility filter | TC-035 | unit |
 | FR-E-02 | UC-05 | Recommender: component scorers and hybrid combiner | TC-036 | unit |
@@ -824,7 +824,7 @@ API paths below are relative to `/api/v1`.
 | FR-E-06 | UC-05 | `ml/config/weights.yaml`; config loader | TC-040 | unit |
 | FR-E-07 | UC-05 | `recommendation_logs` writer | TC-041 | API |
 | FR-E-08 | UC-06, UC-08, UC-09 | `interactions` writer with view rate-limit | TC-042 | unit, API |
-| FR-E-09 | UC-04 | Resume parser (pdfplumber) + skill normaliser | TC-043 | unit, eval |
+| FR-E-09 | UC-04 | Resume parser (pdfplumber) + skill normaliser; `skills.case_sensitive` for short names | TC-043 | unit, eval |
 | FR-E-10 | UC-05 | Recommendation service empty-result reasons | TC-044 | API, UI |
 
 ### 7.2 Non-functional requirements
@@ -871,7 +871,23 @@ API paths below are relative to `/api/v1`.
 | BR-08 | `NUMERIC(4,2)` column + check constraint + schema validation | TC-077 |
 | BR-09 | Close service leaves applications unchanged | TC-078 |
 
-### 7.4 Coverage check
+### 7.4 Automated tests after Phase 5
+
+The TC-xx cases are written up in Phase 7. The automated tests that already exercise them live here (`ml/tests/` for the recommender, `backend/tests/` for the API):
+
+| Requirements | Backend test module (`backend/tests/`) |
+|---|---|
+| FR-S-01, FR-S-02, FR-R-01, FR-R-02 (login part), FR-A-01, FR-A-04 (token check), NFR-05, NFR-09, BR-07 | `api/test_auth.py`, `unit/test_security.py` |
+| FR-S-03 to FR-S-07, FR-S-16, FR-S-17, NFR-08, NFR-12, NFR-13, BR-06, BR-08 | `api/test_profile_resume.py`, `unit/test_helpers.py`, `unit/test_db_hooks.py` |
+| FR-S-09, FR-S-11 to FR-S-13, FR-E-08, BR-03 | `api/test_internships.py` |
+| FR-S-14, FR-S-15, FR-R-08 to FR-R-10, BR-01, BR-02, BR-04, BR-05, BR-09, NFR-11 (applicant ranking) | `api/test_applications.py`, `unit/test_helpers.py` |
+| FR-R-02 to FR-R-07, NFR-06 | `api/test_recruiter.py` |
+| FR-A-02 to FR-A-07 | `api/test_admin.py` |
+| FR-S-08, FR-S-10, FR-E-01, FR-E-03 to FR-E-05, FR-E-07, FR-E-10 (through the API) | `api/test_recommendations.py` |
+| NFR-19, NFR-25, design §7.10 vector cache | `api/test_engine.py` |
+| NFR-14, NFR-20, design §9.2/§9.3 | `api/test_platform.py`, `unit/test_helpers.py` |
+
+### 7.5 Coverage check
 
 | Category | In SRS | In this matrix |
 |---|---|---|
