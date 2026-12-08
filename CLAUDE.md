@@ -4,8 +4,9 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 
 ## Current status
 
-- **Current phase:** Phase 5 (Backend) → `backend/`. Phase 4 is done (M3).
+- **Current phase:** Phase 6 (Frontend) → `frontend/`. Phase 5 is done: 55 endpoints, 108 backend tests.
 - **Autonomy:** the user asked to run phases back to back without waiting for "continue"; still write each phase summary and commit. Stop only for something critical.
+- **Phase 5 facts for the frontend:** API contract is design §6 plus the Phase 5 rows in §10.2 (e.g. `expired` flag on recruiter postings, `distinct_recommended_pairs` in analytics, dismiss doesn't block apply, students can open closed postings). Pass `?source=` (recommendation | search | saved | direct) on detail, save, dismiss and apply. Demo data: `scripts/seed.py` (synthetic, `@demo.example` accounts).
 - **Phase 4 findings to carry forward:** tuned weights in `weights.yaml` are 0.4/0.1/0.0/0.5 (preference = 0, so preferences are shown but do not score). The hybrid ties pure collaborative overall and is weakest for cold-start students. Human labels (`data/labelling/`) and real resumes are pending.
 - **Design is frozen:** any change to the schema, API or algorithm must be recorded in `docs/03_design.md` §10.2 and reflected in the traceability matrix (`docs/02_analysis.md` §7).
 - **Decisions:** OI-1 to OI-4 are resolved (`docs/01_requirements.md` §4.1): show ineligible internships in search, labelled; hard-delete on account deletion; no re-approval after edits; withdraw only before shortlisting.
@@ -86,7 +87,14 @@ python3.11 -m venv .venv && source .venv/bin/activate
 #   python -m datagen.generate                  # synthetic data → data/processed/synthetic/ (seed 42)
 #   python -m evaluation.run                    # → ml/evaluation/results/results.json (~30 s)
 #   python -m evaluation.resume_eval | evaluation.figures | evaluation.labelling build|score
-# Phase 5+: backend (TBD) — uvicorn, alembic upgrade head, pytest
+# Phase 5 backend (from backend/, venv active):
+#   pip install -r requirements-dev.txt && pip install -e . && pip install -e ../ml
+#   alembic upgrade head                        # 26 tables + seeded reference data / skill dictionary
+#   python scripts/create_admin.py --email admin@example.com     # password from ADMIN_PASSWORD or prompt
+#   python scripts/seed.py --students 100 --internships 300      # SYNTHETIC demo data; DEMO_PASSWORD or prompt
+#   HF_HUB_OFFLINE=1 uvicorn app.main:app --reload             # http://localhost:8000/docs
+#   pytest -q                                   # 108 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
+#   pytest --cov=app                            # 99 % line coverage (slow: coverage traces the torch import)
 # Phase 6+: frontend (TBD) — npm run dev, npm test
 # Phase 8: docker compose up --build
 ```
@@ -94,7 +102,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 ## Environment facts (checked 8 Dec 2026)
 
 - Machine: Apple M4 (arm64), 16 GB RAM. Python 3.11.15 is used for the project (system python3 is 3.14, which is too new for torch).
-- PostgreSQL 15 is installed through Homebrew but **not running**; start it in Phase 5 (`brew services start postgresql@15`).
+- PostgreSQL 15 runs as a Homebrew service. Databases: `intern_rec` (dev, seeded with synthetic demo data) and `intern_rec_test` (rebuilt by every test run).
 - The spike measured torch 2.15.0, sentence-transformers 6.3.0, numpy 2.4.6, scikit-learn 1.9.1, pandas 3.1.2 and pdfplumber 0.11.11 working together on Python 3.11. Start pinning from these versions in Phase 4.
 - The model `all-MiniLM-L6-v2` is cached in `~/.cache/huggingface` (87 MB) and works with `HF_HUB_OFFLINE=1`.
 
@@ -107,7 +115,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 | 2 Analysis | ✅ done | `docs/02_analysis.md`: feasibility (with a measured embedding spike), 20 use cases, DFD 0/1/2, 3 activity diagrams, traceability matrix (78 planned test cases) |
 | 3 Design | ✅ done | `docs/03_design.md`: architecture, class/sequence/component/deployment diagrams, 26-table 3NF schema, 55 endpoints, algorithm pseudocode, 11 wireframes, 16 recorded design decisions |
 | 4 Data and ML | ✅ done | `ml/recsys` (hybrid engine), `ml/datagen` (hidden-utility synthetic data), `ml/evaluation`; `docs/04_evaluation.md`: tuned hybrid NDCG@10 0.155 vs collaborative 0.159 (tie), TF-IDF 0.103, random 0.006; p95 13 ms |
-| 5 Backend | ⏳ next | `backend/` |
-| 6 Frontend | — | `frontend/` |
+| 5 Backend | ✅ done | `backend/`: FastAPI app, 55 endpoints, services, 2 migrations, admin/seed scripts; 108 tests (99 % coverage) on PostgreSQL; real-server check: recommendations median 33 ms / p95 42 ms (300 postings, MiniLM) |
+| 6 Frontend | ⏳ next | `frontend/` |
 | 7 Testing | — | `docs/05_testing.md` |
 | 8 Deployment and docs | — | `docker-compose.yml`, README, user manual, report |
