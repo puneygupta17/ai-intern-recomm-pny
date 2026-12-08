@@ -279,7 +279,7 @@ class Generator:
                 "preferred_city_ids": _ids(pref_cities), "work_mode": mode,
                 "min_stipend": stated_min or None,
                 "preferred_duration_months": dur_pref if rng.random() < 0.5 else None,
-                "hidden_true_skills": "|".join(f"{s}:{l}" for s, l in sorted(true_skills.items())),
+                "hidden_true_skills": "|".join(f"{s}:{level}" for s, level in sorted(true_skills.items())),
                 "hidden_true_interest": json.dumps({str(k): round(v, 4) for k, v in true_interest.items()}),
                 "hidden_home_city": home, "hidden_mobility": mobility, "hidden_remote_affinity": remote_aff,
                 "hidden_reservation_stipend": round(reservation), "hidden_duration_pref": dur_pref,

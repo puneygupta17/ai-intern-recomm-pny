@@ -1,6 +1,12 @@
 """Phase 2 technical-feasibility spike. Throwaway code; uses SYNTHETIC template text."""
-import os, sys, time, random, statistics, platform
-import numpy as np, psutil, torch
+import sys
+import time
+import random
+import statistics
+import platform
+import numpy as np
+import psutil
+import torch
 from sentence_transformers import SentenceTransformer
 
 threads = int(sys.argv[1]) if len(sys.argv) > 1 else torch.get_num_threads()

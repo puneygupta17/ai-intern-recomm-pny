@@ -1,4 +1,6 @@
 -r requirements.txt
 pytest==9.2.0
+pytest-cov==7.1.0  # coverage for tests/run_all.py
+ruff==0.12.0       # linter (NFR-22)
 fpdf2==2.9.0       # generates synthetic resume PDFs for parser tests and evaluation
 matplotlib==3.11.2 # evaluation charts
