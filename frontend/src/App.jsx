@@ -1,0 +1,63 @@
+/** Route table (design §8.1). Each role's pages sit behind ProtectedRoute. */
+import { Navigate, Route, Routes } from 'react-router'
+
+import Layout from './components/Layout.jsx'
+import { homeFor, useAuth } from './hooks/useAuth.js'
+import AdminPanel from './pages/admin/AdminPanel.jsx'
+import Landing from './pages/Landing.jsx'
+import Login from './pages/Login.jsx'
+import NotFound from './pages/NotFound.jsx'
+import Applicants from './pages/recruiter/Applicants.jsx'
+import CompanyProfile from './pages/recruiter/CompanyProfile.jsx'
+import PostingForm from './pages/recruiter/PostingForm.jsx'
+import RecruiterDashboard from './pages/recruiter/RecruiterDashboard.jsx'
+import Register from './pages/Register.jsx'
+import Applications from './pages/student/Applications.jsx'
+import InternshipDetail from './pages/student/InternshipDetail.jsx'
+import Profile from './pages/student/Profile.jsx'
+import Recommendations from './pages/student/Recommendations.jsx'
+import Saved from './pages/student/Saved.jsx'
+import Search from './pages/student/Search.jsx'
+import StudentDashboard from './pages/student/StudentDashboard.jsx'
+import ProtectedRoute from './routes/ProtectedRoute.jsx'
+
+function PublicOnly({ children }) {
+  const { user } = useAuth()
+  return user ? <Navigate to={homeFor(user.role)} replace /> : children
+}
+
+export default function App() {
+  return (
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<PublicOnly><Landing /></PublicOnly>} />
+        <Route path="login" element={<PublicOnly><Login /></PublicOnly>} />
+        <Route path="register" element={<PublicOnly><Register /></PublicOnly>} />
+
+        <Route element={<ProtectedRoute roles={['student']} />}>
+          <Route path="student" element={<StudentDashboard />} />
+          <Route path="student/profile" element={<Profile />} />
+          <Route path="student/recommendations" element={<Recommendations />} />
+          <Route path="student/internships" element={<Search />} />
+          <Route path="student/internships/:id" element={<InternshipDetail />} />
+          <Route path="student/saved" element={<Saved />} />
+          <Route path="student/applications" element={<Applications />} />
+        </Route>
+
+        <Route element={<ProtectedRoute roles={['recruiter']} />}>
+          <Route path="recruiter" element={<RecruiterDashboard />} />
+          <Route path="recruiter/internships/new" element={<PostingForm />} />
+          <Route path="recruiter/internships/:id/edit" element={<PostingForm />} />
+          <Route path="recruiter/internships/:id/applicants" element={<Applicants />} />
+          <Route path="recruiter/profile" element={<CompanyProfile />} />
+        </Route>
+
+        <Route element={<ProtectedRoute roles={['admin']} />}>
+          <Route path="admin" element={<AdminPanel />} />
+        </Route>
+
+        <Route path="*" element={<NotFound />} />
+      </Route>
+    </Routes>
+  )
+}
