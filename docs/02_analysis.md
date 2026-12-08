@@ -887,7 +887,23 @@ The TC-xx cases are written up in Phase 7. The automated tests that already exer
 | NFR-19, NFR-25, design §7.10 vector cache | `api/test_engine.py` |
 | NFR-14, NFR-20, design §9.2/§9.3 | `api/test_platform.py`, `unit/test_helpers.py` |
 
-### 7.5 Coverage check
+### 7.5 Frontend tests after Phase 6
+
+Component and page tests run against a mocked API (`frontend/src/test/`, Vitest and Testing Library). `live.test.jsx` drives the real app against a running backend with the synthetic demo data and runs only when `LIVE_API=1`.
+
+| Requirements | Frontend test file (`frontend/src/test/`) |
+|---|---|
+| FR-S-02, NFR-06 (client route guard; the server still enforces access) | `auth.test.jsx` |
+| NFR-20 (error envelope mapped on the client), 401 handling | `client.test.js` |
+| NFR-17 (loading, empty and error states), stale-response handling | `useApi.test.jsx`, `studentPages.test.jsx` |
+| FR-S-04, FR-E-04, NFR-16 (score bar text, labelled dialog, keyboard combobox) | `components.test.jsx` |
+| FR-S-08, FR-S-09, FR-S-11, FR-S-13 to FR-S-15, FR-S-17, FR-E-08 (`source` passed), OI-1, OI-4 | `studentPages.test.jsx` |
+| FR-R-02, FR-R-04, FR-R-06, FR-R-08, FR-R-10, FR-A-03, NFR-11 (fairness note), NFR-16 (tab keys) | `staffPages.test.jsx` |
+| Posting rules, design §9.4 transitions, profile checklist | `units.test.js` |
+
+Not yet checked: NFR-15 (layout at 360/768/1440 px) and the NFR-16 Lighthouse target need a real browser; they are part of Phase 7.
+
+### 7.6 Coverage check
 
 | Category | In SRS | In this matrix |
 |---|---|---|
