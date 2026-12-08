@@ -902,7 +902,7 @@ Component and page tests run against a mocked API (`frontend/src/test/`, Vitest 
 | FR-R-02, FR-R-04, FR-R-06, FR-R-08, FR-R-10, FR-A-03, NFR-11 (fairness note), NFR-16 (tab keys) | `staffPages.test.jsx` |
 | Posting rules, design §9.4 transitions, profile checklist | `units.test.js` |
 | FR-S-02 (session restored from the stored token, token dropped on logout or when refused) | `authProvider.test.jsx` |
-| FR-S-01, FR-R-01, FR-S-03 to FR-S-07, FR-S-12, FR-A-04, BR-06, BR-07, BR-08, NFR-08 (client-side checks) | `morePages.test.jsx` |
+| FR-S-01, FR-R-01, FR-S-03 to FR-S-07, FR-S-12, FR-A-04, FR-A-05 (skill rename), BR-06, BR-07, BR-08, NFR-08 (client-side checks) | `morePages.test.jsx` |
 
 Not yet checked: NFR-15 (layout at 360/768/1440 px) and the NFR-16 Lighthouse target need a real browser. `docs/05_testing.md` (TC-059, TC-060) gives the manual procedure.
 

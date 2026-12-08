@@ -1,10 +1,11 @@
-/** Profile and resume (FR-S-03 to FR-S-07), registration (FR-S-01, FR-R-01), saved list (FR-S-12), admin users (FR-A-04). */
+/** Profile and resume (FR-S-03 to FR-S-07), registration (FR-S-01, FR-R-01), saved list (FR-S-12), admin users and skills (FR-A-04, FR-A-05). */
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import api from '../api/client.js'
 import UsersTab from '../pages/admin/UsersTab.jsx'
+import SkillAdminRow from '../components/SkillAdminRow.jsx'
 import Register from '../pages/Register.jsx'
 import Saved from '../pages/student/Saved.jsx'
 import EducationSection from '../pages/student/profile/EducationSection.jsx'
@@ -157,5 +158,36 @@ describe('Admin users (FR-A-04)', () => {
     await userEvent.click(within(rows[2]).getByRole('button', { name: 'Deactivate' }))
     expect(api.patch).toHaveBeenCalledWith('/admin/users/1', { is_active: false })
     expect(await within(rows[2]).findByText('Deactivated')).toBeInTheDocument()
+  })
+})
+
+describe('Admin skills (FR-A-05)', () => {
+  const row = { id: 9, name: 'Reactjs', skill_type: 'technical', is_active: true, usage: { students: 3, internships: 1 }, aliases: [] }
+
+  it('renames a skill, and sends nothing when the name is unchanged', async () => {
+    const onChanged = vi.fn()
+    api.patch.mockResolvedValue({ data: { ...row, name: 'React' } })
+    renderPage(<SkillAdminRow skill={row} onChanged={onChanged} onError={vi.fn()} />, { user: users.admin })
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    const input = screen.getByLabelText('New name for Reactjs')
+    expect(screen.getByRole('button', { name: 'Save name' })).toBeDisabled() // still the old name
+    await userEvent.clear(input)
+    await userEvent.type(input, 'React')
+    await userEvent.click(screen.getByRole('button', { name: 'Save name' }))
+    expect(api.patch).toHaveBeenCalledWith('/admin/skills/9', { name: 'React' })
+    await waitFor(() => expect(onChanged).toHaveBeenCalled())
+    expect(screen.queryByLabelText('New name for Reactjs')).not.toBeInTheDocument()
+  })
+
+  it('shows the server error when the new name is taken', async () => {
+    const onError = vi.fn()
+    const taken = { status: 409, code: 'SKILL_CONFLICT', message: 'A skill or alias already uses this name.' }
+    api.patch.mockRejectedValue(taken)
+    renderPage(<SkillAdminRow skill={row} onChanged={vi.fn()} onError={onError} />, { user: users.admin })
+    await userEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    await userEvent.type(screen.getByLabelText('New name for Reactjs'), '2')
+    await userEvent.click(screen.getByRole('button', { name: 'Save name' }))
+    await waitFor(() => expect(onError).toHaveBeenLastCalledWith(taken))
+    expect(screen.getByLabelText('New name for Reactjs')).toBeInTheDocument() // kept open to correct it
   })
 })

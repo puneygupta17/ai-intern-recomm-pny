@@ -1,4 +1,4 @@
-/** One dictionary skill in the admin Skills tab: aliases, usage, deactivate, merge (FR-A-05). */
+/** One dictionary skill in the admin Skills tab: rename, aliases, usage, deactivate, merge (FR-A-05). */
 import { useState } from 'react'
 
 import api from '../api/client.js'
@@ -7,6 +7,7 @@ import SkillPicker from './SkillPicker.jsx'
 
 export default function SkillAdminRow({ skill, onChanged, onError }) {
   const [alias, setAlias] = useState('')
+  const [newName, setNewName] = useState(null) // null: not renaming
   const [merging, setMerging] = useState(false)
   const [target, setTarget] = useState(null)
 
@@ -31,12 +32,25 @@ export default function SkillAdminRow({ skill, onChanged, onError }) {
           <p className="text-xs text-slate-600">Used by {skill.usage.students} students and {skill.usage.internships} internships</p>
         </div>
         <div className="flex gap-2">
+          <button type="button" className="btn-secondary py-1" onClick={() => setNewName(skill.name)}>Rename</button>
           <button type="button" className="btn-secondary py-1" onClick={() => run(() => api.patch(`/admin/skills/${skill.id}`, { is_active: !skill.is_active }))}>
             {skill.is_active ? 'Deactivate' : 'Activate'}
           </button>
           <button type="button" className="btn-secondary py-1" onClick={() => setMerging(true)}>Merge into…</button>
         </div>
       </div>
+      {newName !== null && (
+        <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={(e) => {
+          e.preventDefault()
+          const name = newName.trim()
+          if (name && name !== skill.name) run(async () => { await api.patch(`/admin/skills/${skill.id}`, { name }); setNewName(null) })
+        }}>
+          <label htmlFor={`rename-${skill.id}`} className="text-sm text-slate-600">New name for {skill.name}</label>
+          <input id={`rename-${skill.id}`} className="input w-48 py-1" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} autoFocus />
+          <button type="submit" className="btn-primary py-1" disabled={!newName.trim() || newName.trim() === skill.name}>Save name</button>
+          <button type="button" className="btn-secondary py-1" onClick={() => setNewName(null)}>Cancel</button>
+        </form>
+      )}
       <div className="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
         <span className="text-slate-600">Aliases:</span>
         {skill.aliases.length === 0 && <span className="text-slate-500">none</span>}
