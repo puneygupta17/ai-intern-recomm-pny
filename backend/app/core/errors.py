@@ -1,0 +1,86 @@
+"""Domain exceptions and the handlers that turn them into {"error": {code, message, details}} (design §6.2, §9.2)."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+log = logging.getLogger("app.errors")
+
+
+class AppError(Exception):
+    """Base class: every domain error carries an HTTP status, a stable code and a readable message."""
+
+    status = 400
+    code = "BAD_REQUEST"
+
+    def __init__(self, message: str, code: str | None = None, details: Any = None, status: int | None = None):
+        super().__init__(message)
+        self.message = message
+        self.code = code or self.code
+        self.details = details
+        self.status = status or self.status
+
+
+class Unauthenticated(AppError):
+    status, code = 401, "UNAUTHENTICATED"
+
+
+class Forbidden(AppError):
+    status, code = 403, "FORBIDDEN"
+
+
+class NotFound(AppError):
+    status, code = 404, "NOT_FOUND"
+
+    def __init__(self, what: str = "Resource"):
+        super().__init__(f"{what} not found.")
+
+
+class Conflict(AppError):
+    status, code = 409, "CONFLICT"
+
+
+class Invalid(AppError):
+    """Business-rule validation that the request schema cannot express (422)."""
+
+    status, code = 422, "VALIDATION_ERROR"
+
+
+def _body(code: str, message: str, details: Any = None) -> dict:
+    return {"error": {"code": code, "message": message, "details": details}}
+
+
+def _json(status: int, code: str, message: str, details: Any = None, request: Request | None = None) -> JSONResponse:
+    headers = {}
+    if request is not None and getattr(request.state, "request_id", None):
+        headers["X-Request-ID"] = request.state.request_id
+    return JSONResponse(_body(code, message, details), status_code=status, headers=headers)
+
+
+def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(AppError)
+    async def app_error(request: Request, exc: AppError):
+        return _json(exc.status, exc.code, exc.message, exc.details, request)
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        details = [{"field": ".".join(str(p) for p in e["loc"] if p != "body"), "message": e["msg"]}
+                   for e in exc.errors()]
+        return _json(422, "VALIDATION_ERROR", "Some fields are invalid.", details, request)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error(request: Request, exc: StarletteHTTPException):
+        code = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED", 401: "UNAUTHENTICATED"}.get(exc.status_code, "HTTP_ERROR")
+        return _json(exc.status_code, code, str(exc.detail), None, request)
+
+    @app.exception_handler(Exception)
+    async def unhandled(request: Request, exc: Exception):
+        rid = getattr(request.state, "request_id", None)
+        log.exception("unhandled error request_id=%s", rid)  # stack trace goes to the log only
+        return _json(500, "INTERNAL_ERROR", "Something went wrong. Please try again.", {"request_id": rid}, request)
