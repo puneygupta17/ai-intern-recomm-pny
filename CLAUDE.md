@@ -4,9 +4,10 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 
 ## Current status
 
-- **Current phase:** Phase 6 (Frontend) → `frontend/`. Phase 5 is done: 55 endpoints, 108 backend tests.
+- **Current phase:** Phase 7 (Testing) → `docs/05_testing.md`. Phase 6 is done: React SPA in `frontend/`, 56 frontend tests + 3 live smoke tests.
 - **Autonomy:** the user asked to run phases back to back without waiting for "continue"; still write each phase summary and commit. Stop only for something critical.
-- **Phase 5 facts for the frontend:** API contract is design §6 plus the Phase 5 rows in §10.2 (e.g. `expired` flag on recruiter postings, `distinct_recommended_pairs` in analytics, dismiss doesn't block apply, students can open closed postings). Pass `?source=` (recommendation | search | saved | direct) on detail, save, dismiss and apply. Demo data: `scripts/seed.py` (synthetic, `@demo.example` accounts).
+- **Phase 6 facts for testing:** not yet checked in a real browser: NFR-15 (layouts at 360/768/1440 px) and NFR-16 (Lighthouse ≥ 90, keyboard walk-through). There is no frontend coverage tool yet (`@vitest/coverage-v8` is not installed). Phase 6 UI decisions are in design §10.2; frontend tests are mapped in `docs/02_analysis.md` §7.5.
+- **Phase 5 facts:** API contract is design §6 plus the Phase 5 rows in §10.2. Pass `?source=` (recommendation | search | saved | direct) on detail, save, dismiss and apply. Demo data: `scripts/seed.py` (synthetic, `@demo.example` accounts).
 - **Phase 4 findings to carry forward:** tuned weights in `weights.yaml` are 0.4/0.1/0.0/0.5 (preference = 0, so preferences are shown but do not score). The hybrid ties pure collaborative overall and is weakest for cold-start students. Human labels (`data/labelling/`) and real resumes are pending.
 - **Design is frozen:** any change to the schema, API or algorithm must be recorded in `docs/03_design.md` §10.2 and reflected in the traceability matrix (`docs/02_analysis.md` §7).
 - **Decisions:** OI-1 to OI-4 are resolved (`docs/01_requirements.md` §4.1): show ineligible internships in search, labelled; hard-delete on account deletion; no re-approval after edits; withdraw only before shortlisting.
@@ -37,7 +38,7 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 | Testing | pytest (+ coverage), Vitest, React Testing Library |
 | Deployment | Docker Compose (added in Phase 8; Docker is not installed yet) |
 
-Library versions are pinned when each package is first installed (Phase 4 for ML, Phase 5 for backend, Phase 6 for frontend).
+Library versions are pinned when each package is first installed (Phase 4 for ML, Phase 5 for backend, Phase 6 for frontend). Frontend pins: React 19.3.1, Vite 8.4.1, Tailwind 4.3.5, react-router 8.5.3 (import from `react-router`; `react-router-dom` no longer exists), axios 1.22.0, Vitest 5.1.2.
 
 ## Layout
 
@@ -95,7 +96,12 @@ python3.11 -m venv .venv && source .venv/bin/activate
 #   HF_HUB_OFFLINE=1 uvicorn app.main:app --reload             # http://localhost:8000/docs
 #   pytest -q                                   # 108 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
 #   pytest --cov=app                            # 99 % line coverage (slow: coverage traces the torch import)
-# Phase 6+: frontend (TBD) — npm run dev, npm test
+# Phase 6 frontend (from frontend/, Node ≥ 22.22; reads VITE_API_BASE_URL from the repo-root .env):
+#   npm ci                                      # exact pins in package.json + package-lock.json
+#   npm run dev                                 # http://localhost:5173 (backend on :8000, CORS allows :5173)
+#   npm test                                    # 56 Vitest tests (~2 s); the 3 live tests are skipped
+#   LIVE_API=1 DEMO_PASSWORD=… ADMIN_PASSWORD=… npx vitest run src/test/live.test.jsx   # needs the seeded backend running
+#   npm run lint && npm run build               # ESLint 10 (React Compiler hook rules) and a production build in dist/
 # Phase 8: docker compose up --build
 ```
 
@@ -116,6 +122,6 @@ python3.11 -m venv .venv && source .venv/bin/activate
 | 3 Design | ✅ done | `docs/03_design.md`: architecture, class/sequence/component/deployment diagrams, 26-table 3NF schema, 55 endpoints, algorithm pseudocode, 11 wireframes, 16 recorded design decisions |
 | 4 Data and ML | ✅ done | `ml/recsys` (hybrid engine), `ml/datagen` (hidden-utility synthetic data), `ml/evaluation`; `docs/04_evaluation.md`: tuned hybrid NDCG@10 0.155 vs collaborative 0.159 (tie), TF-IDF 0.103, random 0.006; p95 13 ms |
 | 5 Backend | ✅ done | `backend/`: FastAPI app, 55 endpoints, services, 2 migrations, admin/seed scripts; 108 tests (99 % coverage) on PostgreSQL; real-server check: recommendations median 33 ms / p95 42 ms (300 postings, MiniLM) |
-| 6 Frontend | ⏳ next | `frontend/` |
-| 7 Testing | — | `docs/05_testing.md` |
+| 6 Frontend | ✅ done | `frontend/`: React 19 + Vite 8 + Tailwind 4 SPA, 20 screens and admin tabs across 3 roles, Vitest suite (56 tests) and a live smoke test against the real API (3 passed) |
+| 7 Testing | ⏳ next | `docs/05_testing.md` |
 | 8 Deployment and docs | — | `docker-compose.yml`, README, user manual, report |
