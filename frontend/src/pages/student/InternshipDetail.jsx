@@ -1,0 +1,170 @@
+/** Wireframe §8.7 (FR-S-09, FR-S-14): details, eligibility, skill gap, score breakdown, apply. */
+import { useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+
+import api from '../../api/client.js'
+import Alert from '../../components/Alert.jsx'
+import ErrorState from '../../components/ErrorState.jsx'
+import InternshipMeta from '../../components/InternshipMeta.jsx'
+import LoadingState from '../../components/LoadingState.jsx'
+import ScoreBreakdown from '../../components/ScoreBreakdown.jsx'
+import SkillChips from '../../components/SkillChips.jsx'
+import { useApi } from '../../hooks/useApi.js'
+import { formatDate } from '../../utils/format.js'
+import { setSaved, sourceOf } from '../../utils/internships.js'
+
+export default function InternshipDetail() {
+  const { id } = useParams()
+  const [params] = useSearchParams()
+  const source = sourceOf(params)
+  const navigate = useNavigate()
+  const [note, setNote] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [actionError, setActionError] = useState(null)
+  const [applied, setApplied] = useState(false)
+
+  const { data, error, loading, reload, setData } = useApi(async (signal) => {
+    const [detail, gap] = await Promise.all([
+      api.get(`/internships/${id}`, { params: { source }, signal }),
+      api.get(`/internships/${id}/skill-gap`, { signal }),
+    ])
+    return { ...detail.data, gap: gap.data }
+  }, [id, source])
+
+  if (loading) return <LoadingState />
+  if (error) {
+    return error.status === 404
+      ? <ErrorState title="Internship not found" error={{ message: 'It may have been removed or is not published.' }} />
+      : <ErrorState error={error} onRetry={reload} />
+  }
+
+  const i = data
+  const e = i.explanation
+  const canApply = i.eligibility.eligible && !i.applied
+
+  async function toggleSave() {
+    setActionError(null)
+    try {
+      await setSaved(i.id, !i.saved, source)
+      setData((d) => ({ ...d, saved: !d.saved }))
+    } catch (err) {
+      setActionError(err)
+    }
+  }
+
+  async function apply(event) {
+    event.preventDefault()
+    setBusy(true)
+    setActionError(null)
+    try {
+      const { data: application } = await api.post(`/internships/${i.id}/applications`, { cover_note: note.trim() || null }, { params: { source } })
+      setData((d) => ({ ...d, applied: true, application_id: application.id,
+        eligibility: { eligible: false, reasons: [{ rule: 'APPLIED', message: 'You have already applied.' }] } }))
+      setApplied(true)
+    } catch (err) {
+      setActionError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <button type="button" className="btn-link" onClick={() => navigate(-1)}>← Back</button>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="page-title">{i.title}</h1>
+          <p className="font-medium text-slate-700">{i.company.name} · {i.category.name}</p>
+          <InternshipMeta internship={i} />
+          <p className="text-sm text-slate-600">
+            Starts {formatDate(i.start_date)} · {i.openings} opening{i.openings === 1 ? '' : 's'}
+          </p>
+        </div>
+        {e && (
+          <p className="rounded-full bg-indigo-50 px-4 py-1.5 font-semibold text-indigo-800">
+            {Math.round(Object.values(e.contributions).reduce((a, b) => a + b, 0) * 100)}% match
+          </p>
+        )}
+      </header>
+
+      {i.eligibility.eligible ? (
+        <Alert kind="success">✓ You meet the eligibility requirements.</Alert>
+      ) : i.applied ? (
+        <Alert kind="info">
+          ✓ You have applied. <Link to="/student/applications" className="font-medium underline">Track your application</Link>
+        </Alert>
+      ) : (
+        <Alert kind="warning">
+          ✗ Not eligible: {i.eligibility.reasons.map((r) => r.message).join(' ')} Applying is disabled.
+        </Alert>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <section className="card lg:col-span-2" aria-labelledby="about">
+          <h2 id="about" className="section-title">About the role</h2>
+          <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-800">{i.description}</p>
+          <h3 className="mt-5 text-sm font-semibold">Eligibility</h3>
+          <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
+            <li>Degrees: {i.eligible_degrees.length ? i.eligible_degrees.map((d) => d.name).join(', ') : 'any'}</li>
+            <li>Branches: {i.eligible_branches.length ? i.eligible_branches.map((b) => b.name).join(', ') : 'any'}</li>
+            <li>Years of study: {i.eligible_years.length ? i.eligible_years.join(', ') : 'any'}</li>
+            <li>Minimum CGPA: {i.min_cgpa ?? 'none'}</li>
+          </ul>
+        </section>
+
+        <aside className="space-y-6">
+          <section className="card" aria-labelledby="gap">
+            <h2 id="gap" className="section-title">Your skill gap</h2>
+            <h3 className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Required</h3>
+            <div className="mt-1 space-y-1.5">
+              <SkillChips skills={i.gap.matched_required} variant="have" label="Required skills you have" />
+              <SkillChips skills={i.gap.missing_required} variant="missing" label="Required skills you are missing" />
+            </div>
+            {(i.gap.matched_preferred.length > 0 || i.gap.missing_preferred.length > 0) && (
+              <>
+                <h3 className="mt-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Preferred</h3>
+                <div className="mt-1 space-y-1.5">
+                  <SkillChips skills={i.gap.matched_preferred} variant="have" label="Preferred skills you have" />
+                  <SkillChips skills={i.gap.missing_preferred} variant="missing" label="Preferred skills you are missing" />
+                </div>
+              </>
+            )}
+            {i.gap.missing_required.length + i.gap.missing_preferred.length === 0 && (
+              <p className="mt-2 text-sm text-green-700">You have every listed skill.</p>
+            )}
+          </section>
+          {e && (
+            <section className="card" aria-labelledby="breakdown">
+              <h2 id="breakdown" className="section-title">Score breakdown</h2>
+              <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-slate-700">
+                {e.reasons.map((r) => <li key={r.component}>{r.text}</li>)}
+              </ul>
+              <div className="mt-3">
+                <ScoreBreakdown score={Object.values(e.contributions).reduce((a, b) => a + b, 0)}
+                  contributions={e.contributions} components={e.components} weights={e.weights} showTable />
+              </div>
+            </section>
+          )}
+        </aside>
+      </div>
+
+      <section className="card" aria-labelledby="apply-title">
+        <h2 id="apply-title" className="section-title">Apply</h2>
+        {applied && <div className="mt-2"><Alert kind="success">Application sent. You can follow it under My applications.</Alert></div>}
+        {actionError && <div className="mt-2"><Alert kind="error">{actionError.message}</Alert></div>}
+        <form onSubmit={apply} className="mt-3 space-y-3">
+          <div>
+            <label htmlFor="cover-note" className="label">Cover note (optional)</label>
+            <textarea id="cover-note" className="input" rows={4} maxLength={1000} disabled={!canApply}
+              value={note} onChange={(ev) => setNote(ev.target.value)} aria-describedby="note-count" />
+            <p id="note-count" className="mt-1 text-right text-xs text-slate-500">{note.length}/1000</p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-secondary" aria-pressed={i.saved} onClick={toggleSave}>{i.saved ? '★ Saved' : '☆ Save'}</button>
+            <button type="submit" className="btn-primary" disabled={!canApply || busy}>{busy ? 'Applying…' : 'Apply'}</button>
+          </div>
+        </form>
+      </section>
+    </div>
+  )
+}
