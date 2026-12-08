@@ -6,7 +6,8 @@
 Run it from the repo root with the project venv active (the backend suite needs PostgreSQL running and
 the ML suites read HF_HUB_OFFLINE=1, which this script sets). Everything goes to reports/ (gitignored):
 
-    reports/raw/        ml.xml, ml-cov.json, backend.xml, backend-cov.json, frontend.json, started.txt
+    reports/raw/        ml.xml, ml-cov.json, backend.xml, backend-cov.json, frontend.json,
+                        frontend-coverage/coverage-summary.json, started.txt
     reports/dashboard/  suites.json, tests.json, coverage.json, requirements.json, open_items.json
 
 Each dashboard file is {rows, meta}; meta carries this script's source so a reader can see how every
@@ -50,7 +51,8 @@ def run_suites() -> bool:
         (BACKEND, REPO / "backend", pytest + [f"--junitxml={RAW / 'backend.xml'}", "--cov=app",
                                               f"--cov-report=json:{RAW / 'backend-cov.json'}"]),
         (FRONTEND, REPO / "frontend", ["npx", "vitest", "run", "--reporter=json",
-                                       f"--outputFile={RAW / 'frontend.json'}"]),
+                                       f"--outputFile={RAW / 'frontend.json'}", "--coverage",
+                                       f"--coverage.reportsDirectory={RAW / 'frontend-coverage'}"]),
     ]
     all_passed = True
     for name, cwd, command in commands:
@@ -114,8 +116,8 @@ def coverage(suite: str, cov_file: str, base: str) -> tuple[list[dict], dict]:
 
 
 def frontend_coverage() -> dict | None:
-    """Frontend line coverage, if a coverage report exists (frontend/coverage/coverage-summary.json)."""
-    summary = REPO / "frontend" / "coverage" / "coverage-summary.json"
+    """Frontend line coverage from Vitest's json-summary report (V8 coverage), if the run produced one."""
+    summary = RAW / "frontend-coverage" / "coverage-summary.json"
     if not summary.exists():
         return None
     lines = json.loads(summary.read_text())["total"]["lines"]

@@ -11,5 +11,12 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.js',
     css: false,
+    // npm run test:coverage → line coverage of the app code (tests and the entry file excluded)
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{js,jsx}'],
+      exclude: ['src/test/**', 'src/main.jsx'],
+      reporter: ['text-summary', 'json-summary'],
+    },
   },
 })
