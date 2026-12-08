@@ -24,13 +24,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--email", required=True)
     parser.add_argument("--name", default="Administrator")
+    parser.add_argument("--if-missing", action="store_true",
+                        help="exit successfully, changing nothing, if the account already exists (container start-up)")
     args = parser.parse_args()
+    email = args.email.strip().lower()
+    if args.if_missing:
+        with SessionLocal() as db:
+            if db.scalar(select(User.id).where(User.email == email)) is not None:
+                print(f"admin {email} already exists; nothing to do")
+                return 0
 
     password = os.environ.get("ADMIN_PASSWORD") or getpass.getpass("Admin password (8+ characters): ")
     if len(password) < 8:
         print("error: the password must have at least 8 characters", file=sys.stderr)
         return 1
-    email = args.email.strip().lower()
     with SessionLocal() as db:
         if db.scalar(select(User.id).where(User.email == email)) is not None:
             print(f"error: {email} already exists", file=sys.stderr)

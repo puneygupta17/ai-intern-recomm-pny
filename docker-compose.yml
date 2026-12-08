@@ -1,0 +1,58 @@
+# Starts the whole system:  cp .env.example .env  (fill in the values), then  docker compose up --build
+# App: http://localhost:8080 (APP_PORT). As in design §2.3, only the frontend is published: the backend and
+# the database are reachable only inside the Compose network, and nginx forwards /api to the backend.
+name: intern-rec
+
+services:
+  db:
+    image: postgres:15.18-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-intern_rec}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-intern_rec}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    # No published port: only the backend talks to the database (and a local PostgreSQL on 5432 is not disturbed).
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      # The password must be URL-safe (letters, digits, - and _), because it is placed inside this URL.
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-intern_rec}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-intern_rec}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY in .env (at least 16 characters)}
+      ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      EMBEDDER: ${EMBEDDER:-minilm}
+      APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SEED_DEMO: ${SEED_DEMO:-0}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8080}:80"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  uploads:

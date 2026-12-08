@@ -1,0 +1,20 @@
+#!/bin/sh
+# Container start-up for the backend (docker-compose.yml). Every step is safe to repeat on a restart.
+set -eu
+cd /app/backend
+
+# 1. Create or upgrade the schema; the migrations also load the reference data and the skill dictionary.
+alembic upgrade head
+
+# 2. An admin account, if ADMIN_EMAIL is set (the password comes from ADMIN_PASSWORD).
+if [ -n "${ADMIN_EMAIL:-}" ]; then
+  python scripts/create_admin.py --email "$ADMIN_EMAIL" --if-missing
+fi
+
+# 3. SYNTHETIC demo data, if SEED_DEMO=1 and the database has no internships yet (password: DEMO_PASSWORD).
+if [ "${SEED_DEMO:-0}" = "1" ]; then
+  python scripts/seed.py --students "${SEED_STUDENTS:-100}" --internships "${SEED_INTERNSHIPS:-300}" --if-empty
+fi
+
+# 4. The API. One process: the embedding model and vector index are loaded once, at start-up.
+exec uvicorn app.main:app --host 0.0.0.0 --port 8000

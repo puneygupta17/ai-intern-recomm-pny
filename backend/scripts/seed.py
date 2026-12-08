@@ -9,7 +9,7 @@ Raw skill names in postings are resolved through the same SkillMatcher the API u
 and typos are dropped, as they would be for real input. The generator's hidden_* columns are never read.
 
 All demo accounts share one password: DEMO_PASSWORD from the environment, or asked for interactively.
-Refuses to run if the database already has internships.
+Refuses to run if the database already has internships (with --if-empty it exits successfully instead).
 """
 
 from __future__ import annotations
@@ -51,7 +51,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Load synthetic demo data")
     parser.add_argument("--students", type=int, default=100)
     parser.add_argument("--internships", type=int, default=300)
+    parser.add_argument("--if-empty", action="store_true",
+                        help="exit successfully, changing nothing, if the database already has internships (container start-up)")
     args = parser.parse_args()
+    if args.if_empty:
+        with SessionLocal() as db:
+            if db.scalar(select(Internship.id).limit(1)) is not None:
+                print("the database already has internships; not seeding")
+                return 0
     if not (DATA / "manifest.json").exists():
         print(f"error: {DATA} not found; run `python -m datagen.generate` in ml/ first", file=sys.stderr)
         return 1

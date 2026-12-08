@@ -2006,6 +2006,10 @@ One database transaction per request, managed by the session dependency: commit 
 | §8.10 posting form (Phase 6) | The form checks the posting rules before submitting (title, description length, category, city unless remote, deadline ≤ start and not in the past, at least one required skill, CGPA 0–10) and lists every problem at once. The browser's date is used for "not in the past"; the server check (APP_TIMEZONE) stays authoritative. An unchanged deadline is not re-checked on edit, matching §10.2 (Phase 5). |
 | §8.11 applicants (Phase 6) | The status control is a "Move to…" menu that lists only the transitions allowed from the current status (§9.4); the server enforces the same table. |
 | §8.12 admin panel (Phase 6) | The pending counts on the Recruiters and Postings tabs come from the existing list endpoints with `size=1` (their `total`); no new endpoint. |
+| §2.3 deployment (Phase 8) | The frontend container's port 80 is published on host port 8080 by default (`APP_PORT`), because port 80 is often taken on a laptop. As designed, the backend and database publish no ports. |
+| §2.3 deployment (Phase 8) | Base images are pinned to exact versions: `python:3.11.15-slim-bookworm`, `node:22.23.5-alpine` (build only), `nginx:1.30.8-alpine`, `postgres:15.18-alpine`. torch is installed from PyTorch's CPU-only index, because the default Linux x86_64 wheel brings CUDA libraries the app never uses. |
+| §2.3 deployment (Phase 8) | On every start the backend container migrates, creates the admin from `ADMIN_EMAIL`/`ADMIN_PASSWORD` if it is missing, and loads the synthetic demo data if `SEED_DEMO=1` and there are no internships. `create_admin.py --if-missing` and `seed.py --if-empty` make each step safe to repeat. The synthetic dataset is generated (seed 42) when the image is built. |
+| §9 security headers (Phase 8) | nginx sends a Content-Security-Policy with `script-src 'self'`; `style-src` also allows `'unsafe-inline'`, because React sets `style` attributes for the score and chart bar widths. It also sends `X-Content-Type-Options`, `Referrer-Policy` and `X-Frame-Options: DENY`. |
 
 ### 10.3 Requirement → design coverage
 
