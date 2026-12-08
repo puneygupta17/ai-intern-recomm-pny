@@ -1,0 +1,164 @@
+/** Student pages against a mocked API: empty states, actions and the source parameter (FR-E-08). */
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import api from '../api/client.js'
+import Applications from '../pages/student/Applications.jsx'
+import InternshipDetail from '../pages/student/InternshipDetail.jsx'
+import DeleteAccountSection from '../pages/student/profile/DeleteAccountSection.jsx'
+import Recommendations from '../pages/student/Recommendations.jsx'
+import Search from '../pages/student/Search.jsx'
+import { application, internshipSummary, page, recommendation, skill, users } from './fixtures.js'
+import { fails, routeGets } from './mockApi.js'
+import { renderPage } from './render.jsx'
+
+// vi.mock is hoisted above the imports, so the factory loads the helper itself.
+vi.mock('../api/client.js', async (importOriginal) => (await import('./mockApi.js')).mockClient(importOriginal))
+
+beforeEach(() => vi.clearAllMocks())
+
+const recs = (over) => ({ items: [], reason: null, cold_start: false, model_version: 'hybrid-1.0', generated_at: '2027-01-10T00:00:00Z', ...over })
+
+describe('Recommendations (FR-S-08)', () => {
+  it('asks for a profile when it is incomplete', async () => {
+    routeGets(api, { '/students/me/recommendations': recs({ reason: 'PROFILE_INCOMPLETE', cold_start: true }) })
+    renderPage(<Recommendations />, { user: users.student })
+    expect(await screen.findByText('Complete your profile to get recommendations')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Go to profile' })).toHaveAttribute('href', '/student/profile')
+  })
+
+  it('points to search when nothing is eligible', async () => {
+    routeGets(api, { '/students/me/recommendations': recs({ reason: 'NO_ELIGIBLE_INTERNSHIPS' }) })
+    renderPage(<Recommendations />, { user: users.student })
+    expect(await screen.findByText(/No open internships match your eligibility/)).toBeInTheDocument()
+  })
+
+  it('explains cold start and dismisses a card with source=recommendation', async () => {
+    const second = recommendation({ rank: 2, internship: internshipSummary({ id: 8, title: 'Data Intern' }) })
+    routeGets(api, { '/students/me/recommendations': recs({ items: [recommendation(), second], cold_start: true }) })
+    api.post.mockResolvedValue({ data: null })
+    renderPage(<Recommendations />, { user: users.student })
+    expect(await screen.findByText(/New here\?/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Recommended for you (2)' })).toBeInTheDocument()
+    const card = screen.getByRole('article', { name: 'Backend Intern' })
+    await userEvent.click(within(card).getByRole('button', { name: 'Not interested' }))
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Backend Intern' })).not.toBeInTheDocument())
+    expect(api.post).toHaveBeenCalledWith('/internships/7/dismiss', {}, { params: { source: 'recommendation' } })
+    expect(screen.getByRole('article', { name: 'Data Intern' })).toBeInTheDocument()
+  })
+
+  it('saves a card', async () => {
+    routeGets(api, { '/students/me/recommendations': recs({ items: [recommendation()] }) })
+    api.put.mockResolvedValue({ data: null })
+    renderPage(<Recommendations />, { user: users.student })
+    await userEvent.click(await screen.findByRole('button', { name: '☆ Save' }))
+    expect(await screen.findByRole('button', { name: '★ Saved' })).toHaveAttribute('aria-pressed', 'true')
+    expect(api.put).toHaveBeenCalledWith('/internships/7/save', null, { params: { source: 'recommendation' } })
+  })
+
+  it('offers a retry when loading fails', async () => {
+    routeGets(api, { '/students/me/recommendations': fails(500, 'INTERNAL_ERROR', 'Something went wrong.') })
+    renderPage(<Recommendations />, { user: users.student })
+    expect(await screen.findByText("Couldn't load recommendations.")).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+})
+
+describe('Search (FR-S-11)', () => {
+  it('keeps filters in the URL and sends them to the API', async () => {
+    routeGets(api, { '/internships': page([]), '/meta/options': { degrees: [], branches: [], categories: [], cities: [], work_modes: ['remote'] } })
+    renderPage(<Search />, { user: users.student, route: '/student/internships?q=data&eligible_only=true' })
+    expect(await screen.findByText('No internships match these filters')).toBeInTheDocument()
+    expect(api.get).toHaveBeenCalledWith('/internships', expect.objectContaining({ params: { q: 'data', eligible_only: 'true', page: 1, size: 10 } }))
+    await userEvent.selectOptions(screen.getByLabelText('Sort'), 'stipend')
+    expect(screen.getByTestId('location')).toHaveTextContent('sort=stipend')
+  })
+
+  it('labels ineligible results instead of hiding them (OI-1)', async () => {
+    const listing = { ...internshipSummary(), saved: false, applied: false,
+      eligibility: { eligible: false, reasons: [{ rule: 'MIN_CGPA', message: 'Needs CGPA 8.0 or above.' }] } }
+    routeGets(api, { '/internships': page([listing]), '/meta/options': { degrees: [], branches: [], categories: [], cities: [], work_modes: [] } })
+    renderPage(<Search />, { user: users.student })
+    expect(await screen.findByText(/Needs CGPA 8.0 or above/)).toBeInTheDocument()
+  })
+})
+
+describe('InternshipDetail (FR-S-09, FR-S-14)', () => {
+  const detail = (over) => ({
+    ...internshipSummary(), description: 'Build APIs.', preferred_skills: [], openings: 1, start_date: '2027-03-01', min_cgpa: 8,
+    eligible_degrees: [], eligible_branches: [], eligible_years: [], saved: false, applied: false, application_id: null,
+    eligibility: { eligible: true, reasons: [] }, explanation: recommendation().explanation, ...over,
+  })
+  const gap = { matched_required: [skill(1, 'Python')], missing_required: [skill(2, 'SQL')], matched_preferred: [], missing_preferred: [] }
+
+  it('disables Apply and says why when the student is not eligible', async () => {
+    routeGets(api, { '/internships/7/skill-gap': gap,
+      '/internships/7': detail({ eligibility: { eligible: false, reasons: [{ rule: 'MIN_CGPA', message: 'Needs CGPA 8.0 or above.' }] } }) })
+    renderPage(<InternshipDetail />, { user: users.student, route: '/student/internships/7?source=search', path: '/student/internships/:id' })
+    expect(await screen.findByText(/Not eligible: Needs CGPA 8.0 or above/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled()
+    expect(api.get).toHaveBeenCalledWith('/internships/7', expect.objectContaining({ params: { source: 'search' } }))
+  })
+
+  it('shows the skill gap and the score table, and applies with the cover note', async () => {
+    routeGets(api, { '/internships/7/skill-gap': gap, '/internships/7': detail() })
+    api.post.mockResolvedValue({ data: application() })
+    renderPage(<InternshipDetail />, { user: users.student, route: '/student/internships/7?source=recommendation', path: '/student/internships/:id' })
+    expect(await screen.findByRole('list', { name: 'Required skills you are missing' })).toHaveTextContent('SQL')
+    expect(screen.getByRole('table', { name: 'Score breakdown' })).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Cover note (optional)'), 'I like APIs.')
+    expect(screen.getByText('12/1000')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(await screen.findByText(/Application sent/)).toBeInTheDocument()
+    expect(api.post).toHaveBeenCalledWith('/internships/7/applications', { cover_note: 'I like APIs.' }, { params: { source: 'recommendation' } })
+    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled()
+  })
+
+  it('shows a not-found page for an unknown or unpublished internship', async () => {
+    routeGets(api, { '/internships/7': fails(404, 'NOT_FOUND') })
+    renderPage(<InternshipDetail />, { user: users.student, route: '/student/internships/7', path: '/student/internships/:id' })
+    expect(await screen.findByText('Internship not found')).toBeInTheDocument()
+  })
+})
+
+describe('Applications (FR-S-15, OI-4)', () => {
+  it('offers withdraw only before shortlisting, and asks first', async () => {
+    const items = [application(), application({ id: 12, status: 'shortlisted', internship: internshipSummary({ id: 9, title: 'ML Intern' }) })]
+    routeGets(api, { '/students/me/applications': page(items) })
+    api.post.mockResolvedValue({ data: application({ status: 'withdrawn' }) })
+    renderPage(<Applications />, { user: users.student })
+    const rows = await screen.findAllByRole('row')
+    expect(within(rows[1]).getByRole('button', { name: 'Withdraw' })).toBeInTheDocument()
+    expect(within(rows[2]).queryByRole('button', { name: 'Withdraw' })).not.toBeInTheDocument()
+
+    await userEvent.click(within(rows[1]).getByRole('button', { name: 'Withdraw' }))
+    const dialog = screen.getByRole('dialog', { name: 'Withdraw this application?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Withdraw' }))
+    expect(api.post).toHaveBeenCalledWith('/applications/11/withdraw')
+    await waitFor(() => expect(within(screen.getAllByRole('row')[1]).getByText('Withdrawn')).toBeInTheDocument())
+    expect(within(screen.getAllByRole('row')[1]).queryByRole('button', { name: 'Withdraw' })).not.toBeInTheDocument()
+  })
+
+  it('shows the status history on request', async () => {
+    routeGets(api, { '/students/me/applications': page([application()]) })
+    renderPage(<Applications />, { user: users.student })
+    await userEvent.click(await screen.findByRole('button', { name: 'History' }))
+    expect(screen.getByRole('list', { name: 'Status history for Backend Intern' })).toHaveTextContent('Applied')
+  })
+})
+
+describe('Delete account (FR-S-17)', () => {
+  it('keeps focus in the password field while typing, then deletes and logs out', async () => {
+    api.post.mockResolvedValue({ data: null })
+    const { auth } = renderPage(<DeleteAccountSection />, { user: users.student })
+    await userEvent.click(screen.getByRole('button', { name: 'Delete my account' }))
+    const field = screen.getByLabelText('Password')
+    await userEvent.type(field, 'secret-pass')
+    expect(field).toHaveFocus()
+    expect(field).toHaveValue('secret-pass')
+    await userEvent.click(screen.getByRole('button', { name: 'Delete account' }))
+    expect(api.post).toHaveBeenCalledWith('/students/me/delete-account', { password: 'secret-pass' })
+    await waitFor(() => expect(auth.logout).toHaveBeenCalled())
+  })
+})
