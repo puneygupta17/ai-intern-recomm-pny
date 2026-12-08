@@ -1,0 +1,50 @@
+[
+  {
+    "id": "nfr15",
+    "item": "NFR-15: check every page at 360, 768 and 1440 px (no sideways scrolling)",
+    "area": "Browser",
+    "source": "RTM §7.5"
+  },
+  {
+    "id": "nfr16",
+    "item": "NFR-16: keyboard-only walk-through and Lighthouse accessibility ≥ 90 on main pages",
+    "area": "Browser",
+    "source": "RTM §7.5"
+  },
+  {
+    "id": "fe-cov",
+    "item": "Add @vitest/coverage-v8 and measure frontend coverage",
+    "area": "Tooling",
+    "source": "CLAUDE.md"
+  },
+  {
+    "id": "live",
+    "item": "Run the live smoke tests (LIVE_API=1) against the seeded backend before each release",
+    "area": "Tooling",
+    "source": "frontend/src/test/live.test.jsx"
+  },
+  {
+    "id": "tc",
+    "item": "Write the TC-xx test cases in docs/05_testing.md (78 planned in the RTM)",
+    "area": "Docs",
+    "source": "CLAUDE.md"
+  },
+  {
+    "id": "labels",
+    "item": "Human relevance labels in data/labelling/ (evaluation still uses synthetic data)",
+    "area": "Real-world input",
+    "source": "CLAUDE.md"
+  },
+  {
+    "id": "resumes",
+    "item": "Real resumes for the parser evaluation",
+    "area": "Real-world input",
+    "source": "CLAUDE.md"
+  },
+  {
+    "id": "uat",
+    "item": "NFR-18: UAT with real users (registration → recommendations in ≤ 5 min)",
+    "area": "Real-world input",
+    "source": "SRS NFR-18"
+  }
+]

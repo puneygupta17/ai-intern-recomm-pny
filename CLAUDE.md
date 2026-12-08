@@ -102,6 +102,11 @@ python3.11 -m venv .venv && source .venv/bin/activate
 #   npm test                                    # 56 Vitest tests (~2 s); the 3 live tests are skipped
 #   LIVE_API=1 DEMO_PASSWORD=… ADMIN_PASSWORD=… npx vitest run src/test/live.test.jsx   # needs the seeded backend running
 #   npm run lint && npm run build               # ESLint 10 (React Compiler hook rules) and a production build in dist/
+# All suites + test dashboard data (repo root, venv active, PostgreSQL running; ~50 s):
+#   python tests/run_all.py                     # runs ML, backend, frontend with reports → reports/ (gitignored); exit 0 only if all pass
+#   python tests/run_all.py --build-only        # rebuild reports/dashboard/*.json from the last run
+#   Dashboard: https://claude.ai/artifact/2xyw9ZrQkWQgvaGnbwWgJj — ask Claude to refresh it (re-uploads reports/dashboard/*.json)
+#   Open items on it come from tests/open_items.json
 # Phase 8: docker compose up --build
 ```
 
