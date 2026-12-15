@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     ingest_ttl_days: int = 30
 
     app_timezone: str = "Asia/Kolkata"
-    cors_origins: list[str] = ["http://localhost:5173"]
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     login_max_failures: int = 5
     login_window_seconds: int = 900
