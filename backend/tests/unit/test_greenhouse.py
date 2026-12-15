@@ -2,7 +2,7 @@
 
 import httpx
 
-from app.ingest.greenhouse import categorise, fetch_board, html_to_text, is_internship, parse_job, work_mode
+from app.ingest.greenhouse import categorise, fetch_board, html_to_text, is_high_school, is_internship, parse_job, work_mode
 
 
 def job(**over):
@@ -60,3 +60,8 @@ def test_fetch_board_reads_name_and_jobs():
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
         name, jobs = fetch_board("acme", client)
     assert name == "Acme" and len(jobs) == 1
+
+
+def test_high_school_programmes_are_recognised():
+    assert is_high_school("High School Internship, Software Engineer") and is_high_school("Highschool Intern")
+    assert not is_high_school("Software Engineer, Intern") and not is_high_school("Schooling Data Intern")

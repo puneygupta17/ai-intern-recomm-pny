@@ -95,7 +95,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 #   python scripts/seed.py --students 100 --internships 300      # SYNTHETIC demo data; DEMO_PASSWORD or prompt
 #   HF_HUB_OFFLINE=1 uvicorn app.main:app --reload             # http://localhost:8000/docs
 #   python scripts/ingest_greenhouse.py --boards-file greenhouse_boards.txt [--dry-run]   # REAL postings from a public Greenhouse board (source='greenhouse')
-#   pytest -q                                   # 131 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
+#   pytest -q                                   # 133 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
 #   pytest --cov=app                            # 99 % line coverage (slow: coverage traces the torch import)
 #   Forgot password: with no SMTP_HOST the reset e-mail is saved in backend/outbox/ (gitignored); set SMTP_* in .env to send real mail
 # Phase 6 frontend (from frontend/, Node ≥ 22.22; reads VITE_API_BASE_URL from the repo-root .env):

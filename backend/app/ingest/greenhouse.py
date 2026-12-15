@@ -21,6 +21,7 @@ TIMEOUT_SECONDS = 30
 MAX_DESCRIPTION_CHARS = 10_000
 
 _INTERN = re.compile(r"\bintern(ship)?s?\b", re.IGNORECASE)
+_HIGH_SCHOOL = re.compile(r"\bhigh[\s-]?school\b", re.IGNORECASE)
 _TAGS = re.compile(r"<[^>]+>")
 _BLOCKS = re.compile(r"</?(p|div|br|li|ul|ol|h[1-6]|tr)\b[^>]*>", re.IGNORECASE)
 
@@ -65,6 +66,11 @@ def fetch_board(token: str, client: httpx.Client) -> tuple[str, list[dict]]:
 
 def is_internship(title: str) -> bool:
     return bool(_INTERN.search(title))
+
+
+def is_high_school(title: str) -> bool:
+    """High-school programmes are not for college students, so they are not imported."""
+    return bool(_HIGH_SCHOOL.search(title))
 
 
 def html_to_text(escaped: str) -> str:

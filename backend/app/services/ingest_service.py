@@ -22,7 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
-from app.ingest.greenhouse import Posting, parse_job
+from app.ingest.greenhouse import Posting, is_high_school, parse_job
 from app.models import (Category, City, Company, Internship, InternshipSkill, RecruiterProfile, User)
 from recsys.skills import SkillMatcher
 
@@ -96,6 +96,9 @@ def import_board(db: Session, token: str, company_name: str, jobs: list[dict], m
         if p is None:
             continue
         report.seen += 1
+        if is_high_school(p.title):  # an already-imported one is closed below, as it is not in seen_ids
+            report.skipped["high school"] += 1
+            continue
         if p.category_name is None or p.category_name not in categories:
             report.skipped["no matching category"] += 1
             continue

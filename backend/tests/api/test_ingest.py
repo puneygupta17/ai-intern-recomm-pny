@@ -74,3 +74,14 @@ def test_duration_and_stipend_filters_do_not_match_placeholders(f, db):
     assert ok(s.get("/internships", params={"max_duration": 6}))["total"] == 0
     assert ok(s.get("/internships", params={"min_stipend": 1}))["total"] == 0
     assert ok(s.get("/internships"))["total"] == 1
+
+
+def test_high_school_internships_are_skipped_and_an_already_imported_one_is_closed(db):
+    r = run(db, [gh(1, title="Backend Intern"), gh(2, title="High School Internship, Backend")])
+    assert (r.created, r.skipped["high school"]) == (1, 1)
+    assert [i.external_id for i in db.scalars(select(Internship))] == ["1"]
+    # a posting imported before the filter existed is closed when the board shows it as a high-school one
+    run(db, [gh(3, title="Backend Intern")])
+    r = run(db, [gh(3, title="High School Internship, Backend")])
+    assert r.closed == 1
+    assert db.scalar(select(Internship.status).where(Internship.external_id == "3")) == "closed"
