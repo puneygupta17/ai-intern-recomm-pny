@@ -120,7 +120,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 ## Environment facts (checked 8 Dec 2026)
 
 - Machine: Apple M4 (arm64), 16 GB RAM. Python 3.11.15 is used for the project (system python3 is 3.14, which is too new for torch).
-- PostgreSQL 15 runs as a Homebrew service. Databases: `intern_rec` (dev: synthetic postings removed 15 Dec 2026, now only real Greenhouse imports; the 158 `@demo.example` demo accounts remain) and `intern_rec_test` (rebuilt by every test run).
+- PostgreSQL 15 runs as a Homebrew service. Databases: `intern_rec` (dev: synthetic postings removed 15 Dec 2026, now only real Greenhouse imports; all seeded demo students and recruiters deleted 15 Dec 2026; `admin@demo.example` and `viewer@demo.example` kept) and `intern_rec_test` (rebuilt by every test run).
 - The spike measured torch 2.15.0, sentence-transformers 6.3.0, numpy 2.4.6, scikit-learn 1.9.1, pandas 3.1.2 and pdfplumber 0.11.11 working together on Python 3.11. Start pinning from these versions in Phase 4.
 - The model `all-MiniLM-L6-v2` is cached in `~/.cache/huggingface` (87 MB) and works with `HF_HUB_OFFLINE=1`.
 
