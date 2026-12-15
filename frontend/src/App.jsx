@@ -5,6 +5,11 @@ import Layout from './components/Layout.jsx'
 import { homeFor, useAuth } from './hooks/useAuth.js'
 import AdminPanel from './pages/admin/AdminPanel.jsx'
 import Landing from './pages/Landing.jsx'
+import About from './pages/public/About.jsx'
+import ForRecruiters from './pages/public/ForRecruiters.jsx'
+import ForStudents from './pages/public/ForStudents.jsx'
+import HowItWorks from './pages/public/HowItWorks.jsx'
+import Privacy from './pages/public/Privacy.jsx'
 import Login from './pages/Login.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Applicants from './pages/recruiter/Applicants.jsx'
@@ -31,6 +36,11 @@ export default function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<PublicOnly><Landing /></PublicOnly>} />
+        <Route path="how-it-works" element={<HowItWorks />} />
+        <Route path="students" element={<ForStudents />} />
+        <Route path="recruiters" element={<ForRecruiters />} />
+        <Route path="about" element={<About />} />
+        <Route path="privacy" element={<Privacy />} />
         <Route path="login" element={<PublicOnly><Login /></PublicOnly>} />
         <Route path="register" element={<PublicOnly><Register /></PublicOnly>} />
 

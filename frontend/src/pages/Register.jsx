@@ -36,8 +36,9 @@ export default function Register() {
   }
 
   return (
-    <div className="mx-auto max-w-md">
-      <h1 className="page-title mb-6">Create an account</h1>
+    <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
+      <h1 className="page-title">Create your account</h1>
+      <p className="mb-6 mt-1 text-sm text-slate-600">It takes under a minute.</p>
       <form className="card space-y-4" onSubmit={onSubmit} noValidate>
         <fieldset>
           <legend className="label">I am a</legend>

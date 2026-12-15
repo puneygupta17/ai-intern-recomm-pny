@@ -9,7 +9,7 @@ export default function RecommendationCard({ item, onToggleSave, onDismiss, busy
   const { internship: i, explanation: e } = item
   const detail = `/student/internships/${i.id}?source=recommendation`
   return (
-    <article className="card" aria-labelledby={`rec-${i.id}`}>
+    <article className="card card-hover" aria-labelledby={`rec-${i.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id={`rec-${i.id}`} className="text-lg font-semibold">

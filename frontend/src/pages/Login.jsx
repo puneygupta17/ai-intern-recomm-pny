@@ -28,9 +28,10 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto max-w-sm">
-      <h1 className="page-title mb-6">Log in</h1>
-      <form className="card space-y-4" onSubmit={onSubmit} noValidate>
+    <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
+      <h1 className="page-title">Welcome back</h1>
+      <p className="mb-6 mt-1 text-sm text-slate-600">Log in to see your matches and applications.</p>
+      <form className="card space-y-4 shadow-lift" onSubmit={onSubmit} noValidate>
         <div>
           <label htmlFor="email" className="label">Email</label>
           <input id="email" type="email" className="input" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

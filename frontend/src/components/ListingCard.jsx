@@ -7,7 +7,7 @@ import SkillChips from './SkillChips.jsx'
 export default function ListingCard({ listing, source, onToggleSave, busy }) {
   const { eligibility } = listing
   return (
-    <article className="card" aria-labelledby={`listing-${listing.id}`}>
+    <article className="card card-hover" aria-labelledby={`listing-${listing.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={`listing-${listing.id}`} className="font-semibold">
