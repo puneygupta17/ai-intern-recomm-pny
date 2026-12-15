@@ -43,3 +43,6 @@ backend/uploads/
 
 # --- Development mail outbox (password reset links) ---
 backend/outbox/
+
+# --- Local login details for the dev database (never commit) ---
+local-credentials.txt
