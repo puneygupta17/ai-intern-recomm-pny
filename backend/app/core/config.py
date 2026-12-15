@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     # "minilm" in normal use; "tfidf" forces the fallback (fast tests, or no model available)
     embedder: str = "minilm"
 
+    # Imported postings expire this many days after the last import that saw them (no scheduler, design §9.5)
+    ingest_ttl_days: int = 30
+
     app_timezone: str = "Asia/Kolkata"
     cors_origins: list[str] = ["http://localhost:5173"]
 

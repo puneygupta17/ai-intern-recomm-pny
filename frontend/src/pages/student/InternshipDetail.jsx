@@ -76,9 +76,11 @@ export default function InternshipDetail() {
           <h1 className="page-title">{i.title}</h1>
           <p className="font-medium text-slate-700">{i.company.name} · {i.category.name}</p>
           <InternshipMeta internship={i} />
-          <p className="text-sm text-slate-600">
-            Starts {formatDate(i.start_date)} · {i.openings} opening{i.openings === 1 ? '' : 's'}
-          </p>
+          {i.start_date && (
+            <p className="text-sm text-slate-600">
+              Starts {formatDate(i.start_date)} · {i.openings} opening{i.openings === 1 ? '' : 's'}
+            </p>
+          )}
         </div>
         {e && (
           <p className="rounded-full bg-indigo-50 px-4 py-1.5 font-semibold text-indigo-800">
@@ -152,6 +154,20 @@ export default function InternshipDetail() {
         <h2 id="apply-title" className="section-title">Apply</h2>
         {applied && <div className="mt-2"><Alert kind="success">Application sent. You can follow it under My applications.</Alert></div>}
         {actionError && <div className="mt-2"><Alert kind="error">{actionError.message}</Alert></div>}
+        {i.external_url ? (
+          <div className="mt-3 space-y-3">
+            <p className="text-sm text-slate-700">
+              This internship is listed from {i.company.name}’s own careers site, so you apply there. Matching and the
+              skill gap above still apply.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <button type="button" className="btn-secondary" aria-pressed={i.saved} onClick={toggleSave}>{i.saved ? '★ Saved' : '☆ Save'}</button>
+              <a href={i.external_url} target="_blank" rel="noopener noreferrer" className="btn-primary">
+                Apply on {i.company.name}’s site ↗
+              </a>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={apply} className="mt-3 space-y-3">
           <div>
             <label htmlFor="cover-note" className="label">Cover note (optional)</label>
@@ -164,6 +180,7 @@ export default function InternshipDetail() {
             <button type="submit" className="btn-primary" disabled={!canApply || busy}>{busy ? 'Applying…' : 'Apply'}</button>
           </div>
         </form>
+        )}
       </section>
     </div>
   )

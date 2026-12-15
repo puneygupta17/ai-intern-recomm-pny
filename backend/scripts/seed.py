@@ -106,7 +106,8 @@ def main() -> int:
                 category_id=int(r["category_id"]), work_mode=r["work_mode"], city_id=city,
                 stipend_monthly=int(r["stipend_monthly"]), duration_months=int(r["duration_months"]),
                 openings=int(r["openings"]), start_date=r["start_date"], deadline=r["deadline"],
-                min_cgpa=Decimal(r["min_cgpa"]) if r["min_cgpa"] else None, status="open", approved_at=now)
+                min_cgpa=Decimal(r["min_cgpa"]) if r["min_cgpa"] else None, status="open", approved_at=now,
+                source="synthetic")
             i.skills = ([InternshipSkill(skill_id=s, importance="required") for s in sorted(required)]
                         + [InternshipSkill(skill_id=s, importance="preferred") for s in sorted(preferred)])
             i.eligible_degrees = [db.get(Degree, d) for d in ids(r["eligible_degree_ids"]) if d in valid[Degree]]

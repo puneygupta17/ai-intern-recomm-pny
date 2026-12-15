@@ -66,6 +66,9 @@ def _load(db: Session, application_id: int) -> Application:
 def apply(db: Session, engine: RecommendationEngine, user: User, internship_id: int, cover_note: str | None,
           source: str, today: date) -> dict:
     i = published_internship(db, internship_id)
+    if i.is_imported:
+        raise Conflict("This internship is listed from another site. Apply on the company's page.",
+                       code="EXTERNAL_POSTING")
     if i.status != "open" or i.deadline < today:
         raise Conflict("This internship is no longer accepting applications.", code="INTERNSHIP_CLOSED")
     if db.scalar(select(Application.id).where(Application.student_id == user.id,

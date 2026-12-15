@@ -17,9 +17,12 @@ class InternshipSummary(BaseModel):
     category: RefItem
     work_mode: str
     city: CityOut | None
-    stipend_monthly: int
-    duration_months: int
-    deadline: date
+    stipend_monthly: int | None  # None for imported postings (not listed on the source board)
+    duration_months: int | None
+    deadline: date | None
+    source: str  # recruiter | synthetic | greenhouse
+    external_url: str | None  # where to apply, for imported postings
+    location_text: str | None  # free-text place when an imported posting has no matching city
     required_skills: list[SkillOut]
 
 
@@ -27,7 +30,7 @@ class InternshipDetail(InternshipSummary):
     description: str
     preferred_skills: list[SkillOut]
     openings: int
-    start_date: date
+    start_date: date | None
     min_cgpa: float | None
     eligible_degrees: list[RefItem]
     eligible_branches: list[RefItem]

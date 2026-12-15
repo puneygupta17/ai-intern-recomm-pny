@@ -25,3 +25,15 @@ describe('public multi-page site', () => {
     expect(screen.queryByRole('link', { name: 'Sign up' })).toBeNull()
   })
 })
+
+describe('imported postings', () => {
+  it('InternshipMeta leaves out placeholders and says where it is listed', async () => {
+    const { default: InternshipMeta } = await import('../components/InternshipMeta.jsx')
+    const { render } = await import('@testing-library/react')
+    const { container } = render(
+      <InternshipMeta internship={{ work_mode: 'onsite', city: null, location_text: 'Toronto', stipend_monthly: null,
+        duration_months: null, deadline: null, external_url: 'https://x.example/1' }} />,
+    )
+    expect(container.textContent).toBe('Toronto · Listed on the company’s site')
+  })
+})

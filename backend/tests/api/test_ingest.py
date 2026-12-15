@@ -1,0 +1,76 @@
+"""Importing Greenhouse postings: storage, idempotence, closing, and how imports look to students."""
+
+from sqlalchemy import select
+
+from app.models import Internship, User
+from app.services.features import skill_entries
+from app.services.ingest_service import import_board
+from recsys.skills import SkillMatcher
+from tests.conftest import TODAY
+from tests.helpers import error_code, ok
+
+
+def gh(job_id, title="Data Analyst Intern", content="Work with SQL and Python on dashboards.", location="Remote",
+       **over):
+    return {"id": job_id, "title": title, "absolute_url": f"https://boards.example/jobs/{job_id}",
+            "location": {"name": location}, "departments": [], "metadata": None, "application_deadline": None,
+            "content": content} | over
+
+
+def run(db, jobs, token="acme", name="Acme Corp", ttl=30):
+    report = import_board(db, token, name, jobs, SkillMatcher(skill_entries(db)), TODAY, ttl)
+    db.commit()
+    return report
+
+
+def test_import_creates_open_imported_postings_with_a_link_and_skills(db):
+    r = run(db, [gh(1), gh(2, title="Account Executive")])  # the second is not an internship
+    assert (r.seen, r.created, r.updated, r.closed) == (1, 1, 0, 0)
+    i = db.scalar(select(Internship))
+    assert (i.source, i.external_id, i.status, i.is_imported) == ("greenhouse", "1", "open", True)
+    assert i.external_url == "https://boards.example/jobs/1" and i.work_mode == "remote" and i.city_id is None
+    assert str(i.deadline) == "2027-02-09"  # today + 30 days
+    assert {s.skill.name for s in i.skills} >= {"SQL", "Python"}
+    owner = db.get(User, i.posted_by_id)
+    assert owner.is_active is False and owner.recruiter_profile.company.name == "Acme Corp"
+
+
+def test_rerun_updates_instead_of_duplicating_and_closes_removed_postings(db):
+    run(db, [gh(1), gh(2, title="Backend Intern")])
+    r = run(db, [gh(1, content="Now with SQL and Tableau.")])
+    assert (r.created, r.updated, r.closed) == (0, 1, 1)
+    rows = {i.external_id: i for i in db.scalars(select(Internship))}
+    assert len(rows) == 2 and rows["1"].status == "open" and rows["2"].status == "closed"
+    assert "Tableau" in rows["1"].description
+    r = run(db, [gh(1), gh(2, title="Backend Intern")])  # 2 comes back
+    assert db.scalar(select(Internship.status).where(Internship.external_id == "2")) == "open"
+
+
+def test_postings_that_cannot_be_matched_are_skipped_with_a_reason(db):
+    r = run(db, [gh(1, content="We value curiosity and kindness."),  # no recognised skill
+                 gh(2, title="Legal Intern", content="SQL"),  # no category
+                 gh(3, content=""),
+                 gh(4, application_deadline="2020-01-01T00:00:00Z")])
+    assert r.created == 0
+    assert dict(r.skipped) == {"no recognised skills": 1, "no matching category": 1, "no description": 1,
+                               "deadline passed": 1}
+
+
+def test_students_see_imports_without_placeholder_terms_and_cannot_apply_here(f, db):
+    run(db, [gh(1)])
+    s = f.student(skills=("SQL",))
+    item = ok(s.get("/internships"))["items"][0]
+    assert item["source"] == "greenhouse" and item["external_url"] == "https://boards.example/jobs/1"
+    assert (item["stipend_monthly"], item["duration_months"], item["deadline"]) == (None, None, None)
+    detail = ok(s.get(f"/internships/{item['id']}"))
+    assert detail["start_date"] is None
+    r = s.post(f"/internships/{item['id']}/applications", json={}, params={"source": "search"})
+    assert r.status_code == 409 and error_code(r) == "EXTERNAL_POSTING"
+
+
+def test_duration_and_stipend_filters_do_not_match_placeholders(f, db):
+    run(db, [gh(1)])
+    s = f.student()
+    assert ok(s.get("/internships", params={"max_duration": 6}))["total"] == 0
+    assert ok(s.get("/internships", params={"min_stipend": 1}))["total"] == 0
+    assert ok(s.get("/internships"))["total"] == 1

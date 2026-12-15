@@ -101,9 +101,9 @@ def search_query(today: date, q: str | None, category_id: int | None, city_id: i
     if work_mode is not None:
         stmt = stmt.where(Internship.work_mode == work_mode)
     if min_stipend is not None:
-        stmt = stmt.where(Internship.stipend_monthly >= min_stipend)
+        stmt = stmt.where(Internship.stipend_monthly >= min_stipend, Internship.source != "greenhouse")
     if max_duration is not None:
-        stmt = stmt.where(Internship.duration_months <= max_duration)
+        stmt = stmt.where(Internship.duration_months <= max_duration, Internship.source != "greenhouse")
     if skill_id is not None:
         stmt = stmt.where(Internship.id.in_(select(InternshipSkill.internship_id)
                                             .where(InternshipSkill.skill_id == skill_id)))

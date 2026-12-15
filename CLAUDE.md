@@ -94,7 +94,8 @@ python3.11 -m venv .venv && source .venv/bin/activate
 #   python scripts/create_admin.py --email admin@example.com     # password from ADMIN_PASSWORD or prompt
 #   python scripts/seed.py --students 100 --internships 300      # SYNTHETIC demo data; DEMO_PASSWORD or prompt
 #   HF_HUB_OFFLINE=1 uvicorn app.main:app --reload             # http://localhost:8000/docs
-#   pytest -q                                   # 111 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
+#   python scripts/ingest_greenhouse.py --board stripe [--dry-run]   # REAL postings from a public Greenhouse board (source='greenhouse')
+#   pytest -q                                   # 122 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
 #   pytest --cov=app                            # 99 % line coverage (slow: coverage traces the torch import)
 # Phase 6 frontend (from frontend/, Node ≥ 22.22; reads VITE_API_BASE_URL from the repo-root .env):
 #   npm ci                                      # exact pins in package.json + package-lock.json

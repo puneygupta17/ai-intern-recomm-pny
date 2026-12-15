@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (BigInteger, CheckConstraint, Column, Date, DateTime, ForeignKey, Index, Integer,
-                        LargeBinary, Numeric, SmallInteger, String, Table, Text, CHAR, func)
+                        LargeBinary, Numeric, SmallInteger, String, Table, Text, UniqueConstraint, CHAR, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAt, Timestamps, one_of
@@ -15,6 +15,10 @@ from .skill import Skill
 
 INTERNSHIP_WORK_MODES = ("onsite", "remote", "hybrid")
 POSTING_STATUSES = ("pending_approval", "open", "rejected", "closed")
+# Where a posting came from. "recruiter" = posted on this site; "synthetic" = demo data (scripts/seed.py);
+# "greenhouse" = imported from a public Greenhouse job board (design §10.2, data ingestion).
+POSTING_SOURCES = ("recruiter", "synthetic", "greenhouse")
+IMPORTED_SOURCES = ("greenhouse",)
 IMPORTANCE = ("required", "preferred")
 
 internship_eligible_degrees = Table(
@@ -36,7 +40,11 @@ class Internship(Timestamps, Base):
     __tablename__ = "internships"
     __table_args__ = (
         one_of("work_mode", INTERNSHIP_WORK_MODES),
-        CheckConstraint("work_mode = 'remote' OR city_id IS NOT NULL", name="city_unless_remote"),
+        one_of("source", POSTING_SOURCES),
+        CheckConstraint("work_mode = 'remote' OR city_id IS NOT NULL OR source = 'greenhouse'", name="city_unless_remote"),
+        CheckConstraint("source <> 'greenhouse' OR (external_id IS NOT NULL AND external_url IS NOT NULL)",
+                        name="imported_has_link"),
+        UniqueConstraint("source", "external_id"),
         CheckConstraint("stipend_monthly >= 0", name="stipend_monthly"),
         CheckConstraint("duration_months BETWEEN 1 AND 12", name="duration_months"),
         CheckConstraint("openings >= 1", name="openings"),
@@ -61,6 +69,10 @@ class Internship(Timestamps, Base):
     deadline: Mapped[date] = mapped_column(Date)
     min_cgpa: Mapped[Decimal | None] = mapped_column(Numeric(4, 2))
     status: Mapped[str] = mapped_column(String(16), server_default="pending_approval", default="pending_approval")
+    source: Mapped[str] = mapped_column(String(10), server_default="recruiter", default="recruiter")
+    external_id: Mapped[str | None] = mapped_column(String(100))  # the id on the source site
+    external_url: Mapped[str | None] = mapped_column(String(500))  # where to apply, for imported postings
+    location_text: Mapped[str | None] = mapped_column(String(200))  # free-text place, for imports with no matching city
     rejection_reason: Mapped[str | None] = mapped_column(String(500))
     approved_by: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -74,6 +86,11 @@ class Internship(Timestamps, Base):
     eligible_branches: Mapped[list[Branch]] = relationship(secondary=internship_eligible_branches, order_by=Branch.id)
     eligible_year_rows: Mapped[list[InternshipEligibleYear]] = relationship(
         cascade="all, delete-orphan", passive_deletes=True, order_by="InternshipEligibleYear.year")
+
+    @property
+    def is_imported(self) -> bool:
+        """Imported postings are applied for on the source site; stipend, duration and start are placeholders."""
+        return self.source in IMPORTED_SOURCES
 
     @property
     def eligible_years(self) -> list[int]:

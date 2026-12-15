@@ -31,7 +31,7 @@ export function label(value) {
 
 export function location(internship) {
   if (internship.work_mode === 'remote') return 'Remote'
-  const city = internship.city?.name || ''
+  const city = internship.city?.name || internship.location_text || ''
   return internship.work_mode === 'hybrid' ? `${city} (hybrid)` : city
 }
 

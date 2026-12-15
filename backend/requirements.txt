@@ -13,3 +13,4 @@ argon2-cffi==25.1.0
 PyJWT==2.15.1
 python-multipart==0.0.34
 PyYAML==6.0.4
+httpx==0.29.0              # Greenhouse import (scripts/ingest_greenhouse.py); also the test client

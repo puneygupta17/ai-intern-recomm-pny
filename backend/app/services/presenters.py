@@ -63,7 +63,11 @@ def internship_summary(i: Internship) -> dict:
     return {
         "id": i.id, "title": i.title, "company": {"id": company.id, "name": company.name},
         "category": ref(i.category), "work_mode": i.work_mode, "city": city(i.city),
-        "stipend_monthly": i.stipend_monthly, "duration_months": i.duration_months, "deadline": i.deadline,
+        # Imported postings have placeholders for these (ingest_service), so they are shown as "not listed"
+        "stipend_monthly": None if i.is_imported else i.stipend_monthly,
+        "duration_months": None if i.is_imported else i.duration_months,
+        "deadline": None if i.is_imported else i.deadline,
+        "source": i.source, "external_url": i.external_url, "location_text": i.location_text,
         "required_skills": skills_sorted(s.skill for s in i.skills if s.importance == "required"),
     }
 
@@ -73,7 +77,7 @@ def internship_detail(i: Internship) -> dict:
         **internship_summary(i),
         "description": i.description,
         "preferred_skills": skills_sorted(s.skill for s in i.skills if s.importance == "preferred"),
-        "openings": i.openings, "start_date": i.start_date,
+        "openings": i.openings, "start_date": None if i.is_imported else i.start_date,
         "min_cgpa": float(i.min_cgpa) if i.min_cgpa is not None else None,
         "eligible_degrees": [ref(d) for d in i.eligible_degrees],
         "eligible_branches": [ref(b) for b in i.eligible_branches],
