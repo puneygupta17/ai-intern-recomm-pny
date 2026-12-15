@@ -40,3 +40,6 @@ backend/uploads/
 .DS_Store
 .idea/
 .vscode/
+
+# --- Development mail outbox (password reset links) ---
+backend/outbox/

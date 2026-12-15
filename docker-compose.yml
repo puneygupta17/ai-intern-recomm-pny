@@ -35,8 +35,17 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       SEED_DEMO: ${SEED_DEMO:-0}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      # Forgot password: the link in the e-mail points here. With no SMTP_HOST the e-mail is saved in the outbox volume.
+      FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:8080}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-Internship Recommender <no-reply@localhost>}
+      MAIL_OUTBOX_DIR: /data/outbox
     volumes:
       - uploads:/data/uploads
+      - outbox:/data/outbox
     depends_on:
       db:
         condition: service_healthy
@@ -56,3 +65,4 @@ services:
 volumes:
   pgdata:
   uploads:
+  outbox:

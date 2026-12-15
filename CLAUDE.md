@@ -95,12 +95,13 @@ python3.11 -m venv .venv && source .venv/bin/activate
 #   python scripts/seed.py --students 100 --internships 300      # SYNTHETIC demo data; DEMO_PASSWORD or prompt
 #   HF_HUB_OFFLINE=1 uvicorn app.main:app --reload             # http://localhost:8000/docs
 #   python scripts/ingest_greenhouse.py --board stripe [--dry-run]   # REAL postings from a public Greenhouse board (source='greenhouse')
-#   pytest -q                                   # 122 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
+#   pytest -q                                   # 131 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
 #   pytest --cov=app                            # 99 % line coverage (slow: coverage traces the torch import)
+#   Forgot password: with no SMTP_HOST the reset e-mail is saved in backend/outbox/ (gitignored); set SMTP_* in .env to send real mail
 # Phase 6 frontend (from frontend/, Node ≥ 22.22; reads VITE_API_BASE_URL from the repo-root .env):
 #   npm ci                                      # exact pins in package.json + package-lock.json
 #   npm run dev                                 # http://localhost:5173 (backend on :8000, CORS allows :5173)
-#   npm test                                    # 69 Vitest tests (~3 s); the 3 live tests are skipped
+#   npm test                                    # 85 Vitest tests (~3 s); the 3 live tests are skipped
 #   npm run test:coverage                       # V8 line coverage summary (66 %)
 #   LIVE_API=1 DEMO_PASSWORD=… ADMIN_PASSWORD=… npx vitest run src/test/live.test.jsx   # needs the seeded backend running
 #   npm run lint && npm run build               # ESLint 10 (React Compiler hook rules) and a production build in dist/

@@ -14,7 +14,8 @@ import pytest
 from tests.helpers import error_code
 
 PREFIX = "/api/v1"
-PUBLIC = {("POST", "/auth/register"), ("POST", "/auth/login"), ("GET", "/health"), ("GET", "/meta/options")}
+PUBLIC = {("POST", "/auth/register"), ("POST", "/auth/login"), ("POST", "/auth/forgot-password"),
+          ("POST", "/auth/reset-password"), ("GET", "/health"), ("GET", "/meta/options")}
 ANY_ROLE = {("GET", "/auth/me"), ("GET", "/skills")}
 ROLES = ("student", "recruiter", "admin")
 
@@ -51,7 +52,7 @@ def call(client, method, path, headers=None):
 
 def test_every_endpoint_is_in_the_matrix(app):
     routes = all_routes(app)
-    assert len(routes) == 55  # design §6 + §10.2; update both if an endpoint is added
+    assert len(routes) == 57  # design §6 + §10.2; update both if an endpoint is added
     for method, path in routes:
         if (method, path) not in PUBLIC | ANY_ROLE:
             owner_role(path)  # raises for an unclassified endpoint

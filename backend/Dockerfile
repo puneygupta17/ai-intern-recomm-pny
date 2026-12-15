@@ -33,7 +33,7 @@ RUN cd ml && python -m datagen.generate
 
 # 5. Run as an unprivileged user; resumes go to a volume at /data/uploads.
 RUN useradd --create-home --uid 10001 app \
- && mkdir -p /data/uploads \
+ && mkdir -p /data/uploads /data/outbox \
  && chown -R app /data /app/data /opt/hf \
  && chmod +x backend/docker/start.sh
 USER app

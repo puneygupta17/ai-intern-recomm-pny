@@ -9,12 +9,12 @@ from .recruiter import Company, RecruiterProfile
 from .reference import Branch, Category, City, Degree
 from .skill import Skill, SkillAlias
 from .student import Resume, StudentProfile, StudentSkill, student_interests, student_preferred_cities
-from .user import User
+from .user import PasswordResetToken, User
 
 __all__ = [
     "Application", "ApplicationStatusHistory", "Branch", "Category", "City", "Company", "Degree", "Interaction",
     "Internship", "InternshipEligibleYear", "InternshipEmbedding", "InternshipSkill", "RecommendationLog",
-    "RecommendationLogItem", "RecruiterProfile", "Resume", "SavedInternship", "Skill", "SkillAlias",
+    "RecommendationLogItem", "RecruiterProfile", "PasswordResetToken", "Resume", "SavedInternship", "Skill", "SkillAlias",
     "StudentProfile", "StudentSkill", "User", "internship_eligible_branches", "internship_eligible_degrees",
     "student_interests", "student_preferred_cities",
 ]

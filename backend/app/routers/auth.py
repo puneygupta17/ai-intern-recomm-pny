@@ -1,11 +1,13 @@
-"""POST /auth/register, POST /auth/login, GET /auth/me. Logout is client-side (design §6.4)."""
+"""POST /auth/register, /auth/login, /auth/forgot-password, /auth/reset-password, GET /auth/me. Logout is client-side (design §6.4)."""
 
-from fastapi import APIRouter
+from fastapi import APIRouter, BackgroundTasks
 
+from app.core.config import get_settings
 from app.core.deps import DB, CurrentUser, Throttle
-from app.schemas.auth import LoginIn, RegisterIn, TokenOut
+from app.core.mailer import send_email
+from app.schemas.auth import ForgotPasswordIn, LoginIn, MessageOut, RegisterIn, ResetPasswordIn, TokenOut
 from app.schemas.common import UserOut, user_out
-from app.services import auth_service
+from app.services import auth_service, password_reset_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -18,6 +20,23 @@ def register(data: RegisterIn, db: DB):
 @router.post("/login", response_model=TokenOut)
 def login(data: LoginIn, db: DB, throttle: Throttle):
     return auth_service.login(db, throttle, data.email, data.password)
+
+
+@router.post("/forgot-password", status_code=202, response_model=MessageOut)
+def forgot_password(data: ForgotPasswordIn, db: DB, background: BackgroundTasks):
+    """Always 202 with the same text. The e-mail is sent after the response, so timing does not give accounts away."""
+    settings = get_settings()
+    mail = password_reset_service.request_reset(db, settings, data.email)
+    if mail is not None:
+        subject, body = password_reset_service.email_text(mail[1], settings.password_reset_minutes)
+        background.add_task(send_email, mail[0], subject, body)
+    return MessageOut(message=password_reset_service.FORGOT_MESSAGE)
+
+
+@router.post("/reset-password", response_model=MessageOut)
+def reset_password(data: ResetPasswordIn, db: DB, throttle: Throttle):
+    password_reset_service.reset_password(db, throttle, data.token, data.password)
+    return MessageOut(message="Your password has been changed. You can log in now.")
 
 
 @router.get("/me", response_model=UserOut)

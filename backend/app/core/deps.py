@@ -45,6 +45,9 @@ def get_current_user(db: DB, creds: Annotated[HTTPAuthorizationCredentials | Non
         raise Unauthenticated("Your session is invalid or has expired. Please log in again.")
     if not user.is_active:
         raise Forbidden("This account has been deactivated.", code="ACCOUNT_DEACTIVATED")
+    # A password reset ends every session that was opened before it (tokens carry whole-second "iat")
+    if user.password_changed_at is not None and claims.get("iat", 0) < int(user.password_changed_at.timestamp()):
+        raise Unauthenticated("Your password was changed. Please log in again.")
     return user
 
 

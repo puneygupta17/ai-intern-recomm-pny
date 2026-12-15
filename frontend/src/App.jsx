@@ -10,6 +10,7 @@ import ForRecruiters from './pages/public/ForRecruiters.jsx'
 import ForStudents from './pages/public/ForStudents.jsx'
 import HowItWorks from './pages/public/HowItWorks.jsx'
 import Privacy from './pages/public/Privacy.jsx'
+import ForgotPassword from './pages/ForgotPassword.jsx'
 import Login from './pages/Login.jsx'
 import NotFound from './pages/NotFound.jsx'
 import Applicants from './pages/recruiter/Applicants.jsx'
@@ -17,6 +18,7 @@ import CompanyProfile from './pages/recruiter/CompanyProfile.jsx'
 import PostingForm from './pages/recruiter/PostingForm.jsx'
 import RecruiterDashboard from './pages/recruiter/RecruiterDashboard.jsx'
 import Register from './pages/Register.jsx'
+import ResetPassword from './pages/ResetPassword.jsx'
 import Applications from './pages/student/Applications.jsx'
 import InternshipDetail from './pages/student/InternshipDetail.jsx'
 import Profile from './pages/student/Profile.jsx'
@@ -42,6 +44,8 @@ export default function App() {
         <Route path="about" element={<About />} />
         <Route path="privacy" element={<Privacy />} />
         <Route path="login" element={<PublicOnly><Login /></PublicOnly>} />
+        <Route path="forgot-password" element={<PublicOnly><ForgotPassword /></PublicOnly>} />
+        <Route path="reset-password" element={<ResetPassword />} />
         <Route path="register" element={<PublicOnly><Register /></PublicOnly>} />
 
         <Route element={<ProtectedRoute roles={['student']} />}>

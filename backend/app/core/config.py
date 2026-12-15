@@ -33,6 +33,19 @@ class Settings(BaseSettings):
     app_timezone: str = "Asia/Kolkata"
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
+    # Password reset (design §10.2). The link in the e-mail points at the frontend.
+    frontend_base_url: str = "http://localhost:5173"
+    password_reset_minutes: int = 30
+    password_reset_max_per_hour: int = 3
+    # E-mail. With no SMTP_HOST the message is saved as a file in mail_outbox_dir instead (development only).
+    smtp_host: str | None = None
+    mail_outbox_dir: Path = REPO_ROOT / "backend" / "outbox"  # used when there is no SMTP_HOST
+    smtp_port: int = 587
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    smtp_starttls: bool = True
+    mail_from: str = "Internship Recommender <no-reply@localhost>"
+
     login_max_failures: int = 5
     login_window_seconds: int = 900
 
