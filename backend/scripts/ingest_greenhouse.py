@@ -1,6 +1,7 @@
 """Import internships from public Greenhouse job boards (real postings, not synthetic).
 
     python scripts/ingest_greenhouse.py --board stripe --board airbnb
+    python scripts/ingest_greenhouse.py --boards-file greenhouse_boards.txt   # the maintained list
     python scripts/ingest_greenhouse.py --board stripe --dry-run     # fetch and report, change nothing
 
 A board token is the last part of a company's boards.greenhouse.io/<token> address. Only postings whose
@@ -12,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -27,15 +29,25 @@ from recsys.skills import SkillMatcher
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--board", action="append", required=True, help="a Greenhouse board token; repeatable")
+    parser.add_argument("--board", action="append", default=[], help="a Greenhouse board token; repeatable")
+    parser.add_argument("--boards-file", type=Path, help="a text file with one board token per line (# starts a comment)")
     parser.add_argument("--dry-run", action="store_true", help="roll back at the end, so nothing is saved")
     args = parser.parse_args()
+    boards = list(args.board)
+    if args.boards_file:
+        for line in args.boards_file.read_text(encoding="utf-8").splitlines():
+            token = line.split("#", 1)[0].strip()
+            if token:
+                boards.append(token)
+    boards = list(dict.fromkeys(boards))  # no repeats, order kept
+    if not boards:
+        parser.error("give at least one --board or a --boards-file")
     settings = get_settings()
     today = datetime.now(ZoneInfo(settings.app_timezone)).date()
     failures = 0
     with httpx.Client(headers={"User-Agent": "internship-recommender-import"}) as client, SessionLocal() as db:
         matcher = SkillMatcher(skill_entries(db))
-        for token in args.board:
+        for token in boards:
             try:
                 name, jobs = fetch_board(token, client)
             except httpx.HTTPError as exc:
