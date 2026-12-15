@@ -38,3 +38,17 @@ applovin
 braze
 jfrog
 purestorage
+waymo
+rocketlab
+astranis
+point72
+jumptrading
+virtu
+imc
+snorkelai
+singlestore
+oscar
+akunacapital
+dataiku
+neo4j
+motive

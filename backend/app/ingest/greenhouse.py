@@ -42,6 +42,15 @@ CATEGORY_RULES: list[tuple[str, str]] = [
 ]
 
 
+# Physical-engineering and plant roles. The broad keyword rules ("engineer", "operations", ...) would otherwise file
+# "Mechanical Engineering Intern" under Backend Development, so for the two broad categories these titles are skipped.
+BROAD_CATEGORIES = {"Backend Development", "Business and Finance Analysis"}
+NON_SOFTWARE_TITLE = re.compile(
+    r"\b(mechanical|electrical|electronics?|manufacturing|propulsion|aerospace|avionics|structur\w*|thermal|civil|"
+    r"chemical|materials?|industrial|mechatronics|machinist|technician|welding|fabrication|quality engineer\w*|"
+    r"test engineer\w*|facilities|warehouse|logistics|supply chain)\b", re.IGNORECASE)
+
+
 @dataclass(frozen=True)
 class Posting:
     """One internship as read from a board, before it is matched to our reference data."""
@@ -85,6 +94,8 @@ def categorise(title: str, departments: list[str]) -> str | None:
     haystack = " ".join([title, *departments])
     for name, pattern in CATEGORY_RULES:
         if re.search(pattern, haystack, re.IGNORECASE):
+            if name in BROAD_CATEGORIES and NON_SOFTWARE_TITLE.search(title):
+                return None
             return name
     return None
 

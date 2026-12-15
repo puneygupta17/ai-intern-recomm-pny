@@ -65,3 +65,13 @@ def test_fetch_board_reads_name_and_jobs():
 def test_high_school_programmes_are_recognised():
     assert is_high_school("High School Internship, Software Engineer") and is_high_school("Highschool Intern")
     assert not is_high_school("Software Engineer, Intern") and not is_high_school("Schooling Data Intern")
+
+
+def test_physical_engineering_titles_do_not_fall_into_the_broad_categories():
+    for title in ("Mechanical Engineering Intern", "Propulsion Engineer Intern", "Manufacturing Operations Intern",
+                  "Supply Chain Analyst Intern"):
+        assert categorise(title, ["Engineering"]) is None, title
+    # software roles at the same companies are unaffected, and specific categories still win
+    assert categorise("Software Engineer Intern", ["Engineering"]) == "Backend Development"
+    assert categorise("Firmware Engineer Intern", []) == "Embedded Systems and IoT"
+    assert categorise("Machine Learning Intern, Test Platform", []) == "Machine Learning and AI"
