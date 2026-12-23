@@ -2022,6 +2022,7 @@ One database transaction per request, managed by the session dependency: commit 
 | §8 all screens, page width (Phase 8) | Content is wider: public pages up to 1280 px (was 1024), signed-in pages up to 1400 px (was 1152). Body letter spacing is back to normal and headings are less tight. |
 | §8 all screens, dark mode look (Phase 8) | Dark mode has its own design instead of inverted greys: blue-black layers, lit panel edges, a blue glow behind the hero and page top, and brighter bars. Both themes: linked cards lift on hover, buttons press, score bars grow in, and the theme switch cross-fades. Motion is off under `prefers-reduced-motion`. Main dark text and button pairs were computed at 4.5:1 or better. |
 | §8.2 public header (Phase 8) | Menu text is 16 px (was 13) with a larger logo and a 72 px bar; the full menu shows from 1024 px (was 768) and the Menu button below that. |
+| §8.2 logo (Phase 8) | New brand mark: a white ampersand on a blue tile whose arm and cyan dot form a small "i". `frontend/public/favicon.svg` is the single source for the header logo and the tab icon; `apple-touch-icon.png` is a 180 px export of it. |
 
 ### 10.3 Requirement → design coverage
 
