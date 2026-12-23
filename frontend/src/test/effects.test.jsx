@@ -52,7 +52,7 @@ describe('MotionToggle', () => {
 
 describe('Rolodex', () => {
   const setup = () => render(<Rolodex label="Fields" items={['One', 'Two', 'Three', 'Four']} renderItem={(name) => <h3>{name}</h3>} />)
-  const front = () => [...document.querySelectorAll('.rolodex-wheel > div')].filter((card) => !card.hasAttribute('inert')).map((card) => card.textContent)
+  const front = () => [...document.querySelectorAll('.rolodex > div')].filter((card) => !card.hasAttribute('inert')).map((card) => card.textContent)
 
   it('turns with the buttons and wraps around; only the front card is active', () => {
     setup()
@@ -68,6 +68,35 @@ describe('Rolodex', () => {
     fireEvent.keyDown(wheel, { key: 'ArrowDown' })
     fireEvent.keyDown(wheel, { key: 'ArrowRight' })
     expect(front()).toEqual(['Three'])
+  })
+})
+
+describe('Rolodex dragging', () => {
+  const setup = () => {
+    render(<Rolodex label="Fields" items={['One', 'Two', 'Three', 'Four']} renderItem={(name) => <h3>{name}</h3>} />)
+    const wheel = screen.getByRole('group', { name: /Fields/ })
+    wheel.setPointerCapture = vi.fn()
+    // jsdom has no layout: give the wheel a box so that y = 235 is its centre
+    wheel.getBoundingClientRect = () => ({ top: 0, height: 470 })
+    return wheel
+  }
+  const at = (clientY, buttons = 1) => ({ clientY, buttons, button: 0, pointerId: 1, pointerType: 'mouse' })
+
+  it('follows the pointer, keeps hold of it outside the wheel, and stops on the nearest card', () => {
+    const wheel = setup()
+    fireEvent.pointerDown(wheel, at(235))
+    fireEvent.pointerMove(wheel, at(-240))
+    expect(wheel.setPointerCapture).toHaveBeenCalled()
+    fireEvent.pointerUp(wheel, at(-240, 0))
+    expect(screen.getByText(/3 of 4/)).toBeInTheDocument()
+  })
+
+  it('forgets a press that was released elsewhere, so a later release does not turn it', () => {
+    const wheel = setup()
+    fireEvent.pointerDown(wheel, at(235))
+    fireEvent.pointerMove(wheel, at(400, 0))
+    fireEvent.pointerUp(wheel, at(460, 0))
+    expect(screen.getByText(/1 of 4/)).toBeInTheDocument()
   })
 })
 

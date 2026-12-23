@@ -25,13 +25,6 @@
   perspective: 1000px;
   mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
 }
-.rolodex-wheel {
-  position: absolute;
-  inset: 110px 1rem auto;
-  height: 250px;
-  transform-style: preserve-3d;
-  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
 
 /* --- X-ray lens --- */
 .xray { --lens-x: 74%; --lens-y: 52%; --lens-size: 7.5rem; }
