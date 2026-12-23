@@ -1,11 +1,9 @@
 """Student profile and resume: FR-S-03 to FR-S-07, FR-S-16, FR-S-17, BR-06, BR-08, NFR-08, NFR-12."""
 
-from pathlib import Path
-
 from sqlalchemy import func, select
 
 from app.core.config import get_settings
-from app.models import Application, Interaction, Resume, StudentProfile, User
+from app.models import Application, Interaction, Resume, ResumeFile, StudentProfile, User
 from tests.helpers import API, PASSWORD, error_code, make_pdf, ok, skill_id
 
 RESUME_TEXT = ("Asha Verma - Computer Science student. Skills: Python, ReactJS, Node JS, Docker and Git. "
@@ -16,9 +14,9 @@ def upload(actor, data: bytes, name="resume.pdf", content_type="application/pdf"
     return actor.post("/students/me/resume", files={"file": (name, data, content_type)})
 
 
-def upload_dir() -> Path:
-    s = get_settings()
-    return s.resolve(s.upload_dir)
+def stored_files(db) -> list[bytes]:
+    db.expire_all()
+    return list(db.scalars(select(ResumeFile.content)))
 
 
 # ----------------------------------------------------------------------------- profile
@@ -103,11 +101,12 @@ def test_upload_extracts_skills_without_saving_them_then_confirm_adds(f):
 
 def test_resume_text_is_not_stored_anywhere(f, db):
     s = f.student()
-    ok(upload(s, make_pdf(RESUME_TEXT)), 201)
-    row = db.scalar(select(Resume))
+    data = make_pdf(RESUME_TEXT)
+    ok(upload(s, data), 201)
     assert set(c.name for c in Resume.__table__.columns) == {
-        "id", "student_id", "stored_filename", "original_filename", "size_bytes", "page_count", "created_at"}
-    assert row.size_bytes > 0 and (upload_dir() / row.stored_filename).is_file()
+        "id", "student_id", "original_filename", "size_bytes", "page_count", "created_at"}
+    assert set(c.name for c in ResumeFile.__table__.columns) == {"resume_id", "content", "created_at"}
+    assert db.scalar(select(Resume.size_bytes)) == len(data) and stored_files(db) == [data]  # the PDF, not its text
 
 
 def test_rejects_non_pdf_by_extension_mime_and_magic_bytes(f):
@@ -136,12 +135,11 @@ def test_rejects_pdf_without_text_layer(f):
 def test_replacing_a_resume_deletes_the_old_file(f, db):
     s = f.student()
     ok(upload(s, make_pdf(RESUME_TEXT)), 201)
-    first = db.scalar(select(Resume.stored_filename))
-    ok(upload(s, make_pdf(RESUME_TEXT + " Java."), name="v2.pdf"), 201)
-    db.expire_all()
-    second = db.scalar(select(Resume.stored_filename))
-    assert first != second
-    assert not (upload_dir() / first).exists() and (upload_dir() / second).exists()
+    second = make_pdf(RESUME_TEXT + " Java.")
+    ok(upload(s, second, name="v2.pdf"), 201)
+    assert stored_files(db) == [second]
+    assert upload(s, b"not a pdf").status_code == 415
+    assert stored_files(db) == [second]  # a refused upload keeps the current file
     assert ok(s.get("/students/me/resume"))["original_filename"] == "v2.pdf"
 
 
@@ -152,10 +150,9 @@ def test_download_and_delete_resume(f, db):
     r = s.get("/students/me/resume/file")
     assert r.status_code == 200 and r.content == data
     assert r.headers["content-type"] == "application/pdf" and r.headers["content-disposition"].startswith("attachment")
-    stored = db.scalar(select(Resume.stored_filename))
     ok(s.post("/students/me/resume/confirm", json={"skill_ids": [skill_id("Docker")]}))
     assert s.delete("/students/me/resume").status_code == 204
-    assert not (upload_dir() / stored).exists()
+    assert stored_files(db) == []
     assert s.get("/students/me/resume").status_code == 404
     assert "Docker" in {x["skill"]["name"] for x in ok(s.get("/students/me/profile"))["skills"]}  # FR-S-16
     assert s.delete("/students/me/resume").status_code == 404
@@ -166,7 +163,6 @@ def test_delete_account_removes_everything(f, db, client):
     posting = f.posting()
     ok(s.post(f"/internships/{posting['id']}/applications", json={}), 201)
     ok(upload(s, make_pdf(RESUME_TEXT)), 201)
-    stored = db.scalar(select(Resume.stored_filename))
 
     r = s.post("/students/me/delete-account", json={"password": "wrong-password"})
     assert r.status_code == 401 and error_code(r) == "INVALID_CREDENTIALS"
@@ -174,8 +170,7 @@ def test_delete_account_removes_everything(f, db, client):
 
     db.expire_all()
     assert db.get(User, s.id) is None and db.get(StudentProfile, s.id) is None
-    for model in (Application, Interaction, Resume):
+    for model in (Application, Interaction, Resume, ResumeFile):
         assert db.scalar(select(func.count()).select_from(model)) == 0
-    assert not (upload_dir() / stored).exists()
     login = client.post(f"{API}/auth/login", json={"email": s.user["email"], "password": PASSWORD})
     assert login.status_code == 401

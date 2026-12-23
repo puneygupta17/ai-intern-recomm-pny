@@ -29,36 +29,27 @@ def get_db() -> Iterator[Session]:
         db.close()
 
 
-# ----------------------------------------------------------------------------- file side effects
-# Files are not part of the database transaction. Services register what to do with a file once the
-# transaction's outcome is known: delete the OLD file after a commit, delete the NEW file after a rollback.
+# ----------------------------------------------------------------------------- after-commit work
+# For effects outside the database (refreshing the in-memory recommender): they run only once the
+# transaction is committed, and are dropped if it is rolled back.
 def after_commit(db: Session, fn: Callable[[], None]) -> None:
     db.info.setdefault("after_commit", []).append(fn)
-
-
-def after_rollback(db: Session, fn: Callable[[], None]) -> None:
-    db.info.setdefault("after_rollback", []).append(fn)
-
-
-def _run(db: Session, key: str) -> None:
-    callbacks = db.info.pop(key, [])
-    db.info.pop("after_rollback" if key == "after_commit" else "after_commit", None)
-    for fn in callbacks:
-        try:
-            fn()
-        except Exception:  # a failed file clean-up must never turn a finished request into an error
-            log.exception("post-transaction callback failed")
 
 
 # SQLAlchemy also fires these events when a SAVEPOINT (begin_nested) is released or rolled back; only the
 # outermost transaction decides whether the change is kept, so nested ones are ignored.
 @event.listens_for(Session, "after_commit")
 def _on_commit(db: Session) -> None:
-    if not db.in_nested_transaction():
-        _run(db, "after_commit")
+    if db.in_nested_transaction():
+        return
+    for fn in db.info.pop("after_commit", []):
+        try:
+            fn()
+        except Exception:  # a failed callback must never turn a finished request into an error
+            log.exception("post-transaction callback failed")
 
 
 @event.listens_for(Session, "after_rollback")
 def _on_rollback(db: Session) -> None:
     if not db.in_nested_transaction():
-        _run(db, "after_rollback")
+        db.info.pop("after_commit", None)

@@ -16,10 +16,10 @@ from app.core.config import Settings, get_settings
 from app.core.errors import FileTooLarge, json_error, install_error_handlers
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.security import LoginThrottle
+from app.core.spa import SpaFiles
 from app.db.session import SessionLocal
 from app.routers import admin, applications, auth, health, internships, meta, recruiter, students
 from app.services.recommendation_service import RecommendationEngine
-from app.storage.resume_store import ResumeStore
 
 API_PREFIX = "/api/v1"
 MULTIPART_OVERHEAD = 64 * 1024  # room for the multipart boundaries and headers around the file
@@ -40,7 +40,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(title="AI-Based Internship Recommendation System", version="1.0.0", lifespan=lifespan,
                   docs_url="/docs", openapi_url="/openapi.json")
-    app.state.resume_store = ResumeStore(settings.resolve(settings.upload_dir))
     app.state.login_throttle = LoginThrottle(settings.login_max_failures, settings.login_window_seconds)
 
     install_error_handlers(app)
@@ -64,6 +63,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     for module in (health, meta, auth, students, internships, applications, recruiter, admin):
         app.include_router(module.router, prefix=API_PREFIX)
+    if settings.frontend_dist:  # one-container hosting; last, so every API route is matched first
+        app.mount("/", SpaFiles(directory=settings.resolve(settings.frontend_dist)), name="frontend")
     logging.getLogger("app").info("app created")
     return app
 

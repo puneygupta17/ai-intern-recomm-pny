@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
 
+    # Resumes are kept in the database; only migration 0005 reads this folder, to copy older files in.
     upload_dir: Path = REPO_ROOT / "backend" / "uploads"
     max_upload_mb: int = 5
 
@@ -31,6 +32,8 @@ class Settings(BaseSettings):
     ingest_ttl_days: int = 30
 
     app_timezone: str = "Asia/Kolkata"
+    # Folder of the built React app, if this process should serve it too (one-container hosting)
+    frontend_dist: Path | None = None
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     # Password reset (design §10.2). The link in the e-mail points at the frontend.
@@ -48,6 +51,15 @@ class Settings(BaseSettings):
 
     login_max_failures: int = 5
     login_window_seconds: int = 900
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg3(cls, url: str) -> str:
+        """Hosts such as Neon give postgresql://... or postgres://...; SQLAlchemy needs the driver named."""
+        for prefix in ("postgresql://", "postgres://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
 
     def resolve(self, p: Path) -> Path:
         """Relative paths in .env are relative to the repo root."""

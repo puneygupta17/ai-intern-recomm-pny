@@ -3,10 +3,10 @@ everything under /recruiter/ needs an APPROVED recruiter (★ in design §6.4, F
 
 from typing import Literal
 
-from fastapi import APIRouter
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, Response
 
-from app.core.deps import DB, ApprovedRecruiter, Engine, Recruiter, Store, Today
+from app.core.deps import DB, ApprovedRecruiter, Engine, Recruiter, Today
+from app.core.downloads import pdf_download
 from app.schemas.application import ApplicantDetail, ApplicantOut, StatusIn
 from app.schemas.common import Page, Paging
 from app.schemas.internship import InternshipCreate, InternshipPatch
@@ -69,11 +69,10 @@ def applicant(application_id: int, user: ApprovedRecruiter, db: DB, engine: Engi
     return application_service.applicant_detail(db, engine, user, application_id)
 
 
-@router.get("/recruiter/applications/{application_id}/resume", response_class=FileResponse)
-def applicant_resume(application_id: int, user: ApprovedRecruiter, db: DB, store: Store):
-    path, filename = application_service.applicant_resume(db, user, application_id, store)
-    return FileResponse(path, media_type="application/pdf", filename=filename, content_disposition_type="attachment",
-                        headers={"X-Content-Type-Options": "nosniff"})
+@router.get("/recruiter/applications/{application_id}/resume", response_class=Response)
+def applicant_resume(application_id: int, user: ApprovedRecruiter, db: DB):
+    content, filename = application_service.applicant_resume(db, user, application_id)
+    return pdf_download(content, filename)
 
 
 @router.patch("/recruiter/applications/{application_id}/status", response_model=ApplicantOut)

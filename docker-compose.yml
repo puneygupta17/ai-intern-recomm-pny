@@ -44,7 +44,6 @@ services:
       MAIL_FROM: ${MAIL_FROM:-intern&INTERN <no-reply@localhost>}
       MAIL_OUTBOX_DIR: /data/outbox
     volumes:
-      - uploads:/data/uploads
       - outbox:/data/outbox
     depends_on:
       db:
@@ -64,5 +63,4 @@ services:
 
 volumes:
   pgdata:
-  uploads:
   outbox:

@@ -4,7 +4,6 @@ applicant detail, resume download, status changes (FR-R-08 to FR-R-10). Sequence
 from __future__ import annotations
 
 from datetime import date
-from pathlib import Path
 
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
@@ -14,12 +13,11 @@ from app.core.errors import Conflict, Forbidden, NotFound
 from app.models import (Application, ApplicationStatusHistory, Internship, Resume, StudentProfile, StudentSkill,
                         User)
 from app.schemas.common import PageParams
-from app.services import presenters
+from app.services import presenters, resume_service
 from app.services.features import load_internship_features
 from app.services.internship_service import own_posting, published_internship, record_interaction
 from app.services.profile_service import load_profile
 from app.services.recommendation_service import RecommendationEngine
-from app.storage.resume_store import ResumeStore
 from recsys.eligibility import Rule, eligibility_failures
 
 # (from, to) → the role allowed to make that change (design §9.4, BR-05). Anything else is INVALID_TRANSITION.
@@ -187,12 +185,12 @@ def applicant_detail(db: Session, engine: RecommendationEngine, user: User, appl
             "history": presenters.history_out(app)}
 
 
-def applicant_resume(db: Session, user: User, application_id: int, store: ResumeStore) -> tuple[Path, str]:
+def applicant_resume(db: Session, user: User, application_id: int) -> tuple[bytes, str]:
     app = own_application(db, user, application_id)
     resume = db.scalar(select(Resume).where(Resume.student_id == app.student_id))
-    if resume is None or not store.exists(resume.stored_filename):
+    if resume is None:
         raise NotFound("Resume")
-    return store.path(resume.stored_filename), resume.original_filename
+    return resume_service.file_content(db, resume), resume.original_filename
 
 
 def change_status(db: Session, engine: RecommendationEngine, user: User, application_id: int, new_status: str,

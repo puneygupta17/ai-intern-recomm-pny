@@ -1,16 +1,17 @@
-"""Small pure functions: transitions, upload checks, storage paths, LIKE escaping, CGPA rounding, redaction."""
+"""Small pure functions: transitions, upload checks, downloads, settings, LIKE escaping, CGPA rounding, redaction."""
 
 import io
 from decimal import Decimal
 
 import pytest
 
+from app.core.config import Settings
+from app.core.downloads import pdf_download
 from app.core.errors import FileTooLarge
 from app.core.logging import redact
 from app.services.application_service import TRANSITIONS, allowed_targets
 from app.services.lookups import like_pattern, two_decimals
 from app.services.resume_service import clean_filename, read_limited
-from app.storage.resume_store import ResumeStore
 
 
 def test_transition_table_matches_design_9_4():
@@ -37,16 +38,17 @@ def test_clean_filename_drops_paths():
     assert clean_filename(None) == "resume.pdf" and clean_filename("") == "resume.pdf"
 
 
-def test_resume_store_never_leaves_its_folder(tmp_path):
-    store = ResumeStore(tmp_path / "uploads")
-    name = store.save(b"%PDF-1.4 test")
-    assert store.exists(name) and store.path(name).parent == tmp_path / "uploads"
-    for bad in ("../secret.pdf", "/etc/passwd", "abc.pdf", name.replace(".pdf", ".exe")):
-        with pytest.raises(ValueError):
-            store.path(bad)
-    store.delete(name)
-    store.delete(name)  # deleting twice is harmless
-    assert not store.exists(name)
+def test_pdf_download_encodes_the_filename():
+    r = pdf_download(b"%PDF-1.4", 'my "cv"\r\nX-Evil: 1 é.pdf')
+    assert r.body == b"%PDF-1.4" and "x-evil" not in r.headers
+    assert r.headers["content-disposition"] == "attachment; filename*=utf-8''my%20%22cv%22%0D%0AX-Evil%3A%201%20%C3%A9.pdf"
+
+
+@pytest.mark.parametrize("given", ["postgres://u:p@h/db?sslmode=require", "postgresql://u:p@h/db?sslmode=require",
+                                   "postgresql+psycopg://u:p@h/db?sslmode=require"])
+def test_database_url_always_names_the_driver(given):
+    settings = Settings(database_url=given, jwt_secret_key="x" * 16)
+    assert settings.database_url == "postgresql+psycopg://u:p@h/db?sslmode=require"
 
 
 def test_like_pattern_escapes_wildcards():

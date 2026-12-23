@@ -1,38 +1,38 @@
-"""File side effects run only after the transaction's outcome is known (design §9.6)."""
+"""Work registered with after_commit runs only once the transaction is committed (design §9.6)."""
 
 from sqlalchemy import text
 
-from app.db.session import SessionLocal, after_commit, after_rollback
+from app.db.session import SessionLocal, after_commit
 
 
-def test_after_commit_runs_only_on_commit():
+def test_after_commit_runs_once_on_commit():
     calls = []
     with SessionLocal() as db:
         db.execute(text("SELECT 1"))  # a request always has an open transaction by then
         after_commit(db, lambda: calls.append("commit"))
-        after_rollback(db, lambda: calls.append("rollback"))
+        assert calls == []
         db.commit()
+        db.execute(text("SELECT 1"))
+        db.commit()  # the callback was consumed: nothing runs twice
     assert calls == ["commit"]
 
 
-def test_after_rollback_runs_only_on_rollback():
+def test_rollback_drops_the_callback():
     calls = []
     with SessionLocal() as db:
         db.execute(text("SELECT 1"))
         after_commit(db, lambda: calls.append("commit"))
-        after_rollback(db, lambda: calls.append("rollback"))
         db.rollback()
         db.execute(text("SELECT 1"))
-        db.commit()  # the callbacks were consumed: nothing runs twice
-    assert calls == ["rollback"]
+        db.commit()
+    assert calls == []
 
 
-def test_savepoints_do_not_trigger_the_callbacks_early():
+def test_savepoints_do_not_trigger_or_drop_the_callback():
     calls = []
     with SessionLocal() as db:
         db.execute(text("SELECT 1"))
         after_commit(db, lambda: calls.append("commit"))
-        after_rollback(db, lambda: calls.append("rollback"))
         with db.begin_nested():
             db.execute(text("SELECT 1"))
         nested = db.begin_nested()

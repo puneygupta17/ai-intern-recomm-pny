@@ -31,13 +31,12 @@ RUN pip install --no-deps -e ml -e backend
 # 4. SYNTHETIC demo dataset (Phase 4 generator, seed 42), used only if SEED_DEMO=1.
 RUN cd ml && python -m datagen.generate
 
-# 5. Run as an unprivileged user; resumes go to a volume at /data/uploads.
+# 5. Run as an unprivileged user; /data/outbox is a volume (e-mails saved when there is no SMTP_HOST).
 RUN useradd --create-home --uid 10001 app \
- && mkdir -p /data/uploads /data/outbox \
+ && mkdir -p /data/outbox \
  && chown -R app /data /app/data /opt/hf \
  && chmod +x backend/docker/start.sh
 USER app
-ENV UPLOAD_DIR=/data/uploads
 
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=6 \

@@ -15,7 +15,6 @@ from app.core.security import LoginThrottle, decode_access_token
 from app.db.session import get_db
 from app.models import User
 from app.services.recommendation_service import RecommendationEngine
-from app.storage.resume_store import ResumeStore
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -79,15 +78,10 @@ def get_engine(request: Request) -> RecommendationEngine:
     return request.app.state.engine
 
 
-def get_resume_store(request: Request):
-    return request.app.state.resume_store
-
-
 def get_login_throttle(request: Request):
     return request.app.state.login_throttle
 
 
 Today = Annotated[date, Depends(get_today)]
 Engine = Annotated[RecommendationEngine, Depends(get_engine)]
-Store = Annotated[ResumeStore, Depends(get_resume_store)]
 Throttle = Annotated[LoginThrottle, Depends(get_login_throttle)]

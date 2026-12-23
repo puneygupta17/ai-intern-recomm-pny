@@ -2,12 +2,11 @@
 
 from typing import Literal
 
-from fastapi import APIRouter, File, Query, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, File, Query, Response, UploadFile
 
 from app.core.config import get_settings
-from app.core.deps import DB, Engine, Store, Student, Today
-from app.core.errors import NotFound
+from app.core.deps import DB, Engine, Student, Today
+from app.core.downloads import pdf_download
 from app.schemas.application import ApplicationOut
 from app.schemas.auth import PasswordIn
 from app.schemas.common import Page, Paging
@@ -45,10 +44,9 @@ def put_preferences(data: PreferencesIn, user: Student, db: DB):
 
 # ----------------------------------------------------------------------------- resume
 @router.post("/resume", status_code=201, response_model=ResumeUploadOut)
-def upload_resume(user: Student, db: DB, engine: Engine, store: Store, file: UploadFile = File(...)):
+def upload_resume(user: Student, db: DB, engine: Engine, file: UploadFile = File(...)):
     max_bytes = get_settings().max_upload_mb * 1024 * 1024
-    return resume_service.upload(db, user, store, engine.matcher, file.filename, file.content_type, file.file,
-                                 max_bytes)
+    return resume_service.upload(db, user, engine.matcher, file.filename, file.content_type, file.file, max_bytes)
 
 
 @router.get("/resume", response_model=ResumeOut)
@@ -56,14 +54,10 @@ def get_resume(user: Student, db: DB):
     return presenters.resume_out(resume_service.get(db, user))
 
 
-@router.get("/resume/file", response_class=FileResponse)
-def get_resume_file(user: Student, db: DB, store: Store):
+@router.get("/resume/file", response_class=Response)
+def get_resume_file(user: Student, db: DB):
     resume = resume_service.get(db, user)
-    if not store.exists(resume.stored_filename):
-        raise NotFound("Resume")
-    return FileResponse(store.path(resume.stored_filename), media_type="application/pdf",
-                        filename=resume.original_filename, content_disposition_type="attachment",
-                        headers={"X-Content-Type-Options": "nosniff"})
+    return pdf_download(resume_service.file_content(db, resume), resume.original_filename)
 
 
 @router.post("/resume/confirm", response_model=ProfileOut)
@@ -72,13 +66,13 @@ def confirm_resume_skills(data: ConfirmSkillsIn, user: Student, db: DB):
 
 
 @router.delete("/resume", status_code=204)
-def delete_resume(user: Student, db: DB, store: Store) -> None:
-    resume_service.delete(db, user, store)
+def delete_resume(user: Student, db: DB) -> None:
+    resume_service.delete(db, user)
 
 
 @router.post("/delete-account", status_code=204)
-def delete_account(data: PasswordIn, user: Student, db: DB, store: Store) -> None:
-    account_service.delete_student_account(db, user, data.password, store)
+def delete_account(data: PasswordIn, user: Student, db: DB) -> None:
+    account_service.delete_student_account(db, user, data.password)
 
 
 # ----------------------------------------------------------------------------- recommendations

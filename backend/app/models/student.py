@@ -4,7 +4,7 @@ from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import (BigInteger, CheckConstraint, Date, ForeignKey, Integer, Numeric, SmallInteger, String,
+from sqlalchemy import (BigInteger, CheckConstraint, Date, ForeignKey, Integer, LargeBinary, Numeric, SmallInteger, String,
                         Column, Table, DateTime, func)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -84,7 +84,7 @@ class StudentSkill(CreatedAt, Base):
 
 
 class Resume(CreatedAt, Base):
-    """Metadata of a student's current resume. The text is never stored (NFR-14)."""
+    """Metadata of a student's current resume. The extracted text is never stored (NFR-14)."""
 
     __tablename__ = "resumes"
     __table_args__ = (CheckConstraint("size_bytes BETWEEN 1 AND 5242880", name="size_bytes"),)
@@ -92,9 +92,18 @@ class Resume(CreatedAt, Base):
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     student_id: Mapped[int] = mapped_column(
         ForeignKey("student_profiles.user_id", ondelete="CASCADE"), unique=True)
-    stored_filename: Mapped[str] = mapped_column(String(64), unique=True)
     original_filename: Mapped[str] = mapped_column(String(255))
     size_bytes: Mapped[int] = mapped_column(Integer)
     page_count: Mapped[int] = mapped_column(SmallInteger)
 
     student: Mapped[StudentProfile] = relationship(back_populates="resume")
+
+
+class ResumeFile(CreatedAt, Base):
+    """The PDF itself. A separate table, so reading a profile or resume row never loads the file."""
+
+    __tablename__ = "resume_files"
+    __table_args__ = (CheckConstraint("octet_length(content) BETWEEN 1 AND 5242880", name="content_size"),)
+
+    resume_id: Mapped[int] = mapped_column(ForeignKey("resumes.id", ondelete="CASCADE"), primary_key=True)
+    content: Mapped[bytes] = mapped_column(LargeBinary)

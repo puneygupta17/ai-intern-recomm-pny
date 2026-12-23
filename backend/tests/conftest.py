@@ -6,7 +6,6 @@ Environment is set BEFORE any app module is imported, because settings and the D
 from __future__ import annotations
 
 import os
-import tempfile
 from datetime import date
 
 from app.core.config import Settings, get_settings
@@ -14,8 +13,7 @@ from app.core.config import Settings, get_settings
 _base = Settings()
 TEST_DB_URL = os.environ.get("TEST_DATABASE_URL") or _base.database_url.rsplit("/", 1)[0] + "/intern_rec_test"
 assert TEST_DB_URL.rstrip("/").endswith("_test"), "tests truncate tables: they must never use the dev database"
-os.environ.update(DATABASE_URL=TEST_DB_URL, EMBEDDER="tfidf",
-                  UPLOAD_DIR=tempfile.mkdtemp(prefix="irs-test-uploads-"))
+os.environ.update(DATABASE_URL=TEST_DB_URL, EMBEDDER="tfidf")
 get_settings.cache_clear()
 
 import pytest  # noqa: E402
@@ -36,7 +34,7 @@ TODAY = date(2027, 1, 10)  # all postings in tests have deadlines relative to th
 
 DYNAMIC_TABLES = (
     "users", "password_reset_tokens", "companies", "recruiter_profiles", "student_profiles", "student_skills", "student_interests",
-    "student_preferred_cities", "resumes", "internships", "internship_skills", "internship_eligible_degrees",
+    "student_preferred_cities", "resumes", "resume_files", "internships", "internship_skills", "internship_eligible_degrees",
     "internship_eligible_branches", "internship_eligible_years", "internship_embeddings", "applications",
     "application_status_history", "saved_internships", "interactions", "recommendation_logs",
     "recommendation_log_items", "skill_aliases", "skills",

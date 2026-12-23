@@ -65,10 +65,10 @@ def prepare() -> None:
     subprocess.run(["dropdb", "--if-exists", DB_NAME], check=True)
     subprocess.run(["createdb", "-O", owner, DB_NAME], check=True)
     env = {**os.environ, "DATABASE_URL": url, "ADMIN_PASSWORD": demo_password(), "HF_HUB_OFFLINE": "1"}
-    for command in (["alembic", "-x", f"url={url}", "upgrade", "head"],
+    for command in ([sys.executable, "-m", "alembic", "-x", f"url={url}", "upgrade", "head"],
                     [sys.executable, "scripts/seed.py", "--students", "500", "--internships", "1000"],
                     [sys.executable, "scripts/create_admin.py", "--email", ADMIN_EMAIL]):
-        print("==", Path(command[1]).name if command[0] == sys.executable else command[0], "…", flush=True)  # no URL: it holds the password
+        print("==", command[2] if command[1] == "-m" else Path(command[1]).name, "…", flush=True)  # no URL: it holds the password
         subprocess.run(command, cwd=BACKEND, env=env, check=True, stdout=subprocess.DEVNULL)
     print("prepared", DB_NAME)
 
@@ -132,10 +132,7 @@ def two_page_resume() -> bytes:
 
 def measure(n: int) -> dict:
     password = demo_password()
-    upload_dir = OUT / "uploads"
-    upload_dir.mkdir(parents=True, exist_ok=True)
-    env = {**os.environ, "DATABASE_URL": perf_db_url(), "HF_HUB_OFFLINE": "1", "EMBEDDER": "minilm",
-           "UPLOAD_DIR": str(upload_dir)}
+    env = {**os.environ, "DATABASE_URL": perf_db_url(), "HF_HUB_OFFLINE": "1", "EMBEDDER": os.environ.get("EMBEDDER", "minilm")}
     log = (OUT / "server.log").open("w")  # a file, not a pipe: an unread pipe fills up and blocks the server
     server = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(PORT), "--log-level", "warning"],
                               cwd=BACKEND, env=env, stdout=log, stderr=subprocess.STDOUT)
