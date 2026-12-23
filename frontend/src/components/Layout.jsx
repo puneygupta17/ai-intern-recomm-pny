@@ -41,23 +41,23 @@ function SkipLink() {
 function PublicShell() {
   const [open, setOpen] = useState(false)
   const link = ({ isActive }) =>
-    `rounded-md px-3 py-2 text-sm transition md:py-1 md:text-xs focus-visible:outline-2 focus-visible:outline-indigo-600 ${
+    `rounded-md px-3 py-2 text-base transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
       isActive ? 'text-indigo-700' : 'text-slate-700 hover:text-slate-900'}`
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />
       <header className="sticky top-0 z-30 bg-surface/80 backdrop-blur-xl backdrop-saturate-150">
-        <div className="container-page flex h-13 items-center justify-between gap-4">
-          <Link to="/" aria-label="intern&amp;INTERN home"><Logo /></Link>
-          <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+        <div className="container-page flex h-18 items-center justify-between gap-4">
+          <Link to="/" aria-label="intern&amp;INTERN home"><Logo large /></Link>
+          <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
             {PUBLIC_LINKS.map(([to, text]) => <NavLink key={to} to={to} className={link}>{text}</NavLink>)}
           </nav>
-          <div className="hidden items-center gap-2 md:flex">
-            <ThemeToggle className="px-2 py-1" />
-            <Link to="/login" className="btn px-3 py-1 text-xs text-slate-700 hover:text-slate-900">Log in</Link>
-            <Link to="/register" className="btn-primary px-3.5 py-1 text-xs">Sign up</Link>
+          <div className="hidden items-center gap-2 lg:flex">
+            <ThemeToggle className="px-2.5" />
+            <Link to="/login" className="btn px-3 text-base text-slate-700 hover:text-slate-900">Log in</Link>
+            <Link to="/register" className="btn-primary px-5 text-base">Sign up</Link>
           </div>
-          <div className="flex items-center gap-1 md:hidden">
+          <div className="flex items-center gap-1 lg:hidden">
             <ThemeToggle className="px-2.5" />
             <button type="button" className="btn-secondary px-3.5 py-1.5" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>
               <Icon name={open ? 'close' : 'menu'} className="h-4 w-4" /> Menu
@@ -65,7 +65,7 @@ function PublicShell() {
           </div>
         </div>
         {open && (
-          <nav id="mobile-menu" aria-label="Main" className="border-t border-slate-200 bg-surface px-4 py-3 md:hidden">
+          <nav id="mobile-menu" aria-label="Main" className="border-t border-slate-200 bg-surface px-4 py-3 lg:hidden">
             <div className="flex flex-col gap-1">
               {PUBLIC_LINKS.map(([to, text]) => <NavLink key={to} to={to} className={link} onClick={() => setOpen(false)}>{text}</NavLink>)}
               <div className="mt-2 flex gap-2">
