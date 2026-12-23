@@ -169,7 +169,7 @@ function AppShell({ user, onLogout }) {
           <Icon name="menu" className="h-4 w-4" /> Menu
         </button>
       </header>
-      <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-10 sm:py-12">
+      <main id="main" className="mx-auto max-w-[1400px] px-4 py-6 sm:px-10 sm:py-12">
         <Outlet />
       </main>
     </div>

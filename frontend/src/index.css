@@ -111,8 +111,7 @@
 
 @layer base {
   html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
-  body { letter-spacing: -0.01em; }
-  h1, h2, h3 { letter-spacing: -0.022em; text-wrap: balance; }
+  h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
   ::selection { background: var(--color-indigo-200); }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 }
@@ -148,4 +147,4 @@
 @utility page-title { @apply text-3xl font-semibold text-slate-900 sm:text-[2.5rem] sm:leading-[1.1]; }
 @utility section-title { @apply text-xl font-semibold text-slate-900; }
 @utility eyebrow { @apply text-[1.0625rem] font-semibold text-slate-500; }
-@utility container-page { @apply mx-auto w-full max-w-[1024px] px-5 sm:px-6; }
+@utility container-page { @apply mx-auto w-full max-w-[1280px] px-5 sm:px-8; }
