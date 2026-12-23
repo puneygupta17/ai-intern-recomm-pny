@@ -11,6 +11,10 @@ Limits were read from the providers' pages on 23 Dec 2026; check them again befo
 | Neon free: 1 GB | About 200 resumes at the 5 MB maximum; several thousand at a typical 100–200 KB. |
 | Brevo free: 300 e-mails a day | Enough for password resets. |
 
+## First deployment (24 Dec 2026)
+
+Live at https://intern-and-intern.onrender.com. Build and start took 109 s. Checked on the live site: pages, registration, login, resume upload, 229 imported postings, recommendations (about 0.5 s each from India), and a resume that was identical after a restart (new process ready about 45 s later). Memory in light use peaked at 186 MB. Not checked yet: password-reset e-mail and waking from sleep. Brevo may refuse Render's addresses (`525 Unauthorized IP address`): add the ranges from Render's **Connect → Outbound** in Brevo's **Settings → Security → Authorized IPs**.
+
 ## Set up
 
 1. **Neon:** create a project in **Singapore** (AWS `ap-southeast-1`) (Postgres 15 to 18; the app was checked end to end on Neon's Postgres 18). Use the **direct** connection string (`postgresql://…`, no `-pooler` in the host), because that is what was tested. It holds a password: paste it only into Render.
