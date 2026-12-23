@@ -1,0 +1,35 @@
+# Render Blueprint: the whole site as one free web service. The database is a free Neon project.
+# Steps: docs/deploy_render.md. Values marked "sync: false" are typed into Render, never committed.
+services:
+  - type: web
+    name: intern-and-intern
+    runtime: docker
+    plan: free
+    region: singapore            # keep the Neon project in Singapore too
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    # The home page, not /api/v1/health: that one queries the database, and constant checks would
+    # stop Neon from sleeping and use up its free compute hours. The page is served only after start-up.
+    healthCheckPath: /
+    autoDeployTrigger: commit    # every push to the main branch goes live
+    envVars:
+      - key: DATABASE_URL        # the Neon connection string
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD      # 8+ characters; used once, to create the account
+        sync: false
+      - key: SEED_DEMO           # no synthetic data on the real site
+        value: "0"
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT           # Render's free plan blocks 25, 465 and 587
+        value: "2525"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD       # a Brevo SMTP key, not the account password
+        sync: false
+      - key: MAIL_FROM           # an address verified in Brevo, e.g. intern&INTERN <you@example.com>
+        sync: false

@@ -398,7 +398,7 @@ Fifteen use cases that contain business logic are described in full. The remaini
 |---|---|
 | Actor | Student |
 | Main flow (resume) | 1. The student clicks "Delete resume" and confirms. 2. The system deletes the file and the resume record. The confirmed skills stay on the profile. |
-| Main flow (account) | 1. The student clicks "Delete account". 2. The system asks for the password as confirmation. 3. The system deletes, in one transaction, the student's applications, interactions, recommendation logs, skills, profile and user row, then deletes the resume file. 4. The client is logged out. |
+| Main flow (account) | 1. The student clicks "Delete account". 2. The system asks for the password as confirmation. 3. The system deletes, in one transaction, the student's applications, interactions, recommendation logs, skills, profile, resume file and user row. 4. The client is logged out. |
 | Exceptions | E1: wrong password → nothing is deleted. E2: deleting the file fails after the database commit → the error is logged and the file is queued for clean-up; the account is still gone. |
 | Postconditions | No database rows or files reference the user ID (NFR-12) |
 | Requirements | FR-S-16, FR-S-17, NFR-12, NFR-13 |
@@ -499,7 +499,7 @@ Data stores:
 | D5 | Applications | Applications and status history |
 | D6 | Interactions | View, save, apply and dismiss events |
 | D7 | Recommendation logs | Served lists with scores and components |
-| D8 | Resume files | Stored PDF files |
+| D8 | Resume files | Stored PDF files (table `resume_files`) |
 | D9 | Embedding cache | Internship vectors (profile vectors are computed per request; see `03_design.md` §7.10) |
 
 ```mermaid

@@ -10,6 +10,8 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 - **Phase 5 facts:** API contract is design §6 plus the Phase 5 rows in §10.2. Pass `?source=` (recommendation | search | saved | direct) on detail, save, dismiss and apply. Demo data: `scripts/seed.py` (synthetic, `@demo.example` accounts).
 - **Phase 4 findings to carry forward:** tuned weights in `weights.yaml` are 0.4/0.1/0.0/0.5 (preference = 0, so preferences are shown but do not score). The hybrid ties pure collaborative overall and is weakest for cold-start students. Human labels (`data/labelling/`) and real resumes are pending.
 - **Site name:** the website is called `intern&INTERN` (header, footer, tab title, reset e-mail; write `&amp;` in JSX/HTML). The project title is unchanged.
+- **Resumes** are stored in the database (`resume_files`, migration 0005), not on disk.
+- **Free hosting:** `render.yaml` + `deploy/render/Dockerfile` (one container, `EMBEDDER=tfidf`, site served by `app/core/spa.py`; keep its headers equal to `frontend/nginx.conf`). Steps in `docs/deploy_render.md`. Not deployed yet.
 - **Dark mode:** `<html data-theme>` swaps the palette in `frontend/src/index.css`. Use `bg-surface`, not `bg-white`, for cards and panels, and `accent-hover`/`danger-hover` for filled-button hovers.
 - **Website effects** (`frontend/src/effects/`, public pages and 404 only): every effect uses `useMotion()` and has a still version with the same text. three.js is imported only by `studentScene.js`, which must stay a dynamic import. See design §10.2.
 - **Design is frozen:** any change to the schema, API or algorithm must be recorded in `docs/03_design.md` §10.2 and reflected in the traceability matrix (`docs/02_analysis.md` §7).
@@ -72,7 +74,7 @@ tests/     cross-module system/integration tests (unit tests live next to their 
 - The recommender takes `today` as a parameter; it never reads the clock.
 - Tunables live in `ml/config/weights.yaml`; nothing is hard-coded. Tune weights on the validation split only.
 - API: `/api/v1`; errors are `{"error": {"code", "message", "details"}}` (codes in design §6.2); another owner's resource returns 404, a wrong role 403; pagination is `page`/`size` → `{items, total, page, size}`.
-- Database: 26 tables in 3NF (design §5); enums are VARCHAR + CHECK; an internship's company is derived through `posted_by_id`; student data cascades on user delete.
+- Database: 28 tables in 3NF (design §5, §10.2); enums are VARCHAR + CHECK; an internship's company is derived through `posted_by_id`; student data cascades on user delete.
 - Expired postings: use the query condition `status = 'open' AND deadline >= today(APP_TIMEZONE)`; there is no scheduler.
 
 ## Commands
@@ -93,12 +95,12 @@ python3.11 -m venv .venv && source .venv/bin/activate
 #   python -m evaluation.resume_eval | evaluation.figures | evaluation.labelling build|score
 # Phase 5 backend (from backend/, venv active):
 #   pip install -r requirements-dev.txt && pip install -e . && pip install -e ../ml
-#   alembic upgrade head                        # 26 tables + seeded reference data / skill dictionary
+#   python -m alembic upgrade head              # (the .venv/bin scripts have an old path; use python -m) 28 tables + seeded reference data / skill dictionary
 #   python scripts/create_admin.py --email admin@example.com     # password from ADMIN_PASSWORD or prompt
 #   python scripts/seed.py --students 100 --internships 300      # SYNTHETIC demo data; DEMO_PASSWORD or prompt
 #   HF_HUB_OFFLINE=1 uvicorn app.main:app --reload             # http://localhost:8000/docs
 #   python scripts/ingest_greenhouse.py --boards-file greenhouse_boards.txt [--dry-run]   # REAL postings from a public Greenhouse board (source='greenhouse')
-#   pytest -q                                   # 133 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
+#   pytest -q                                   # 146 tests on intern_rec_test (~30 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
 #   pytest --cov=app                            # 99 % line coverage (slow: coverage traces the torch import)
 #   Forgot password: with no SMTP_HOST the reset e-mail is saved in backend/outbox/ (gitignored); set SMTP_* in .env to send real mail
 # Phase 6 frontend (from frontend/, Node ≥ 22.22; reads VITE_API_BASE_URL from the repo-root .env):

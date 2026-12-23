@@ -1,7 +1,12 @@
 #!/bin/sh
-# Container start-up for the backend (docker-compose.yml). Every step is safe to repeat on a restart.
+# Container start-up for the backend (docker-compose.yml, render.yaml). Every step is safe to repeat on a restart.
 set -eu
 cd /app/backend
+
+# Render gives the site's public address in RENDER_EXTERNAL_URL: password-reset links point there.
+if [ -z "${FRONTEND_BASE_URL:-}" ] && [ -n "${RENDER_EXTERNAL_URL:-}" ]; then
+  export FRONTEND_BASE_URL="$RENDER_EXTERNAL_URL"
+fi
 
 # 1. Create or upgrade the schema; the migrations also load the reference data and the skill dictionary.
 alembic upgrade head
@@ -17,4 +22,4 @@ if [ "${SEED_DEMO:-0}" = "1" ]; then
 fi
 
 # 4. The API. One process: the embedding model and vector index are loaded once, at start-up.
-exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"

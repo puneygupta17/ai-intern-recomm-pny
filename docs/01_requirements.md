@@ -427,7 +427,7 @@ Each NFR is measurable; the "Measured by" column becomes a test in Phase 7.
 | NFR-05 | Access tokens are signed JWTs that expire after 60 minutes (configurable). Every endpoint except register, login, health and the public landing data requires a valid token. | API tests with missing, expired and tampered tokens |
 | NFR-06 | Role and ownership checks are enforced **on the server** for every protected endpoint. A wrong role gets 403; another owner's resource gets 403 or 404. | An API test matrix: every protected endpoint × every role |
 | NFR-07 | Every request body and query parameter is validated by a schema. Invalid input returns 422 with field-level messages and is never partly saved. | API tests |
-| NFR-08 | Resume uploads: only PDF (extension, MIME type *and* `%PDF` header checked), ≤ 5 MB, and a text layer required. Files are stored under random names outside any public static directory. | Upload tests: wrong type, renamed `.exe`, 6 MB file, empty file, corrupt PDF |
+| NFR-08 | Resume uploads: only PDF (extension, MIME type *and* `%PDF` header checked), ≤ 5 MB, and a text layer required. Files are stored in the database, never in a public static directory (changed Dec 2026, design §10.2). | Upload tests: wrong type, renamed `.exe`, 6 MB file, empty file, corrupt PDF |
 | NFR-09 | Login is rate-limited to 5 failed attempts per email per 15 minutes; further attempts return 429. | API test (priority S) |
 | NFR-10 | No secret (database password, JWT key) is committed to the repository; configuration comes from environment variables. | Repository scan before every release |
 

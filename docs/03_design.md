@@ -75,12 +75,10 @@ flowchart LR
         SV["Services<br/>auth, profile, resume, internship,<br/>application, recommendation, skill,<br/>analytics, account"]
         MD["ORM models (SQLAlchemy)"]
         CORE["Core<br/>config, security (JWT, argon2),<br/>deps (role/ownership), errors, logging"]
-        RS["ResumeStore"]
         RT --> SC
         RT --> SV
         RT --> CORE
         SV --> MD
-        SV --> RS
     end
 
     subgraph RECSYS["recsys package (recommendation service module)"]
@@ -103,14 +101,12 @@ flowchart LR
     end
 
     DB[("PostgreSQL")]
-    FILES[("Resume volume")]
     MODEL[("Model cache")]
 
     APIC -->|"REST /api/v1"| RT
     SV -->|"recommend(), rank_applicants()"| HYB
     SV -->|"extract_skills()"| SKN
     MD --> DB
-    RS --> FILES
     EMB --> MODEL
 ```
 
@@ -132,7 +128,7 @@ flowchart TB
             DBC["db container<br/>postgres:15<br/>port 5432 (internal)"]
         end
         V1[("volume: pgdata")]
-        V2[("volume: uploads")]
+        V2[("volume: outbox")]
     end
     BR -->|"HTTP :80"| FEC
     FEC -->|"HTTP /api/*"| BEC
@@ -189,7 +185,6 @@ backend/
                internship_service.py  application_service.py
                recommendation_service.py  skill_service.py
                analytics_service.py  account_service.py
-    storage/   resume_store.py
   alembic/                       # migrations
   scripts/   seed.py  create_admin.py
   tests/     unit/  api/
@@ -264,7 +259,6 @@ classDiagram
     class Resume {
         +int id
         +int student_id
-        +str stored_filename
         +str original_filename
         +int size_bytes
     }
@@ -516,7 +510,6 @@ sequenceDiagram
     participant FE as React SPA
     participant R as students router
     participant RS as ResumeService
-    participant ST as ResumeStore
     participant SM as recsys SkillMatcher
     participant DB as PostgreSQL
 
@@ -535,8 +528,7 @@ sequenceDiagram
         else text extracted
             RS->>SM: extract_skills(text)
             SM-->>RS: candidate skill ids
-            RS->>ST: save(file) as uuid4.pdf (replaces the old file)
-            RS->>DB: upsert resumes row
+            RS->>DB: upsert resumes row and its resume_files row (one transaction)
             RS-->>R: resume metadata + candidate skills
             R-->>FE: 201 resume, extracted_skills
             Note over RS: Text is discarded and never stored or logged (NFR-14)
@@ -668,7 +660,7 @@ The brief names ten core tables. Normalising them to 3NF (§5.4) needs **16 supp
 | **Core (from the brief)** | `users`, `student_profiles`, `recruiter_profiles`, `skills`, `student_skills`, `internships`, `internship_skills`, `applications`, `interactions`, `recommendation_logs` |
 | Lookup (reference data) | `degrees`, `branches`, `categories`, `cities` |
 | Junction (multi-valued attributes) | `student_interests`, `student_preferred_cities`, `internship_eligible_degrees`, `internship_eligible_branches`, `internship_eligible_years` |
-| Child / supporting | `companies`, `skill_aliases`, `resumes`, `internship_embeddings`, `application_status_history`, `saved_internships`, `recommendation_log_items` |
+| Child / supporting | `companies`, `skill_aliases`, `resumes`, `resume_files`, `internship_embeddings`, `application_status_history`, `saved_internships`, `recommendation_log_items` |
 
 ### 5.2 ER diagram
 
@@ -686,6 +678,7 @@ erDiagram
     student_profiles ||--o{ student_preferred_cities : prefers
     cities ||--o{ student_preferred_cities : "preferred in"
     student_profiles ||--o| resumes : uploads
+    resumes ||--o| resume_files : "stored as"
     student_profiles ||--o{ student_skills : has
     skills ||--o{ student_skills : "held by"
     skills ||--o{ skill_aliases : "known as"
@@ -771,10 +764,13 @@ erDiagram
     resumes {
         bigint id PK
         bigint student_id FK, UK
-        varchar stored_filename UK
         varchar original_filename
         integer size_bytes
         smallint page_count
+    }
+    resume_files {
+        bigint resume_id PK, FK
+        bytea content
     }
     degrees {
         smallint id PK
@@ -958,12 +954,17 @@ Seeded by migration; changed only through migrations (assumption A5).
 |---|---|---|---|
 | id | BIGSERIAL | PK | |
 | student_id | BIGINT | NOT NULL, UNIQUE, FK → student_profiles.user_id, cascade | One current resume per student |
-| stored_filename | VARCHAR(64) | NOT NULL, UNIQUE | `uuid4().hex + ".pdf"`; never derived from user input |
 | original_filename | VARCHAR(255) | NOT NULL | Shown to the user; sanitised |
 | size_bytes | INTEGER | NOT NULL, CHECK 1 – 5,242,880 | NFR-08 |
 | page_count | SMALLINT | NOT NULL | |
 
 Resume **text is not stored** (data minimisation, NFR-14).
+
+#### resume_files
+| Column | Type | Constraints | Description |
+|---|---|---|---|
+| resume_id | BIGINT | PK, FK → resumes.id, cascade | One file per resume; separate from `resumes` so that reading a profile never loads the PDF |
+| content | BYTEA | NOT NULL, CHECK 1 – 5,242,880 bytes | The PDF as uploaded |
 
 #### companies
 | Column | Type | Constraints | Description |
@@ -1146,7 +1147,7 @@ At 1,000 internships, keyword search uses `ILIKE` on title and description. Post
 
 ### 5.6 Deletion behaviour (NFR-12)
 
-Deleting a `users` row of a student cascades to `student_profiles` → `student_skills`, `student_interests`, `student_preferred_cities`, `resumes`, `applications` (→ `application_status_history`), `saved_internships`, `interactions`, `recommendation_logs` (→ items). `AccountService` deletes the resume **file** after the transaction commits. This cascade is the database-level guarantee behind OI-2; an API test asserts that no rows remain.
+Deleting a `users` row of a student cascades to `student_profiles` → `student_skills`, `student_interests`, `student_preferred_cities`, `resumes` (→ `resume_files`), `applications` (→ `application_status_history`), `saved_internships`, `interactions`, `recommendation_logs` (→ items). This cascade is the database-level guarantee behind OI-2; an API test asserts that no rows remain.
 
 ---
 
@@ -1871,7 +1872,7 @@ The numbers in the wireframes are illustrative placeholders, not results.
 | Authorisation | FastAPI dependencies `require_role(...)`, `require_approved_recruiter`, plus ownership checks inside services (queries are scoped by owner ID) |
 | Login throttling | An in-memory sliding window per lower-cased email (5 failures / 15 min). **Limitation:** per process. That is fine for the single backend container; a shared store (e.g. Redis) would be needed with several processes. |
 | Injection | SQL only through SQLAlchemy with bound parameters; no string-built SQL |
-| Uploads | Size checked while streaming (stops at 5 MB + 1 byte); extension `.pdf`, `Content-Type: application/pdf`, and first bytes `%PDF-`; stored as `uuid4.pdf` outside any static directory; served only through authorised endpoints with `Content-Disposition: attachment` |
+| Uploads | Size checked while streaming (stops at 5 MB + 1 byte); extension `.pdf`, `Content-Type: application/pdf`, and first bytes `%PDF-`; stored in the database (`resume_files`), never in a static directory; served only through authorised endpoints with `Content-Disposition: attachment` |
 | CORS | Development only, for `http://localhost:5173`; same origin in deployment through the nginx proxy |
 | Secrets | Environment only; `.env` is git-ignored; `.env.example` contains placeholders |
 
@@ -1928,7 +1929,7 @@ function transition(app, new_status, actor_role):
 
 ### 9.6 Transactions
 
-One database transaction per request, managed by the session dependency: commit on success, roll back on any exception. These multi-step operations are atomic: apply (application + history + interaction), status change (status + history), skill merge, account deletion (the file is deleted after commit), and posting create (posting + skills + eligibility rows).
+One database transaction per request, managed by the session dependency: commit on success, roll back on any exception. These multi-step operations are atomic: apply (application + history + interaction), status change (status + history), skill merge, account deletion, resume upload (metadata + file), and posting create (posting + skills + eligibility rows).
 
 ### 9.7 Frontend design
 
@@ -1946,7 +1947,8 @@ One database transaction per request, managed by the session dependency: commit 
 |---|---|---|
 | `DATABASE_URL` | backend | `postgresql+psycopg://…/intern_rec` |
 | `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES` | backend | —, HS256, 60 |
-| `UPLOAD_DIR`, `MAX_UPLOAD_MB` | backend | `backend/uploads`, 5 |
+| `MAX_UPLOAD_MB` | backend | 5 |
+| `FRONTEND_DIST` | backend (one-container hosting) | unset: nginx or Vite serves the site |
 | `EMBEDDING_MODEL`, `EMBEDDING_CACHE_DIR` | recsys | `sentence-transformers/all-MiniLM-L6-v2`, HF cache |
 | `RECOMMENDER_CONFIG` | recsys | `ml/config/weights.yaml` |
 | `APP_TIMEZONE` | backend | `Asia/Kolkata` |
@@ -2019,6 +2021,8 @@ One database transaction per request, managed by the session dependency: commit 
 | §5 schema, §6 API (data ingestion, migration 0003) | `internships` gains `source` (`recruiter` / `synthetic` / `greenhouse`, CHECK), `external_id`, `external_url`, `location_text`, a unique `(source, external_id)`, and a CHECK that Greenhouse rows have an id and a link. `city_unless_remote` also allows `source = 'greenhouse'`, because boards give free-text places (mostly outside the `cities` table); the place is kept in `location_text`. Existing `@demo.example` postings are backfilled as `synthetic`. Each imported board gets one company and one inactive recruiter account (`greenhouse-<token>@import.invalid`, random password) that owns its postings, so the company is still derived through `posted_by_id`. Stipend, duration and start date are NOT NULL, so imports store placeholders (0, 3 months, start = deadline); the API returns `null` for stipend, duration, deadline and start date on imported rows, the stipend and duration search filters never match them, and the UI shows nothing for them. The deadline is the board's `application_deadline` if given, else import day + `INGEST_TTL_DAYS` (30), pushed forward on every run, and a posting missing from the board is closed: expiry works without a scheduler (§9.5). New API fields: `source`, `external_url`, `location_text` on every internship; new error `409 EXTERNAL_POSTING` when applying on this site to an imported posting. The detail page links to the company's site instead of showing the apply form. Imports are read by `scripts/ingest_greenhouse.py` (adapter `app/ingest/greenhouse.py`, storage `app/services/ingest_service.py`); postings with no recognised skill or no category match are skipped and counted. `httpx` moves from dev to runtime requirements. |
 | §8.2 site name (Phase 8) | The website is called **intern&INTERN** in the header, footer, browser tab and password-reset e-mail. The project title stays "AI-Based Internship Recommendation System". |
 | §8 all screens, dark mode (Phase 8) | A light/dark button sits in the public header and the signed-in sidebar. The first visit follows the device setting; a choice is saved in `localStorage` (`irs.theme`) on that browser only, so there is no API or schema change. `<html data-theme>` selects the palette in `index.css`. `public/theme-init.js` sets it before the first paint and is a separate file because the CSP blocks inline scripts. |
+| §5 schema, §9.1 uploads, §9.6 (resumes in the database, migration 0005) | Resume PDFs move from the server's disk to a new table `resume_files` (`resume_id`, `content` BYTEA; cascades with the resume; now 28 tables), because free hosts wipe local files on every restart. `resumes.stored_filename` and `ResumeStore` are removed. Metadata and file are written in one transaction, so the clean-up of files after a commit or rollback is no longer needed (`after_rollback` is gone; `after_commit` stays for the recommender refresh). The migration copies existing files from `UPLOAD_DIR` and does not delete them. **Trade-off:** the database and its backups grow with each resume (≤ 5 MB each). The API is unchanged. |
+| §2.3 deployment (free hosting on Render) | A second deployment, `render.yaml` + `deploy/render/Dockerfile`: one container in which FastAPI also serves the built site (`FRONTEND_DIST`, `app/core/spa.py`, same rules and security headers as nginx), with the database on Neon. torch and MiniLM are left out to fit 512 MB, so `EMBEDDER=tfidf` (the NFR-19 fallback); the MiniLM evaluation results do not apply to it. The host's health check is `/`, not `/api/v1/health`, so that it does not keep the database awake. `DATABASE_URL` also accepts `postgresql://` and `postgres://`. Docker Compose (§2.3) stays the full version. Steps: `docs/deploy_render.md`. |
 | §8 all screens, page width (Phase 8) | Content is wider: public pages up to 1280 px (was 1024), signed-in pages up to 1400 px (was 1152). Body letter spacing is back to normal and headings are less tight. |
 | §8 all screens, dark mode look (Phase 8) | Dark mode has its own design instead of inverted greys: blue-black layers, lit panel edges, a blue glow behind the hero and page top, and brighter bars. Both themes: linked cards lift on hover, buttons press, score bars grow in, and the theme switch cross-fades. Motion is off under `prefers-reduced-motion`. Main dark text and button pairs were computed at 4.5:1 or better. |
 | §8.2 public header (Phase 8) | Menu text is 16 px (was 13) with a larger logo and a 72 px bar; the full menu shows from 1024 px (was 768) and the Menu button below that. |

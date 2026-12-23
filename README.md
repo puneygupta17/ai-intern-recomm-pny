@@ -28,7 +28,7 @@ Browser ──► nginx (React SPA, /api proxy) ──► FastAPI backend ──
 | Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 8, Axios |
 | Backend | Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic; JWT + argon2id; role-based access |
 | ML / NLP | sentence-transformers `all-MiniLM-L6-v2`, scikit-learn, NumPy, pandas; pdfplumber for resumes |
-| Database | PostgreSQL 15 (26 tables, 3NF) |
+| Database | PostgreSQL 15 (28 tables, 3NF; resumes included) |
 | Tests | pytest + coverage, Vitest + Testing Library |
 | Deployment | Docker Compose (nginx, backend, PostgreSQL) |
 
@@ -56,7 +56,7 @@ Edit `.env` and set at least these:
 docker compose up --build
 ```
 
-Open **http://localhost:8080** (change the port with `APP_PORT`). On first start the backend creates the schema, the admin and the demo data. Restarts keep all data, because the database and resumes live in Docker volumes. `docker compose down -v` deletes everything.
+Open **http://localhost:8080** (change the port with `APP_PORT`). On first start the backend creates the schema, the admin and the demo data. Restarts keep all data, because the database, resumes included, lives in a Docker volume. `docker compose down -v` deletes everything.
 
 > **Status:** the Docker setup was written in Phase 8 on a machine without Docker. Its start-up steps, frontend build and configuration were checked without Docker (see `docs/05_testing.md`, TC-067), but `docker compose up` itself has **not been run yet**.
 
@@ -67,6 +67,10 @@ Open **http://localhost:8080** (change the port with `APP_PORT`). On first start
 | Student | `student001@demo.example` … `student100@demo.example` | `DEMO_PASSWORD` |
 | Recruiter | `recruiter01@demo.example` and up (one per company) | `DEMO_PASSWORD` |
 | Admin | `ADMIN_EMAIL` | `ADMIN_PASSWORD` |
+
+## Free hosting (Render + Neon)
+
+`render.yaml` deploys the site as one free Render service with a free Neon database. It uses the TF-IDF fallback instead of MiniLM, to fit 512 MB. Steps and limits: [`docs/deploy_render.md`](docs/deploy_render.md).
 
 ## Native setup (development)
 
