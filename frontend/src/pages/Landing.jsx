@@ -26,7 +26,7 @@ export default function Landing() {
               Explainable internship matching
             </p>
             <h1 className="mx-auto mt-3 max-w-4xl text-[2.5rem] font-semibold leading-[1.07] text-slate-900 sm:text-6xl sm:leading-[1.05]">
-              Find internships you’re eligible for — and see why they fit.
+              Find internships you’re eligible for, and see why they fit.
             </h1>
             <p className="mx-auto mt-6 max-w-2xl text-xl leading-normal text-slate-600">
               Matches are ranked on your skills, your profile and your preferences, and every score comes with its reasons.

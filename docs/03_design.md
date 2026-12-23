@@ -1646,7 +1646,7 @@ Low-fidelity wireframes that fix layout and content, not visual style. The deskt
 ┌──────────────────────────────────────────────────────────────────────┐
 │ [IRS]  intern&INTERN                              [Log in] [Sign up] │
 ├──────────────────────────────────────────────────────────────────────┤
-│   Find internships you're eligible for — and see why they fit.       │
+│   Find internships you're eligible for, and see why they fit.        │
 │   [ Get started as a student ]   [ I'm hiring ]                      │
 │                                                                      │
 │   ┌──────────────┐  ┌──────────────┐  ┌──────────────┐               │
