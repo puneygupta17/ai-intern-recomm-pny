@@ -13,29 +13,36 @@ Limits were read from the providers' pages on 23 Dec 2026; check them again befo
 
 ## Set up
 
-1. **Neon:** create a project in **Singapore** (AWS `ap-southeast-1`) with **Postgres 15**. Copy the connection string (`postgresql://…`). It holds a password: paste it only into Render and the import command below.
+1. **Neon:** create a project in **Singapore** (AWS `ap-southeast-1`) (Postgres 15 to 18; the app was checked end to end on Neon's Postgres 18). Use the **direct** connection string (`postgresql://…`, no `-pooler` in the host), because that is what was tested. It holds a password: paste it only into Render.
+
+   This repository is linked to a Neon project (`neon.ts`, `.neon`). Its connection strings are in `.env.neon`, which Git ignores. `neon init`, `neon checkout` and `neon env pull` write the **live** `DATABASE_URL` into `.env`, which local development and the tests also read: after running one, move the Neon lines to `.env.neon` and restore the local value. To copy the direct string without showing it (macOS, repo root):
+
+   ```bash
+   grep '^DATABASE_URL_UNPOOLED=' .env.neon | cut -d= -f2- | tr -d "\"'\n" | pbcopy
+   ```
+
 2. **Brevo:** verify a sender address. Under **SMTP & API → SMTP**, copy the login and create an SMTP key.
 3. **Render:** choose **New → Blueprint** and pick this GitHub repository. Render reads `render.yaml` and asks for:
 
    | Variable | Value |
    |---|---|
-   | `DATABASE_URL` | the Neon connection string, unchanged |
+   | `DATABASE_URL` | the direct Neon connection string, unchanged |
    | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | your admin login (password 8+ characters) |
    | `SMTP_USERNAME`, `SMTP_PASSWORD` | the Brevo SMTP login and SMTP key |
    | `MAIL_FROM` | `intern&INTERN <the address you verified>` |
 
    Do not add a payment card: without one, Render suspends a service that reaches a free limit instead of charging.
-4. **Real postings:** once the site is live, run this on your computer from `backend/`. It asks for the Neon string without showing it.
+4. **Real postings:** once the site is live, run this on your computer from `backend/`. It reads the Neon string from `.env.neon`.
 
    ```bash
-   read -rs "DATABASE_URL?Neon connection string: " && export DATABASE_URL
+   export DATABASE_URL="$(grep '^DATABASE_URL_UNPOOLED=' ../.env.neon | cut -d= -f2- | tr -d "\"'")"
    ../.venv/bin/python scripts/ingest_greenhouse.py --boards-file greenhouse_boards.txt
    unset DATABASE_URL
    ```
 
    Then use **Manual Deploy → Restart service** in Render, because the recommender reads postings at start-up. Repeat the import at least every 30 days: imported postings expire 30 days after the last run that saw them.
 
-(`read "NAME?prompt"` is zsh syntax, the macOS default.)
+If this fails with "failed to resolve host", your network's DNS cannot find Neon (seen on one home router). Set the computer's DNS server to `1.1.1.1` and try again. Render is not affected.
 
 ## Check it
 
@@ -47,5 +54,5 @@ Limits were read from the providers' pages on 23 Dec 2026; check them again befo
 ## Good to know
 
 - Every push to `main` goes live. Database migrations run at start-up.
-- Back up regularly: `pg_dump "<Neon string>" -Fc -f backup.dump`. The file contains personal data, so keep it private.
+- Back up regularly: `pg_dump "<Neon string>" -Fc -f backup.dump`. `pg_dump` must be at least as new as the server (18 for the linked project). The file contains personal data, so keep it private.
 - To return to the full MiniLM version, use a server with 2 GB+ RAM and `docker-compose.yml`.
