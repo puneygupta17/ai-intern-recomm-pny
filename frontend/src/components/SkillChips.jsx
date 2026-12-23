@@ -1,7 +1,7 @@
 const VARIANTS = {
-  have: 'border-green-200 bg-green-50 text-green-800',
-  missing: 'border-amber-200 bg-amber-50 text-amber-900',
-  neutral: 'border-slate-200 bg-slate-100 text-slate-700',
+  have: 'border-transparent bg-green-50 text-green-800',
+  missing: 'border-transparent bg-amber-50 text-amber-900',
+  neutral: 'border-transparent bg-slate-100 text-slate-700',
 }
 const PREFIX = { have: '✓ ', missing: '✗ ', neutral: '' }
 

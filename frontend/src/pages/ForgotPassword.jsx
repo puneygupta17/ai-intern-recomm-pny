@@ -27,8 +27,8 @@ export default function ForgotPassword() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
-      <h1 className="page-title">Forgot your password?</h1>
-      <p className="mb-6 mt-1 text-sm text-slate-600">Enter your email and we’ll send you a link to choose a new one.</p>
+      <h1 className="page-title text-center">Forgot your password?</h1>
+      <p className="mb-8 mt-2 text-center text-sm text-slate-600">Enter your email and we’ll send you a link to choose a new one.</p>
       {sentMessage ? (
         <div className="card space-y-4 shadow-lift">
           <Alert kind="success">{sentMessage}</Alert>

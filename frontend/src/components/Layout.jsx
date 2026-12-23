@@ -40,22 +40,22 @@ function SkipLink() {
 function PublicShell() {
   const [open, setOpen] = useState(false)
   const link = ({ isActive }) =>
-    `rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
-      isActive ? 'text-indigo-700' : 'text-slate-600 hover:text-slate-900'}`
+    `rounded-md px-3 py-2 text-sm transition md:py-1 md:text-xs focus-visible:outline-2 focus-visible:outline-indigo-600 ${
+      isActive ? 'text-indigo-700' : 'text-slate-700 hover:text-slate-900'}`
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />
-      <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
-        <div className="container-page flex h-16 items-center justify-between gap-4">
+      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl backdrop-saturate-150">
+        <div className="container-page flex h-13 items-center justify-between gap-4">
           <Link to="/" aria-label="Internship Recommender home"><Logo /></Link>
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {PUBLIC_LINKS.map(([to, text]) => <NavLink key={to} to={to} className={link}>{text}</NavLink>)}
           </nav>
           <div className="hidden items-center gap-2 md:flex">
-            <Link to="/login" className="btn text-slate-700 hover:bg-slate-100">Log in</Link>
-            <Link to="/register" className="btn-primary">Sign up</Link>
+            <Link to="/login" className="btn px-3 py-1 text-xs text-slate-700 hover:text-slate-900">Log in</Link>
+            <Link to="/register" className="btn-primary px-3.5 py-1 text-xs">Sign up</Link>
           </div>
-          <button type="button" className="btn-secondary px-3 md:hidden" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>
+          <button type="button" className="btn-secondary px-3.5 py-1.5 md:hidden" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>
             <Icon name={open ? 'close' : 'menu'} className="h-4 w-4" /> Menu
           </button>
         </div>
@@ -86,25 +86,25 @@ function Footer() {
     ['Get started', [['/register?role=student', 'Student sign-up'], ['/register?role=recruiter', 'Recruiter sign-up'], ['/login', 'Log in']]],
   ]
   return (
-    <footer className="border-t border-slate-200 bg-white">
+    <footer className="border-t border-slate-300 bg-slate-50">
       <div className="container-page grid gap-10 py-12 md:grid-cols-[1.5fr_repeat(3,1fr)]">
         <div>
           <Logo />
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-slate-600">
+          <p className="mt-3 max-w-xs text-xs leading-relaxed text-slate-600">
             Explainable internship matching. Every score comes with its reasons, and nothing about who you are is used to rank you.
           </p>
         </div>
         {cols.map(([title, links]) => (
           <nav key={title} aria-label={title}>
-            <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-            <ul className="mt-3 space-y-2 text-sm">
+            <h2 className="text-xs font-semibold text-slate-900">{title}</h2>
+            <ul className="mt-3 space-y-2 text-xs">
               {links.map(([to, text]) => <li key={to}><Link to={to} className="text-slate-600 hover:text-indigo-700">{text}</Link></li>)}
             </ul>
           </nav>
         ))}
       </div>
-      <div className="border-t border-slate-100">
-        <p className="container-page py-5 text-xs text-slate-500">
+      <div className="container-page">
+        <p className="border-t border-slate-300 py-5 text-xs text-slate-500">
           © 2026 Internship Recommender · A portfolio project. Demo data is synthetic.
         </p>
       </div>
@@ -117,8 +117,8 @@ function AppShell({ user, onLogout }) {
   const links = NAV[user.role] || []
   const initials = user.full_name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
   const item = ({ isActive }) =>
-    `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
-      isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`
+    `flex items-center gap-3 rounded-md px-3 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
+      isActive ? 'bg-slate-200 font-medium text-slate-900' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`
 
   const sidebar = (
     <div className="flex h-full flex-col">
@@ -134,7 +134,7 @@ function AppShell({ user, onLogout }) {
       </nav>
       <div className="border-t border-slate-200 p-3">
         <div className="flex items-center gap-3 px-2 py-2">
-          <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-indigo-100 text-xs font-semibold text-indigo-800">{initials}</span>
+          <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-200 text-xs font-semibold text-slate-700">{initials}</span>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-slate-900">{user.full_name}</p>
             <p className="text-xs text-slate-500">{ROLE_LABEL[user.role]}</p>
@@ -153,17 +153,17 @@ function AppShell({ user, onLogout }) {
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white lg:block">{sidebar}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-slate-900/40" onClick={() => setOpen(false)} />
+          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm" onClick={() => setOpen(false)} />
           <aside id="mobile-menu" className="relative h-full w-72 max-w-[85%] bg-white shadow-lift">{sidebar}</aside>
         </div>
       )}
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200/70 bg-white/80 px-4 backdrop-blur-md lg:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-white/80 px-4 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
         <Link to={homeFor(user.role)} aria-label="Internship Recommender home"><Logo /></Link>
         <button type="button" className="btn-secondary px-3" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(true)}>
           <Icon name="menu" className="h-4 w-4" /> Menu
         </button>
       </header>
-      <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
+      <main id="main" className="mx-auto max-w-6xl px-4 py-6 sm:px-10 sm:py-12">
         <Outlet />
       </main>
     </div>

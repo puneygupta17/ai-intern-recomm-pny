@@ -7,25 +7,24 @@ export default function Landing() {
   return (
     <>
       <section className="relative overflow-hidden bg-white">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_50%_at_75%_10%,var(--color-indigo-100),transparent),radial-gradient(40%_40%_at_10%_0%,#e0f2fe,transparent)]" />
-        <div className="container-page relative grid items-center gap-12 py-16 sm:py-24 lg:grid-cols-2">
+        <div className="container-page pb-20 pt-16 text-center sm:pb-28 sm:pt-24">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-800">
+            <p className="eyebrow">
               Explainable internship matching
             </p>
-            <h1 className="mt-5 text-4xl font-semibold tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem] lg:leading-[1.05]">
+            <h1 className="mx-auto mt-3 max-w-4xl text-[2.5rem] font-semibold leading-[1.07] text-slate-900 sm:text-6xl sm:leading-[1.05]">
               Find internships you’re eligible for — and see why they fit.
             </h1>
-            <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-600">
+            <p className="mx-auto mt-6 max-w-2xl text-xl leading-normal text-slate-600">
               Matches are ranked on your skills, your profile and your preferences, and every score comes with its reasons.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link to="/register?role=student" className="btn-primary btn-lg">Get started as a student</Link>
               <Link to="/register?role=recruiter" className="btn-secondary btn-lg">I’m hiring</Link>
             </div>
             <p className="mt-4 text-sm text-slate-500">Free to use · Demo data is synthetic</p>
           </div>
-          <SampleMatch />
+          <div className="mt-14 sm:mt-16"><SampleMatch /></div>
         </div>
       </section>
 
@@ -54,13 +53,13 @@ export default function Landing() {
         <div className="grid gap-5 md:grid-cols-2">
           <Link to="/students" className="card card-hover group block">
             <p className="eyebrow">For students</p>
-            <h3 className="mt-2 text-xl font-semibold">Spend time applying, not searching</h3>
+            <h3 className="mt-1 text-2xl font-semibold">Spend time applying, not searching</h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">Ranked matches, a skill-gap list for what to learn next, saved roles and an application tracker.</p>
             <span className="mt-4 inline-block text-sm font-medium text-indigo-700 group-hover:underline">Explore student features →</span>
           </Link>
           <Link to="/recruiters" className="card card-hover group block">
             <p className="eyebrow">For recruiters</p>
-            <h3 className="mt-2 text-xl font-semibold">Review the best-fit applicants first</h3>
+            <h3 className="mt-1 text-2xl font-semibold">Review the best-fit applicants first</h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">Post an internship, and see applicants ranked on skills and education, with the reasons for each rank.</p>
             <span className="mt-4 inline-block text-sm font-medium text-indigo-700 group-hover:underline">Explore recruiter features →</span>
           </Link>

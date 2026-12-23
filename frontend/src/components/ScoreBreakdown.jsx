@@ -14,7 +14,7 @@ export default function ScoreBreakdown({ score, contributions, components, weigh
   return (
     <div>
       <div
-        className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-200"
+        className="flex h-1.5 w-full overflow-hidden rounded-full bg-slate-200"
         role="img"
         aria-label={`Match score ${Math.round(score * 100)}%: ${summary || 'no matching signals'}`}
       >

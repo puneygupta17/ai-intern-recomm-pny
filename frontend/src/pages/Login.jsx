@@ -29,8 +29,8 @@ export default function Login() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
-      <h1 className="page-title">Welcome back</h1>
-      <p className="mb-6 mt-1 text-sm text-slate-600">Log in to see your matches and applications.</p>
+      <h1 className="page-title text-center">Welcome back</h1>
+      <p className="mb-8 mt-2 text-center text-sm text-slate-600">Log in to see your matches and applications.</p>
       <form className="card space-y-4 shadow-lift" onSubmit={onSubmit} noValidate>
         <div>
           <label htmlFor="email" className="label">Email</label>

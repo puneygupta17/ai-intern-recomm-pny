@@ -88,10 +88,10 @@ export default function Applicants() {
         <EmptyState title="No applicants here yet" message={status ? 'No applicants have this status.' : 'Applications appear here as students apply.'} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          <div className="overflow-x-auto rounded-xl bg-white shadow-card">
             <table className="w-full text-sm">
               <caption className="sr-only">Applicants ranked by {sort === 'match' ? 'match score' : 'date applied'}</caption>
-              <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" className="px-4 py-2">#</th>
                   <th scope="col" className="px-4 py-2">Applicant</th>

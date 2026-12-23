@@ -6,7 +6,7 @@ export default function ForRecruiters() {
       <PageHero eyebrow="For recruiters" title="See the best-fit applicants first">
         Post an internship, and review applicants ranked on skills, education and profile similarity.
       </PageHero>
-      <Section title="Hiring, without the spreadsheet">
+      <Section tone="tint" title="Hiring, without the spreadsheet">
         <FeatureGrid
           items={[
             ['building', 'Company profile', 'Introduce your company once. An administrator verifies recruiter accounts before postings go live.'],

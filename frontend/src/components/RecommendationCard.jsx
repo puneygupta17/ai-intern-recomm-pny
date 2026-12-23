@@ -12,7 +12,7 @@ export default function RecommendationCard({ item, onToggleSave, onDismiss, busy
     <article className="card card-hover" aria-labelledby={`rec-${i.id}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id={`rec-${i.id}`} className="text-lg font-semibold">
+          <h2 id={`rec-${i.id}`} className="text-xl font-semibold">
             <Link to={detail} className="hover:underline focus-visible:outline-2 focus-visible:outline-indigo-600">
               {i.title}
             </Link>
@@ -27,7 +27,7 @@ export default function RecommendationCard({ item, onToggleSave, onDismiss, busy
 
       {e.reasons.length > 0 && (
         <div className="mt-3">
-          <h3 className="text-sm font-medium text-slate-800">Why this fits</h3>
+          <h3 className="text-sm font-semibold text-slate-900">Why this fits</h3>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-slate-700">
             {e.reasons.map((r) => (
               <li key={r.component}>{r.text}</li>

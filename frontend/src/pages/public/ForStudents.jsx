@@ -6,7 +6,7 @@ export default function ForStudents() {
       <PageHero eyebrow="For students" title="Know where you stand before you apply">
         Ranked matches with reasons, the skills to learn next, and one place to track every application.
       </PageHero>
-      <Section title="Everything you need to land the role">
+      <Section tone="tint" title="Everything you need to land the role">
         <FeatureGrid
           items={[
             ['spark', 'Recommendations', 'A ranked list with a score breakdown and “why this fits” on every card. Dismiss what you don’t want.'],

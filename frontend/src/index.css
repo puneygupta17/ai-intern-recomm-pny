@@ -1,55 +1,83 @@
 @import "tailwindcss";
 
-/* Design language: calm neutral surfaces, one confident blue accent, soft elevation, generous spacing,
-   tight Inter-style type. The existing "indigo-*" classes are remapped to the brand blue below, so every
-   page picks up the accent without touching its markup. Tailwind v4: classes that other rules @apply
-   must be declared with @utility. */
+/* Design language (Apple-style trial, branch design/apple-style): system type, near-black on white and light
+   grey, one blue accent, pill buttons, large radii and very little shadow. The "slate-*" and "indigo-*"
+   classes are remapped here, so every page picks up the palette without touching its markup.
+   Tailwind v4: classes that other rules @apply must be declared with @utility. */
 @theme {
-  --font-sans: Inter, "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
 
-  --color-indigo-50: #eff6ff;
-  --color-indigo-100: #dbeafe;
-  --color-indigo-200: #bfdbfe;
-  --color-indigo-300: #93c5fd;
-  --color-indigo-400: #60a5fa;
-  --color-indigo-500: #3b82f6;
-  --color-indigo-600: #2563eb;
-  --color-indigo-700: #1d4ed8;
-  --color-indigo-800: #1e40af;
-  --color-indigo-900: #1e3a8a;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
 
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.06);
-  --shadow-lift: 0 4px 6px -2px rgb(16 24 40 / 0.05), 0 12px 24px -4px rgb(16 24 40 / 0.10);
+  --color-slate-50: #f5f5f7;
+  --color-slate-100: #f0f0f3;
+  --color-slate-200: #e3e3e8;
+  --color-slate-300: #d2d2d7;
+  --color-slate-400: #86868b;
+  --color-slate-500: #69696e;
+  --color-slate-600: #5f5f64;
+  --color-slate-700: #424245;
+  --color-slate-800: #2c2c2e;
+  --color-slate-900: #1d1d1f;
+
+  --color-indigo-50: #edf5fd;
+  --color-indigo-100: #dcebfb;
+  --color-indigo-200: #b9d8f7;
+  --color-indigo-300: #7fb9f1;
+  --color-indigo-400: #409cff;
+  --color-indigo-500: #0a84ff;
+  --color-indigo-600: #0071e3;
+  --color-indigo-700: #0066cc;
+  --color-indigo-800: #0058b0;
+  --color-indigo-900: #00458a;
+
+  --radius-md: 0.75rem;
+  --radius-lg: 0.875rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.75rem;
+
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.04);
+  --shadow-lift: 0 8px 30px rgb(0 0 0 / 0.08);
 }
 
 @layer base {
-  html { font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
-  body { letter-spacing: -0.006em; }
-  h1, h2, h3 { letter-spacing: -0.02em; }
-  ::selection { background: var(--color-indigo-100); }
+  html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+  body { letter-spacing: -0.01em; }
+  h1, h2, h3 { letter-spacing: -0.022em; text-wrap: balance; }
+  ::selection { background: var(--color-indigo-200); }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition duration-150
+  @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4.5 py-2 text-sm font-normal transition duration-200
     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600
-    disabled:cursor-not-allowed disabled:opacity-50;
+    disabled:cursor-not-allowed disabled:opacity-40;
 }
-@utility btn-primary { @apply btn bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 active:bg-indigo-800; }
-@utility btn-secondary { @apply btn border border-slate-200 bg-white text-slate-800 shadow-sm hover:border-slate-300 hover:bg-slate-50; }
-@utility btn-danger { @apply btn bg-red-600 text-white shadow-sm hover:bg-red-700; }
-@utility btn-link { @apply btn px-0 py-0 text-indigo-700 underline-offset-2 hover:underline; }
-@utility btn-lg { @apply px-6 py-3 text-base; }
+@utility btn-primary { @apply btn bg-indigo-600 text-white hover:bg-indigo-700 active:bg-indigo-800; }
+@utility btn-secondary { @apply btn bg-slate-200 text-slate-900 hover:bg-slate-300; }
+@utility btn-danger { @apply btn bg-red-600 text-white hover:bg-red-700; }
+@utility btn-link { @apply btn rounded-md px-0 py-0 text-indigo-700 underline-offset-4 hover:underline; }
+@utility btn-lg { @apply px-6 py-3 text-[1.0625rem]; }
 @utility input {
-  @apply block w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-xs transition
-    placeholder:text-slate-400 hover:border-slate-400
-    focus-visible:border-indigo-500 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-indigo-500/30
+  @apply block w-full rounded-md border border-slate-300 bg-white px-3.5 py-2.5 text-sm transition
+    placeholder:text-slate-500 hover:border-slate-400
+    focus-visible:border-indigo-600 focus-visible:outline-4 focus-visible:outline-offset-0 focus-visible:outline-indigo-600/20
     aria-invalid:border-red-500;
+  /* Own chevron: the native one sits against the rounded edge */
+  &:is(select) {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2369696e' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.85rem center;
+    background-size: 0.75rem;
+  }
 }
-@utility label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
-@utility card { @apply rounded-xl border border-slate-200/80 bg-white p-6 shadow-card; }
-@utility card-hover { @apply transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lift; }
-@utility page-title { @apply text-2xl font-semibold tracking-tight text-slate-900 sm:text-[1.7rem]; }
-@utility section-title { @apply text-base font-semibold text-slate-900; }
-@utility eyebrow { @apply text-xs font-semibold uppercase tracking-widest text-indigo-700; }
-@utility container-page { @apply mx-auto w-full max-w-6xl px-4 sm:px-6; }
+@utility label { @apply mb-1.5 block text-sm font-medium text-slate-900; }
+@utility card { @apply rounded-xl bg-white p-6 shadow-card sm:p-7; }
+@utility card-hover { @apply transition-shadow duration-300 hover:shadow-lift; }
+@utility page-title { @apply text-3xl font-semibold text-slate-900 sm:text-[2.5rem] sm:leading-[1.1]; }
+@utility section-title { @apply text-xl font-semibold text-slate-900; }
+@utility eyebrow { @apply text-[1.0625rem] font-semibold text-slate-500; }
+@utility container-page { @apply mx-auto w-full max-w-[1024px] px-5 sm:px-6; }

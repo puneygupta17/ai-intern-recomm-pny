@@ -19,8 +19,8 @@ export default function About() {
         An explainable recommender for internships, built as a final-year style project with a documented design and a full test plan.
       </PageHero>
       <div className="container-page max-w-3xl py-16">
-        <h2 className="text-2xl font-semibold tracking-tight">FAQ</h2>
-        <div className="mt-6 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-card">
+        <h2 className="text-3xl font-semibold tracking-tight">FAQ</h2>
+        <div className="mt-6 divide-y divide-slate-200 rounded-xl bg-white shadow-card">
           {FAQ.map(([q, a]) => (
             <details key={q} className="group px-6 py-4">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-indigo-600">

@@ -38,8 +38,8 @@ export default function StudentDashboard() {
           <h2 id="completeness" className="section-title">Profile completeness</h2>
           {next && <Link to="/student/profile" className="btn-link">Next: {next} →</Link>}
         </div>
-        <div className="mt-3 h-2.5 w-full rounded-full bg-slate-200" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completeness">
-          <div className="h-2.5 rounded-full bg-indigo-600" style={{ width: `${percent}%` }} />
+        <div className="mt-4 h-1.5 w-full rounded-full bg-slate-200" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completeness">
+          <div className="h-1.5 rounded-full bg-indigo-600" style={{ width: `${percent}%` }} />
         </div>
         <p className="mt-1 text-sm text-slate-600">{percent}% complete</p>
       </section>

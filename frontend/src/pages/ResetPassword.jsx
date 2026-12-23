@@ -35,8 +35,8 @@ export default function ResetPassword() {
   if (!token) {
     return (
       <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
-        <h1 className="page-title">Reset link missing</h1>
-        <p className="mb-6 mt-1 text-sm text-slate-600">Open the link from your email, or request a new one.</p>
+        <h1 className="page-title text-center">Reset link missing</h1>
+        <p className="mb-8 mt-2 text-center text-sm text-slate-600">Open the link from your email, or request a new one.</p>
         <Link to="/forgot-password" className="btn-primary">Request a reset link</Link>
       </div>
     )
@@ -44,8 +44,8 @@ export default function ResetPassword() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
-      <h1 className="page-title">Choose a new password</h1>
-      <p className="mb-6 mt-1 text-sm text-slate-600">Use at least 8 characters. You’ll be logged out everywhere else.</p>
+      <h1 className="page-title text-center">Choose a new password</h1>
+      <p className="mb-8 mt-2 text-center text-sm text-slate-600">Use at least 8 characters. You’ll be logged out everywhere else.</p>
       {done ? (
         <div className="card space-y-4 shadow-lift">
           <Alert kind="success">Your password has been changed. You can log in now.</Alert>

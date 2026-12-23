@@ -41,15 +41,15 @@ export default function AdminPanel() {
   return (
     <div className="space-y-4">
       <h1 className="page-title">Admin panel</h1>
-      <div role="tablist" aria-label="Admin sections" className="flex flex-wrap gap-1 border-b border-slate-200" onKeyDown={onKeyDown}>
+      <div role="tablist" aria-label="Admin sections" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-200 p-1" onKeyDown={onKeyDown}>
         {TABS.map(([key, text]) => (
           <button
             key={key} ref={(el) => (refs.current[key] = el)} type="button" role="tab" id={`tab-${key}`}
             aria-label={pending.data?.[key] > 0 ? `${text}, ${pending.data[key]} pending` : undefined}
             aria-selected={active === key} aria-controls={`panel-${key}`} tabIndex={active === key ? 0 : -1}
             onClick={() => setActive(key)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:outline-indigo-600 ${
-              active === key ? 'border-indigo-600 text-indigo-800' : 'border-transparent text-slate-600 hover:text-slate-900'}`}
+            className={`shrink-0 rounded-[0.625rem] px-4 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 ${
+              active === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
           >
             {text}
             {pending.data?.[key] > 0 && (
