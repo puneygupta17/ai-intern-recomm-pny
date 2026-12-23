@@ -2,7 +2,7 @@
 
 **AI-Based Internship Recommendation System · version 1.0**
 
-This manual explains how to use the application as a **student**, a **recruiter** or an **admin**. Installation is covered in the [README](../README.md).
+This manual explains how to use the application (the website is called **intern&INTERN**) as a **student**, a **recruiter** or an **admin**. Installation is covered in the [README](../README.md).
 
 > If you are trying the demo, every person, company and posting in it is **synthetic** (made up by a generator). Demo accounts end in `@demo.example`.
 

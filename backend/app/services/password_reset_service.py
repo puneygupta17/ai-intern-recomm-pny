@@ -75,7 +75,7 @@ def reset_password(db: Session, throttle: LoginThrottle, token: str, new_passwor
 
 
 def email_text(link: str, minutes: int) -> tuple[str, str]:
-    subject = "Reset your Internship Recommender password"
+    subject = "Reset your intern&INTERN password"
     body = (f"We received a request to reset your password.\n\nSet a new one here (the link works once and "
             f"expires in {minutes} minutes):\n\n{link}\n\nIf you did not ask for this, you can ignore this email: "
             f"your password stays the same.\n")

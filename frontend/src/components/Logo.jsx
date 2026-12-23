@@ -8,7 +8,7 @@ export default function Logo({ compact = false }) {
           <path d="M15 8h5v5" />
         </svg>
       </span>
-      {!compact && <span className="text-[15px] font-semibold tracking-tight text-slate-900">Internship Recommender</span>}
+      {!compact && <span className="text-[15px] font-semibold tracking-tight text-slate-900">intern&amp;INTERN</span>}
     </span>
   )
 }

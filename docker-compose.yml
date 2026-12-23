@@ -41,7 +41,7 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      MAIL_FROM: ${MAIL_FROM:-Internship Recommender <no-reply@localhost>}
+      MAIL_FROM: ${MAIL_FROM:-intern&INTERN <no-reply@localhost>}
       MAIL_OUTBOX_DIR: /data/outbox
     volumes:
       - uploads:/data/uploads

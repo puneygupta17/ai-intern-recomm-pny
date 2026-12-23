@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     smtp_username: str | None = None
     smtp_password: str | None = None
     smtp_starttls: bool = True
-    mail_from: str = "Internship Recommender <no-reply@localhost>"
+    mail_from: str = "intern&INTERN <no-reply@localhost>"
 
     login_max_failures: int = 5
     login_window_seconds: int = 900

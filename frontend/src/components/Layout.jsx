@@ -47,7 +47,7 @@ function PublicShell() {
       <SkipLink />
       <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl backdrop-saturate-150">
         <div className="container-page flex h-13 items-center justify-between gap-4">
-          <Link to="/" aria-label="Internship Recommender home"><Logo /></Link>
+          <Link to="/" aria-label="intern&amp;INTERN home"><Logo /></Link>
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {PUBLIC_LINKS.map(([to, text]) => <NavLink key={to} to={to} className={link}>{text}</NavLink>)}
           </nav>
@@ -105,7 +105,7 @@ function Footer() {
       </div>
       <div className="container-page">
         <p className="border-t border-slate-300 py-5 text-xs text-slate-500">
-          © 2026 Internship Recommender · A portfolio project. Demo data is synthetic.
+          © 2026 intern&amp;INTERN · A portfolio project. Demo data is synthetic.
         </p>
       </div>
     </footer>
@@ -123,7 +123,7 @@ function AppShell({ user, onLogout }) {
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 items-center px-5">
-        <Link to={homeFor(user.role)} aria-label="Internship Recommender home"><Logo /></Link>
+        <Link to={homeFor(user.role)} aria-label="intern&amp;INTERN home"><Logo /></Link>
       </div>
       <nav aria-label="Main" className="flex-1 space-y-1 px-3 py-2">
         {links.map(([to, text, icon, end]) => (
@@ -158,7 +158,7 @@ function AppShell({ user, onLogout }) {
         </div>
       )}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-white/80 px-4 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
-        <Link to={homeFor(user.role)} aria-label="Internship Recommender home"><Logo /></Link>
+        <Link to={homeFor(user.role)} aria-label="intern&amp;INTERN home"><Logo /></Link>
         <button type="button" className="btn-secondary px-3" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(true)}>
           <Icon name="menu" className="h-4 w-4" /> Menu
         </button>
