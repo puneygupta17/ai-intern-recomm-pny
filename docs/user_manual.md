@@ -15,6 +15,8 @@ This manual explains how to use the application (the website is called **intern&
 - With Docker: **http://localhost:8080**
 - In development: **http://localhost:5173**
 
+**Dark mode:** use the sun/moon button in the top bar, or **Dark mode** / **Light mode** at the bottom of the menu once you are logged in. The app follows your device setting until you choose, then remembers your choice in that browser.
+
 ### 1.2 Creating an account
 
 1. Click **Create an account**.

@@ -9,6 +9,7 @@ import { homeFor, useAuth } from '../hooks/useAuth.js'
 
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 
 // [path, text, icon, end?]
 const NAV = {
@@ -31,7 +32,7 @@ const PUBLIC_LINKS = [
 
 function SkipLink() {
   return (
-    <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+    <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
       Skip to content
     </a>
   )
@@ -45,22 +46,26 @@ function PublicShell() {
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur-xl backdrop-saturate-150">
+      <header className="sticky top-0 z-30 bg-surface/80 backdrop-blur-xl backdrop-saturate-150">
         <div className="container-page flex h-13 items-center justify-between gap-4">
           <Link to="/" aria-label="intern&amp;INTERN home"><Logo /></Link>
           <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
             {PUBLIC_LINKS.map(([to, text]) => <NavLink key={to} to={to} className={link}>{text}</NavLink>)}
           </nav>
           <div className="hidden items-center gap-2 md:flex">
+            <ThemeToggle className="px-2 py-1" />
             <Link to="/login" className="btn px-3 py-1 text-xs text-slate-700 hover:text-slate-900">Log in</Link>
             <Link to="/register" className="btn-primary px-3.5 py-1 text-xs">Sign up</Link>
           </div>
-          <button type="button" className="btn-secondary px-3.5 py-1.5 md:hidden" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>
-            <Icon name={open ? 'close' : 'menu'} className="h-4 w-4" /> Menu
-          </button>
+          <div className="flex items-center gap-1 md:hidden">
+            <ThemeToggle className="px-2.5" />
+            <button type="button" className="btn-secondary px-3.5 py-1.5" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>
+              <Icon name={open ? 'close' : 'menu'} className="h-4 w-4" /> Menu
+            </button>
+          </div>
         </div>
         {open && (
-          <nav id="mobile-menu" aria-label="Main" className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
+          <nav id="mobile-menu" aria-label="Main" className="border-t border-slate-200 bg-surface px-4 py-3 md:hidden">
             <div className="flex flex-col gap-1">
               {PUBLIC_LINKS.map(([to, text]) => <NavLink key={to} to={to} className={link} onClick={() => setOpen(false)}>{text}</NavLink>)}
               <div className="mt-2 flex gap-2">
@@ -140,7 +145,8 @@ function AppShell({ user, onLogout }) {
             <p className="text-xs text-slate-500">{ROLE_LABEL[user.role]}</p>
           </div>
         </div>
-        <button type="button" className="btn mt-1 w-full justify-start gap-3 px-3 text-slate-600 hover:bg-slate-100" onClick={onLogout}>
+        <ThemeToggle showText className="mt-1 w-full justify-start gap-3 px-3" />
+        <button type="button" className="btn w-full justify-start gap-3 px-3 text-slate-600 hover:bg-slate-100" onClick={onLogout}>
           <Icon name="logout" className="h-[18px] w-[18px]" />Log out
         </button>
       </div>
@@ -150,14 +156,14 @@ function AppShell({ user, onLogout }) {
   return (
     <div className="min-h-screen lg:pl-64">
       <SkipLink />
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-white lg:block">{sidebar}</aside>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-slate-200 bg-surface lg:block">{sidebar}</aside>
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-slate-900/30 backdrop-blur-sm" onClick={() => setOpen(false)} />
-          <aside id="mobile-menu" className="relative h-full w-72 max-w-[85%] bg-white shadow-lift">{sidebar}</aside>
+          <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setOpen(false)} />
+          <aside id="mobile-menu" className="relative h-full w-72 max-w-[85%] bg-surface shadow-lift">{sidebar}</aside>
         </div>
       )}
-      <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-white/80 px-4 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
+      <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-surface/80 px-4 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
         <Link to={homeFor(user.role)} aria-label="intern&amp;INTERN home"><Logo /></Link>
         <button type="button" className="btn-secondary px-3" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(true)}>
           <Icon name="menu" className="h-4 w-4" /> Menu

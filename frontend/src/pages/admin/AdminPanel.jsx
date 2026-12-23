@@ -49,7 +49,7 @@ export default function AdminPanel() {
             aria-selected={active === key} aria-controls={`panel-${key}`} tabIndex={active === key ? 0 : -1}
             onClick={() => setActive(key)}
             className={`shrink-0 rounded-[0.625rem] px-4 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 ${
-              active === key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
+              active === key ? 'bg-surface text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
           >
             {text}
             {pending.data?.[key] > 0 && (

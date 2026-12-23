@@ -47,14 +47,14 @@ export default function Modal({ title, onClose, children }) {
   }, [])
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/30 p-4 backdrop-blur-md" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-md" onMouseDown={onClose}>
       <div
         ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-white p-7 shadow-lift"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-7 shadow-lift"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <h2 id={titleId} className="section-title mb-4">

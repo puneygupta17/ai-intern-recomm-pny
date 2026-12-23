@@ -63,7 +63,7 @@ export default function UsersTab() {
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && (data.total === 0 ? <EmptyState title="No users match" /> : (
         <>
-          <div className="overflow-x-auto rounded-xl bg-white shadow-card">
+          <div className="overflow-x-auto rounded-xl bg-surface shadow-card">
             <table className="w-full text-sm">
               <caption className="sr-only">Users</caption>
               <thead className="text-left text-xs uppercase tracking-wide text-slate-500">

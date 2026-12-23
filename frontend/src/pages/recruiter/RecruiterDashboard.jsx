@@ -68,7 +68,7 @@ export default function RecruiterDashboard() {
           action={<Link to="/recruiter/internships/new" className="btn-primary">Create a posting</Link>} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl bg-white shadow-card">
+          <div className="overflow-x-auto rounded-xl bg-surface shadow-card">
             <table className="w-full text-sm">
               <caption className="sr-only">Your internship postings</caption>
               <thead className="text-left text-xs uppercase tracking-wide text-slate-500">

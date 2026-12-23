@@ -103,7 +103,7 @@ export default function SkillPicker({ label, selected, onAdd, onRemove, exclude 
           onBlur={() => setTimeout(() => setOpen(false), 150)}
         />
         {open && shown.length > 0 && (
-          <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border border-slate-200 bg-white py-1 shadow-lg">
+          <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border border-slate-200 bg-surface py-1 shadow-lg">
             {shown.map((s, i) => (
               <li
                 key={s.id}

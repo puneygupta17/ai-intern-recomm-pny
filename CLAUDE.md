@@ -10,6 +10,7 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 - **Phase 5 facts:** API contract is design §6 plus the Phase 5 rows in §10.2. Pass `?source=` (recommendation | search | saved | direct) on detail, save, dismiss and apply. Demo data: `scripts/seed.py` (synthetic, `@demo.example` accounts).
 - **Phase 4 findings to carry forward:** tuned weights in `weights.yaml` are 0.4/0.1/0.0/0.5 (preference = 0, so preferences are shown but do not score). The hybrid ties pure collaborative overall and is weakest for cold-start students. Human labels (`data/labelling/`) and real resumes are pending.
 - **Site name:** the website is called `intern&INTERN` (header, footer, tab title, reset e-mail; write `&amp;` in JSX/HTML). The project title is unchanged.
+- **Dark mode:** `<html data-theme>` swaps the palette in `frontend/src/index.css`. Use `bg-surface`, not `bg-white`, for cards and panels, and `accent-hover`/`danger-hover` for filled-button hovers.
 - **Design is frozen:** any change to the schema, API or algorithm must be recorded in `docs/03_design.md` §10.2 and reflected in the traceability matrix (`docs/02_analysis.md` §7).
 - **Decisions:** OI-1 to OI-4 are resolved (`docs/01_requirements.md` §4.1): show ineligible internships in search, labelled; hard-delete on account deletion; no re-approval after edits; withdraw only before shortlisting.
 - **Pending real-world input:** survey (E1), recruiter interviews (E2) and [VERIFY] items in the existing-system study. Leave §6 results blank until the user supplies real responses.
@@ -102,7 +103,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 # Phase 6 frontend (from frontend/, Node ≥ 22.22; reads VITE_API_BASE_URL from the repo-root .env):
 #   npm ci                                      # exact pins in package.json + package-lock.json
 #   npm run dev                                 # http://localhost:5173 (backend on :8000, CORS allows :5173)
-#   npm test                                    # 85 Vitest tests (~3 s); the 3 live tests are skipped
+#   npm test                                    # 89 Vitest tests (~3 s); the 3 live tests are skipped
 #   npm run test:coverage                       # V8 line coverage summary (66 %)
 #   LIVE_API=1 DEMO_PASSWORD=… ADMIN_PASSWORD=… npx vitest run src/test/live.test.jsx   # needs the seeded backend running
 #   npm run lint && npm run build               # ESLint 10 (React Compiler hook rules) and a production build in dist/

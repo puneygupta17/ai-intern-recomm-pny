@@ -125,7 +125,7 @@ export default function ResumeSection({ profile, onSaved, onChanged }) {
                 <li key={s.id} className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">{s.name} (already on profile)</li>
               ) : (
                 <li key={s.id}>
-                  <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-sm">
+                  <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-300 bg-surface px-3 py-1 text-sm">
                     <input type="checkbox" className="accent-indigo-600" checked={chosen.some((c) => c.id === s.id)} onChange={() => toggle(s)} />
                     {s.name}
                   </label>
