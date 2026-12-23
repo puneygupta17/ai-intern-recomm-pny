@@ -1,0 +1,62 @@
+/* Styles of the website effects that need more than utility classes. Imported by src/index.css. */
+
+/* --- Image stack intro --- */
+.stack-intro { --spread: 3.6rem; --poster: 9rem; --rise: -8.5rem; padding-top: 9rem; }   /* phones: the posters look out above the card */
+@media (min-width: 40rem) { .stack-intro { --spread: 9.5rem; --poster: 13rem; --rise: 0rem; padding-top: 1.5rem; } }
+@media (min-width: 64rem) { .stack-intro { --spread: 14.5rem; --poster: 15rem; } }
+.stack-fan {
+  position: absolute;
+  width: var(--poster);
+  transform: translate(calc(var(--slot) * var(--spread)), calc(var(--rise) + var(--depth) * 1rem)) rotate(calc(var(--slot) * 5deg));
+  animation: stack-fan 0.9s cubic-bezier(0.2, 0.9, 0.25, 1.1) 1.15s backwards;
+}
+.stack-fan .stack-drop { overflow: hidden; border-radius: 1.25rem; box-shadow: 0 14px 34px rgb(0 0 0 / 0.22); }
+.stack-drop { animation: stack-drop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--n) * 0.13s) backwards; }
+@keyframes stack-fan { from { transform: translateY(var(--rise)) rotate(calc(var(--slot) * 3deg)); } }
+@keyframes stack-drop { from { transform: translateY(16rem) rotate(calc((var(--n) - 2.5) * 7deg)) scale(1.15); opacity: 0; } }
+
+:root { --color-pixel-soft: #7fb9f1; }
+:root[data-theme="dark"] { --color-pixel-soft: #2b5f9e; }
+
+/* --- Rolodex --- */
+.rolodex {
+  position: relative;
+  overflow: hidden;
+  perspective: 1000px;
+  mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+.rolodex-wheel {
+  position: absolute;
+  inset: 110px 1rem auto;
+  height: 250px;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* --- X-ray lens --- */
+.xray { --lens-x: 74%; --lens-y: 52%; --lens-size: 7.5rem; }
+.xray-inside { clip-path: circle(var(--lens-size) at var(--lens-x) var(--lens-y)); transition: clip-path 0.12s ease-out; }
+.xray[data-full="true"] .xray-inside { clip-path: circle(150% at 50% 50%); transition-duration: 0.6s; }
+.xray-lens {
+  position: absolute;
+  left: var(--lens-x);
+  top: var(--lens-y);
+  width: calc(var(--lens-size) * 2);
+  height: calc(var(--lens-size) * 2);
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 3px solid rgb(255 255 255 / 0.85);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), 0 12px 40px rgb(0 70 160 / 0.4), inset 0 0 30px rgb(120 200 255 / 0.35);
+  pointer-events: none;
+  transition: left 0.12s ease-out, top 0.12s ease-out, opacity 0.3s;
+}
+.xray[data-full="true"] .xray-lens { opacity: 0; }
+
+/* --- Motion off: the visitor paused it, or the device asks for less --- */
+:root[data-motion="off"] *, :root[data-motion="off"] *::before { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
+@media (prefers-reduced-motion: reduce) { .stack-fan, .stack-drop { animation: none; } }
+
+.xray-grid {
+  background: linear-gradient(rgb(108 180 255 / 0.12) 1px, transparent 1px) 0 0 / 22px 22px,
+    linear-gradient(90deg, rgb(108 180 255 / 0.12) 1px, transparent 1px) 0 0 / 22px 22px, #062447;
+}

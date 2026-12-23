@@ -1,3 +1,5 @@
+import ParticleWords from '../../effects/ParticleWords.jsx'
+
 import { PageHero } from './PublicBits.jsx'
 
 const POINTS = [
@@ -11,6 +13,12 @@ export default function Privacy() {
   return (
     <>
       <PageHero eyebrow="Privacy & fairness" title="What we use, and what we never do" />
+      <section className="bg-section pb-16 text-center">
+        <div className="container-page">
+          <ParticleWords words={['Name', 'Gender', 'Religion', 'Caste', 'Photo']} last="Skills" />
+          <p className="mx-auto mt-4 max-w-xl text-xl text-slate-600">Who you are never reaches the ranking. What you can do does.</p>
+        </div>
+      </section>
       <div className="container-page max-w-3xl space-y-4 py-16">
         {POINTS.map(([t, x]) => (
           <section key={t} className="card">

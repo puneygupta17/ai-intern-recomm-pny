@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./effects/effects.css";
 
 /* Design language (Apple-style trial, branch design/apple-style): system type, near-black on white and light
    grey, one blue accent, pill buttons, large radii and very little shadow. The "slate-*" and "indigo-*"

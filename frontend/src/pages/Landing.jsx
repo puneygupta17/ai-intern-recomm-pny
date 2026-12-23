@@ -1,13 +1,26 @@
 /** Home page (wireframe §8.2): what the product does and how matching works, in words (no figures to back up). */
 import { Link } from 'react-router'
 
+import ImageStackIntro from '../effects/ImageStackIntro.jsx'
+import ObjectTrail from '../effects/ObjectTrail.jsx'
+import StudentJourney from '../effects/StudentJourney.jsx'
+import VideoTextMask from '../effects/VideoTextMask.jsx'
+
+import FieldRolodex from './public/FieldRolodex.jsx'
 import { CtaBand, FeatureGrid, SampleMatch, Section, Steps } from './public/PublicBits.jsx'
+
+const STEPS = [
+  ['Build your profile', 'Add your education, skills and preferences, or upload a PDF resume and confirm the skills we find.'],
+  ['Get ranked matches', 'See internships you are eligible for, each with a match score and the reasons behind it.'],
+  ['Close the gap and apply', 'See which skills you are missing for each role, and apply in one step.'],
+]
 
 export default function Landing() {
   return (
     <>
       <section className="hero-glow relative overflow-hidden bg-section">
-        <div className="container-page pb-20 pt-16 text-center sm:pb-28 sm:pt-24">
+        <ObjectTrail />
+        <div className="container-page relative pb-20 pt-16 text-center sm:pb-28 sm:pt-24">
           <div>
             <p className="eyebrow">
               Explainable internship matching
@@ -24,18 +37,20 @@ export default function Landing() {
             </div>
             <p className="mt-4 text-sm text-slate-500">Free to use · Demo data is synthetic</p>
           </div>
-          <div className="mt-14 sm:mt-16"><SampleMatch /></div>
+          <div className="mt-10 sm:mt-14"><ImageStackIntro><SampleMatch /></ImageStackIntro></div>
+        </div>
+      </section>
+
+      <section className="bg-section pb-16 sm:pb-24">
+        <div className="container-page text-center">
+          <h2 className="sr-only">Your next internship</h2>
+          <VideoTextMask lines={['YOUR NEXT', 'INTERNSHIP']} />
+          <p className="mx-auto mt-8 max-w-xl text-xl text-slate-600">One profile, twelve fields, and a clear reason behind every match.</p>
         </div>
       </section>
 
       <Section eyebrow="How it works" title="From profile to applied in three steps">
-        <Steps
-          items={[
-            ['Build your profile', 'Add your education, skills and preferences, or upload a PDF resume and confirm the skills we find.'],
-            ['Get ranked matches', 'See internships you are eligible for, each with a match score and the reasons behind it.'],
-            ['Close the gap and apply', 'See which skills you are missing for each role, and apply in one step.'],
-          ]}
-        />
+        <StudentJourney items={STEPS} fallback={<Steps items={STEPS} />} />
         <p className="mt-8 text-center"><Link to="/how-it-works" className="btn-link">See how matching works →</Link></p>
       </Section>
 
@@ -49,7 +64,11 @@ export default function Landing() {
         />
       </Section>
 
-      <Section eyebrow="Two sides" title="One platform for students and recruiters">
+      <Section eyebrow="Browse by field" title="Flip through where you could start">
+        <FieldRolodex />
+      </Section>
+
+      <Section tone="tint" eyebrow="Two sides" title="One platform for students and recruiters">
         <div className="grid gap-5 md:grid-cols-2">
           <Link to="/students" className="card card-hover group block">
             <p className="eyebrow">For students</p>

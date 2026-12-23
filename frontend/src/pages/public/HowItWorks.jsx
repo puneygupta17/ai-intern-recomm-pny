@@ -1,4 +1,5 @@
 /** How matching works, in words. No performance figures are quoted here. */
+import MatchXray from './MatchXray.jsx'
 import { CtaBand, FeatureGrid, PageHero, Section, Steps } from './PublicBits.jsx'
 
 export default function HowItWorks() {
@@ -15,6 +16,9 @@ export default function HowItWorks() {
             ['3. Ranked matches', 'The remaining internships are scored and ordered, each with matched and missing skills.'],
           ]}
         />
+      </Section>
+      <Section eyebrow="Look inside" title="Hold a match up to the light" intro="Move over the card to see where each part of the score comes from.">
+        <MatchXray />
       </Section>
       <Section tone="tint" eyebrow="The score" title="What goes into a match score">
         <FeatureGrid

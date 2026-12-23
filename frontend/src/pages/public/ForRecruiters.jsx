@@ -1,3 +1,5 @@
+import PixelStorm from '../../effects/PixelStorm.jsx'
+
 import { CtaBand, FeatureGrid, PageHero, Section } from './PublicBits.jsx'
 
 export default function ForRecruiters() {
@@ -6,6 +8,9 @@ export default function ForRecruiters() {
       <PageHero eyebrow="For recruiters" title="See the best-fit applicants first">
         Post an internship, and review applicants ranked on skills, education and profile similarity.
       </PageHero>
+      <Section title="From a storm of applications to a ranked shortlist" intro="Every applicant is compared on the same signals, so the order explains itself.">
+        <PixelStorm className="mx-auto h-72 max-w-4xl sm:h-96" />
+      </Section>
       <Section tone="tint" title="Hiring, without the spreadsheet">
         <FeatureGrid
           items={[

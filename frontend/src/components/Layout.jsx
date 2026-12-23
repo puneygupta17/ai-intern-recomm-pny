@@ -5,6 +5,7 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 
+import MotionToggle from '../effects/MotionToggle.jsx'
 import { homeFor, useAuth } from '../hooks/useAuth.js'
 
 import Icon from './Icon.jsx'
@@ -53,6 +54,7 @@ function PublicShell() {
             {PUBLIC_LINKS.map(([to, text]) => <NavLink key={to} to={to} className={link}>{text}</NavLink>)}
           </nav>
           <div className="hidden items-center gap-2 lg:flex">
+            <MotionToggle className="px-2.5" />
             <ThemeToggle className="px-2.5" />
             <Link to="/login" className="btn px-3 text-base text-slate-700 hover:text-slate-900">Log in</Link>
             <Link to="/register" className="btn-primary px-5 text-base">Sign up</Link>
@@ -68,6 +70,7 @@ function PublicShell() {
           <nav id="mobile-menu" aria-label="Main" className="border-t border-slate-200 bg-surface px-4 py-3 lg:hidden">
             <div className="flex flex-col gap-1">
               {PUBLIC_LINKS.map(([to, text]) => <NavLink key={to} to={to} className={link} onClick={() => setOpen(false)}>{text}</NavLink>)}
+              <MotionToggle showText className="justify-start px-3 text-base" />
               <div className="mt-2 flex gap-2">
                 <Link to="/login" className="btn-secondary flex-1" onClick={() => setOpen(false)}>Log in</Link>
                 <Link to="/register" className="btn-primary flex-1" onClick={() => setOpen(false)}>Sign up</Link>
