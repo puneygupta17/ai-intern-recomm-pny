@@ -5,7 +5,7 @@ import Icon from '../../components/Icon.jsx'
 
 export function PageHero({ eyebrow, title, children }) {
   return (
-    <section className="bg-surface">
+    <section className="hero-glow bg-section">
       <div className="container-page py-16 text-center sm:py-24">
         <p className="eyebrow">{eyebrow}</p>
         <h1 className="mx-auto mt-2 max-w-3xl text-[2.5rem] font-semibold leading-[1.08] text-slate-900 sm:text-[3.5rem]">{title}</h1>
@@ -17,7 +17,7 @@ export function PageHero({ eyebrow, title, children }) {
 
 export function Section({ eyebrow, title, intro, children, tone = 'plain' }) {
   return (
-    <section className={tone === 'tint' ? 'bg-surface' : ''}>
+    <section className={tone === 'tint' ? 'bg-section' : ''}>
       <div className="container-page py-16 sm:py-24">
         <div className="mx-auto max-w-2xl text-center">
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
@@ -34,8 +34,8 @@ export function FeatureGrid({ items, cols = 'md:grid-cols-3' }) {
   return (
     <ul className={`grid gap-5 ${cols}`}>
       {items.map(([icon, title, text]) => (
-        <li key={title} className="rounded-xl bg-slate-50 p-7">
-          <span className="block text-indigo-600"><Icon name={icon} className="h-9 w-9" /></span>
+        <li key={title} className="rounded-xl bg-tile p-7 dark-edge">
+          <span className="grid h-12 w-12 place-items-center rounded-lg bg-indigo-50 text-indigo-700"><Icon name={icon} className="h-6 w-6" /></span>
           <h3 className="mt-5 text-xl font-semibold text-slate-900">{title}</h3>
           <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{text}</p>
         </li>
@@ -48,8 +48,8 @@ export function Steps({ items }) {
   return (
     <ol className="grid gap-5 md:grid-cols-3">
       {items.map(([title, text], n) => (
-        <li key={title} className="rounded-xl bg-surface p-7">
-          <span className="block text-4xl font-semibold text-slate-400">{n + 1}</span>
+        <li key={title} className="rounded-xl bg-surface p-7 dark-edge">
+          <span className="block text-4xl font-semibold text-indigo-700">{n + 1}</span>
           <h3 className="mt-5 text-xl font-semibold text-slate-900">{title}</h3>
           <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{text}</p>
         </li>
@@ -60,7 +60,7 @@ export function Steps({ items }) {
 
 export function CtaBand({ title = 'Ready to see your matches?', text = 'Create a free account in under a minute.' }) {
   return (
-    <section className="bg-surface">
+    <section className="hero-glow bg-section">
       <div className="container-page py-20 text-center sm:py-28">
         <h2 className="text-3xl font-semibold leading-[1.1] text-slate-900 sm:text-5xl">{title}</h2>
         <p className="mx-auto mt-4 max-w-xl text-xl text-slate-600">{text}</p>
@@ -75,7 +75,7 @@ export function CtaBand({ title = 'Ready to see your matches?', text = 'Create a
 
 /** A faux product card used in hero art. Static sample text only, no real data or metrics. */
 export function SampleMatch() {
-  const rows = [['Skills', 'w-[82%]', 'bg-indigo-600'], ['Profile similarity', 'w-[64%]', 'bg-sky-500'], ['Similar students', 'w-[48%]', 'bg-emerald-500']]
+  const rows = [['Skills', 'w-[82%]', 'bg-bar'], ['Profile similarity', 'w-[64%]', 'bg-sky-500'], ['Similar students', 'w-[48%]', 'bg-emerald-500']]
   return (
     <div className="card mx-auto w-full max-w-md text-left shadow-lift" aria-hidden="true">
       <div className="flex items-start justify-between gap-3">
@@ -89,7 +89,7 @@ export function SampleMatch() {
         {rows.map(([name, w, c]) => (
           <div key={name}>
             <p className="mb-1 flex justify-between text-xs text-slate-600"><span>{name}</span></p>
-            <div className="h-2 rounded-full bg-slate-100"><div className={`h-2 rounded-full ${c} ${w}`} /></div>
+            <div className="h-2 rounded-full bg-slate-100"><div className={`bar-fill h-2 rounded-full ${c} ${w}`} /></div>
           </div>
         ))}
       </div>

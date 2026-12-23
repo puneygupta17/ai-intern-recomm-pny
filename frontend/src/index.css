@@ -34,6 +34,11 @@
 
   /* Roles that must not follow the slate/indigo/red scales when dark mode flips them */
   --color-surface: #ffffff;        /* cards, headers, inputs */
+  --color-section: #ffffff;        /* full-width bands on the public pages */
+  --color-tile: #f5f5f7;           /* a panel that sits on a band */
+  --color-bar: #0071e3;            /* progress and score bars */
+  --color-nav-on: #e3e3e8;         /* current page in the sidebar */
+  --color-nav-on-text: #1d1d1f;
   --color-accent-hover: #0066cc;   /* filled buttons keep white text in both themes */
   --color-accent-active: #0058b0;
   --color-danger-hover: #b91c1c;
@@ -51,31 +56,45 @@
 :root {
   --card-shadow: 0 1px 3px rgb(0 0 0 / 0.04);
   --lift-shadow: 0 8px 30px rgb(0 0 0 / 0.08);
+  --edge-shadow: none;
+  --button-glow: none;
+  --bar-glow: none;
+  --hero-glow: none;
+  --page-glow: none;
 }
 
 /* Dark mode: <html data-theme="dark"> (public/theme-init.js, hooks/useTheme.js). The scales are flipped, so
-   light tints become dark tints and dark text becomes light text. The 500 and 600 fills stay as they are. */
+   light tints become dark tints and dark text becomes light text. It is more than an inversion: the greys are
+   blue-black, each layer is lighter than the one below it, panels have a lit top edge, and the accent glows. */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
-  --color-surface: #1c1c1e;
-  --color-slate-50: #111113;
-  --color-slate-100: #2a2a2d;
-  --color-slate-200: #38383b;
-  --color-slate-300: #4a4a4e;
-  --color-slate-400: #7c7c82;
-  --color-slate-500: #a3a3a8;
-  --color-slate-600: #b4b4b9;
-  --color-slate-700: #d1d1d6;
-  --color-slate-800: #e5e5ea;
-  --color-slate-900: #f5f5f7;
+  --color-surface: #141a24;
+  --color-section: #0c1119;
+  --color-tile: #141a24;
+  --color-bar: #3d9bff;
+  --color-nav-on: #14304f;
+  --color-nav-on-text: #a9d3ff;
+  --color-accent-hover: #0071e3;  /* the glow marks the hover; a lighter fill would fail contrast */
+  --color-accent-active: #0066cc;
 
-  --color-indigo-50: #13263a;
-  --color-indigo-100: #17324f;
-  --color-indigo-200: #1f4a78;
+  --color-slate-50: #080b11;
+  --color-slate-100: #1d2532;
+  --color-slate-200: #273142;
+  --color-slate-300: #3a475c;
+  --color-slate-400: #7f8ca3;
+  --color-slate-500: #9aa7bd;
+  --color-slate-600: #aeb9cc;
+  --color-slate-700: #cdd6e4;
+  --color-slate-800: #e3e9f2;
+  --color-slate-900: #f4f7fb;
+
+  --color-indigo-50: #112a47;
+  --color-indigo-100: #17385f;
+  --color-indigo-200: #225088;
   --color-indigo-700: #6cb4ff;
-  --color-indigo-800: #8ec5ff;
-  --color-indigo-900: #b9dbff;
+  --color-indigo-800: #94c9ff;
+  --color-indigo-900: #bddeff;
 
   --color-red-50: #351a1b;
   --color-red-100: #472022;
@@ -96,6 +115,7 @@
   --color-green-800: #8be3a9;
   --color-green-900: #b5efc8;
 
+  --color-sky-500: #22d3ee;        /* cyan, to stay apart from the brighter blue bar */
   --color-sky-50: #10293a;
   --color-sky-100: #14364d;
   --color-sky-200: #1d5073;
@@ -105,23 +125,32 @@
   --color-violet-100: #32264f;
   --color-violet-800: #cbb8ff;
 
-  --card-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
-  --lift-shadow: 0 0 0 1px rgb(255 255 255 / 0.08), 0 8px 30px rgb(0 0 0 / 0.5); /* the outline separates a card from a same-colour section */
+  --card-shadow: 0 0 0 1px rgb(148 180 230 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 8px rgb(0 0 0 / 0.35);
+  --lift-shadow: 0 0 0 1px rgb(108 180 255 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 50px rgb(0 0 0 / 0.55), 0 0 40px rgb(10 132 255 / 0.12);
+  --edge-shadow: var(--card-shadow);
+  --button-glow: 0 0 0 1px rgb(108 180 255 / 0.35), 0 6px 24px rgb(10 132 255 / 0.45);
+  --bar-glow: 0 0 12px rgb(61 155 255 / 0.35);
+  --hero-glow:
+    radial-gradient(44rem 20rem at 50% 66%, rgb(10 132 255 / 0.32), transparent 70%),
+    radial-gradient(36rem 24rem at 12% 0%, rgb(20 184 200 / 0.13), transparent 70%),
+    radial-gradient(36rem 24rem at 88% 10%, rgb(64 110 255 / 0.18), transparent 70%);
+  --page-glow: radial-gradient(60rem 30rem at 75% -10%, rgb(10 132 255 / 0.13), transparent 70%);
 }
 
 @layer base {
   html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
+  body { background-image: var(--page-glow); background-repeat: no-repeat; background-attachment: fixed; }
   h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
   ::selection { background: var(--color-indigo-200); }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4.5 py-2 text-sm font-normal transition duration-200
+  @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4.5 py-2 text-sm font-normal transition duration-200 active:scale-[0.97]
     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600
     disabled:cursor-not-allowed disabled:opacity-40;
 }
-@utility btn-primary { @apply btn bg-indigo-600 text-white hover:bg-accent-hover active:bg-accent-active; }
+@utility btn-primary { @apply btn bg-indigo-600 text-white hover:bg-accent-hover active:bg-accent-active; &:hover:not(:disabled) { box-shadow: var(--button-glow); } }
 @utility btn-secondary { @apply btn bg-slate-200 text-slate-900 hover:bg-slate-300; }
 @utility btn-danger { @apply btn bg-red-600 text-white hover:bg-danger-hover; }
 @utility btn-link { @apply btn rounded-md px-0 py-0 text-indigo-700 underline-offset-4 hover:underline; }
@@ -143,7 +172,17 @@
 }
 @utility label { @apply mb-1.5 block text-sm font-medium text-slate-900; }
 @utility card { @apply rounded-xl bg-surface p-6 shadow-card sm:p-7; }
-@utility card-hover { @apply transition-shadow duration-300 hover:shadow-lift; }
+@utility card-hover { @apply transition duration-300 hover:-translate-y-0.5 hover:shadow-lift; }
+/* Outline for flat panels; only visible in dark mode, where the background alone does not separate them */
+@utility dark-edge { box-shadow: var(--edge-shadow); }
+@utility hero-glow { background-image: var(--hero-glow); }
+/* Score and progress bars grow from the left when they first appear */
+@utility bar-fill {
+  transform-origin: left;
+  animation: bar-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  box-shadow: var(--bar-glow);
+}
+@keyframes bar-grow { from { transform: scaleX(0); } }
 @utility page-title { @apply text-3xl font-semibold text-slate-900 sm:text-[2.5rem] sm:leading-[1.1]; }
 @utility section-title { @apply text-xl font-semibold text-slate-900; }
 @utility eyebrow { @apply text-[1.0625rem] font-semibold text-slate-500; }

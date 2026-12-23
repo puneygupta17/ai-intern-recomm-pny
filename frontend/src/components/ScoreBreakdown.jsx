@@ -6,7 +6,7 @@
 import { label } from '../utils/format.js'
 
 const ORDER = ['skill', 'semantic', 'preference', 'collaborative']
-const COLOURS = { skill: 'bg-indigo-600', semantic: 'bg-sky-500', preference: 'bg-amber-500', collaborative: 'bg-emerald-500' }
+const COLOURS = { skill: 'bg-bar', semantic: 'bg-sky-500', preference: 'bg-amber-500', collaborative: 'bg-emerald-500' }
 
 export default function ScoreBreakdown({ score, contributions, components, weights, showTable = false }) {
   const parts = ORDER.filter((k) => (contributions?.[k] || 0) > 0)
@@ -19,7 +19,7 @@ export default function ScoreBreakdown({ score, contributions, components, weigh
         aria-label={`Match score ${Math.round(score * 100)}%: ${summary || 'no matching signals'}`}
       >
         {parts.map((k) => (
-          <div key={k} className={COLOURS[k]} style={{ width: `${contributions[k] * 100}%` }} />
+          <div key={k} className={`bar-fill ${COLOURS[k]}`} style={{ width: `${contributions[k] * 100}%` }} />
         ))}
       </div>
       <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600" aria-hidden="true">

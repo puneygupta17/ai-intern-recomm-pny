@@ -123,7 +123,7 @@ function AppShell({ user, onLogout }) {
   const initials = user.full_name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
   const item = ({ isActive }) =>
     `flex items-center gap-3 rounded-md px-3 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
-      isActive ? 'bg-slate-200 font-medium text-slate-900' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`
+      isActive ? 'bg-nav-on font-medium text-nav-on-text' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`
 
   const sidebar = (
     <div className="flex h-full flex-col">

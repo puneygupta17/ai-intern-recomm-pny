@@ -2020,6 +2020,7 @@ One database transaction per request, managed by the session dependency: commit 
 | §8.2 site name (Phase 8) | The website is called **intern&INTERN** in the header, footer, browser tab and password-reset e-mail. The project title stays "AI-Based Internship Recommendation System". |
 | §8 all screens, dark mode (Phase 8) | A light/dark button sits in the public header and the signed-in sidebar. The first visit follows the device setting; a choice is saved in `localStorage` (`irs.theme`) on that browser only, so there is no API or schema change. `<html data-theme>` selects the palette in `index.css`. `public/theme-init.js` sets it before the first paint and is a separate file because the CSP blocks inline scripts. |
 | §8 all screens, page width (Phase 8) | Content is wider: public pages up to 1280 px (was 1024), signed-in pages up to 1400 px (was 1152). Body letter spacing is back to normal and headings are less tight. |
+| §8 all screens, dark mode look (Phase 8) | Dark mode has its own design instead of inverted greys: blue-black layers, lit panel edges, a blue glow behind the hero and page top, and brighter bars. Both themes: linked cards lift on hover, buttons press, score bars grow in, and the theme switch cross-fades. Motion is off under `prefers-reduced-motion`. Main dark text and button pairs were computed at 4.5:1 or better. |
 
 ### 10.3 Requirement → design coverage
 

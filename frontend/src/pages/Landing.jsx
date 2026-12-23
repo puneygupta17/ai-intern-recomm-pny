@@ -6,7 +6,7 @@ import { CtaBand, FeatureGrid, SampleMatch, Section, Steps } from './public/Publ
 export default function Landing() {
   return (
     <>
-      <section className="relative overflow-hidden bg-surface">
+      <section className="hero-glow relative overflow-hidden bg-section">
         <div className="container-page pb-20 pt-16 text-center sm:pb-28 sm:pt-24">
           <div>
             <p className="eyebrow">

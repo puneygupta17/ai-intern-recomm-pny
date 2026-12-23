@@ -17,7 +17,7 @@ function Counts({ title, counts }) {
             <div key={key}>
               <div className="flex justify-between"><dt>{label(key)}</dt><dd className="font-medium">{n}</dd></div>
               <div className="mt-0.5 h-1.5 rounded-full bg-slate-100" aria-hidden="true">
-                <div className="h-1.5 rounded-full bg-indigo-500" style={{ width: `${total ? (n / total) * 100 : 0}%` }} />
+                <div className="bar-fill h-1.5 rounded-full bg-bar" style={{ width: `${total ? (n / total) * 100 : 0}%` }} />
               </div>
             </div>
           ))}

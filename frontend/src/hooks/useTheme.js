@@ -14,13 +14,19 @@ function subscribe(listener) {
 
 const currentTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light')
 
+function applyTheme(next) {
+  document.documentElement.dataset.theme = next
+  listeners.forEach((listener) => listener())
+}
+
 function toggleTheme() {
   const next = currentTheme() === 'dark' ? 'light' : 'dark'
-  document.documentElement.dataset.theme = next
   try {
     localStorage.setItem(THEME_KEY, next)
   } catch { /* storage blocked: the choice lasts until the page is reloaded */ }
-  listeners.forEach((listener) => listener())
+  // Cross-fade the whole page where the browser can (index.css turns it off for reduced motion)
+  if (document.startViewTransition) document.startViewTransition(() => applyTheme(next))
+  else applyTheme(next)
 }
 
 export function useTheme() {
