@@ -2046,6 +2046,19 @@ One database transaction per request, managed by the session dependency: commit 
 | History | Dismissed and unsaved internships no longer count. Undo deletes the dismiss row, so `interactions` is not strictly append-only. Writes are serialised with an advisory lock. |
 | Search | Stipend and duration filters keep imported postings whose values are unknown. |
 
+#### India only, and more import sources (24 Dec 2026, requested by the developer)
+
+| Area | Change |
+|---|---|
+| Region | The site serves India only, and the public pages, forms and API description say so. `app/ingest/india.py` decides from the location text: it must name India, or an Indian state or city; "Remote" or "APAC" alone is not enough. `scripts/remove_non_india.py` deletes imported postings outside India and the import accounts and companies left empty (a posting with applications is closed instead). A recruiter's remote posting is not checked automatically; admin approval covers it. |
+| Import sources (§5.3) | `internships.source` also allows `lever`, `himalayas` (migration 0007), `ashby`, `workable`, `recruitee` (0009). `app/ingest/sources.py` is the list. All imported sources behave alike: pay, duration and deadline are unknown and hidden. The scripts are `ingest_greenhouse.py`, `ingest_lever.py`, `ingest_small_boards.py` and `ingest_himalayas.py`. |
+| Duplicates | A posting with the same company and title as an open one from another source is skipped, so company boards are imported before Himalayas. |
+| Himalayas terms | Its listings show a visible Himalayas link, keep the application link unchanged, are removed when expired, and are never published as JobPosting structured data. |
+| Not used | SmartRecruiters (robots.txt disallows the API) and Internshala (terms forbid copying). Recruitee's documentation requires a company token from 10 Feb 2027. |
+| Categories and skills | Migration 0008 adds five categories (Human Resources; Sales and Business Development; Operations and Customer Success; Product and Project Management; Legal and Compliance) and 35 skills. They are not in `reference.yaml`, so the synthetic evaluation data is unchanged. |
+| Synthetic data | `SHOW_SYNTHETIC_POSTINGS` (default off) hides synthetic postings from students. `seed.py` refuses the real or a non-local database without `--allow-real-database`. Sample listings were removed from the public pages. |
+| Location display | Imported remote postings show their source text; the detail page shows the listed location when it differs from the matched city. |
+
 ### 10.3 Requirement → design coverage
 
 | Requirement group | Design sections |
