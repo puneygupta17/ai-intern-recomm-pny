@@ -19,7 +19,8 @@ import pytest
 PREFIX = "/api/v1"
 # The only operations that may be used without logging in
 PUBLIC = {("GET", "/health"), ("GET", "/meta/options"), ("POST", "/auth/register"), ("POST", "/auth/login"),
-          ("POST", "/auth/forgot-password"), ("POST", "/auth/reset-password")}
+          ("POST", "/auth/forgot-password"), ("POST", "/auth/reset-password"),
+          ("POST", "/auth/refresh"), ("POST", "/auth/logout")}
 ANY_ROLE = {("GET", "/auth/me"), ("GET", "/skills")}
 MISSING_ID = "2000000000"  # no row has this id, so a check that wrongly gets through changes nothing
 XSS = '<img src="x" onerror="window.hacked=1"><script>window.hacked=1</script>'

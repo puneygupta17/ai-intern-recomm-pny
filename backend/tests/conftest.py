@@ -33,7 +33,7 @@ from tests.helpers import Factory  # noqa: E402
 TODAY = date(2027, 1, 10)  # all postings in tests have deadlines relative to this date
 
 DYNAMIC_TABLES = (
-    "users", "password_reset_tokens", "companies", "recruiter_profiles", "student_profiles", "student_skills", "student_interests",
+    "users", "password_reset_tokens", "refresh_tokens", "companies", "recruiter_profiles", "student_profiles", "student_skills", "student_interests",
     "student_preferred_cities", "resumes", "resume_files", "internships", "internship_skills", "internship_eligible_degrees",
     "internship_eligible_branches", "internship_eligible_years", "internship_embeddings", "applications",
     "application_status_history", "saved_internships", "interactions", "recommendation_logs",

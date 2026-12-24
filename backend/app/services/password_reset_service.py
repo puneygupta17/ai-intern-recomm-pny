@@ -19,6 +19,7 @@ from app.core.config import Settings
 from app.core.errors import AppError
 from app.core.security import LoginThrottle, hash_password
 from app.models import PasswordResetToken, User
+from app.services import session_service
 
 FORGOT_MESSAGE = "If an account exists for that email, we have sent a link to reset the password."
 
@@ -71,6 +72,8 @@ def reset_password(db: Session, throttle: LoginThrottle, token: str, new_passwor
     user.password_changed_at = now
     db.execute(update(PasswordResetToken).where(PasswordResetToken.user_id == user.id,
                                                 PasswordResetToken.used_at.is_(None)).values(used_at=now))
+    db.flush()
+    session_service.end_all(db, user.id)
     throttle.reset(user.email)
 
 

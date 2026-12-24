@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     jwt_secret_key: str = Field(min_length=16)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60
+    refresh_token_days: int = 60  # mobile app only: log in again after this many days without using the app
+    min_android_build: int = 1  # older app builds are asked to update
 
     # Resumes are kept in the database; only migration 0005 reads this folder, to copy older files in.
     upload_dir: Path = REPO_ROOT / "backend" / "uploads"

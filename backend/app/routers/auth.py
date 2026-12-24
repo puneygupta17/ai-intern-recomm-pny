@@ -1,13 +1,15 @@
-"""POST /auth/register, /auth/login, /auth/forgot-password, /auth/reset-password, GET /auth/me. Logout is client-side (design §6.4)."""
+"""POST /auth/register, /auth/login, /auth/refresh, /auth/logout, /auth/forgot-password, /auth/reset-password, GET /auth/me.
+
+The website logs out by dropping its token (design §6.4); refresh and logout serve the mobile app."""
 
 from fastapi import APIRouter, BackgroundTasks
 
 from app.core.config import get_settings
 from app.core.deps import DB, CurrentUser, Throttle
 from app.core.mailer import send_email
-from app.schemas.auth import ForgotPasswordIn, LoginIn, MessageOut, RegisterIn, ResetPasswordIn, TokenOut
+from app.schemas.auth import ForgotPasswordIn, LoginIn, MessageOut, RefreshIn, RegisterIn, ResetPasswordIn, TokenOut
 from app.schemas.common import UserOut, user_out
-from app.services import auth_service, password_reset_service
+from app.services import auth_service, password_reset_service, session_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -19,7 +21,19 @@ def register(data: RegisterIn, db: DB):
 
 @router.post("/login", response_model=TokenOut)
 def login(data: LoginIn, db: DB, throttle: Throttle):
-    return auth_service.login(db, throttle, data.email, data.password)
+    return auth_service.login(db, throttle, data.email, data.password, data.remember)
+
+
+@router.post("/refresh", response_model=TokenOut)
+def refresh(data: RefreshIn, db: DB):
+    """Mobile app: a new access token and a new refresh token. The old refresh token stops working."""
+    return session_service.refresh(db, data.refresh_token)
+
+
+@router.post("/logout", status_code=204)
+def logout(data: RefreshIn, db: DB):
+    """Mobile app: end this session. 204 for an unknown token too."""
+    session_service.end(db, data.refresh_token)
 
 
 @router.post("/forgot-password", status_code=202, response_model=MessageOut)

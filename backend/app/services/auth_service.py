@@ -10,6 +10,7 @@ from app.core.security import DUMMY_HASH, LoginThrottle, create_access_token, ha
 from app.models import Company, RecruiterProfile, StudentProfile, User
 from app.schemas.auth import RegisterIn
 from app.schemas.common import user_out
+from app.services import session_service
 
 
 class InvalidCredentials(AppError):
@@ -41,7 +42,8 @@ def register(db: Session, data: RegisterIn) -> User:
     return user
 
 
-def login(db: Session, throttle: LoginThrottle, email: str, password: str) -> dict:
+def login(db: Session, throttle: LoginThrottle, email: str, password: str,
+          remember: bool = False) -> dict:
     email = email.lower()
     if throttle.is_blocked(email):
         raise RateLimited("Too many failed login attempts. Please wait 15 minutes and try again.")
@@ -57,4 +59,5 @@ def login(db: Session, throttle: LoginThrottle, email: str, password: str) -> di
         raise Forbidden("This account has been deactivated.", code="ACCOUNT_DEACTIVATED")
     throttle.reset(email)
     token, expires_in = create_access_token(user.id, user.role)
-    return {"access_token": token, "token_type": "bearer", "expires_in": expires_in, "user": user_out(user)}
+    return {"access_token": token, "token_type": "bearer", "expires_in": expires_in, "user": user_out(user),
+            "refresh_token": session_service.start(db, user) if remember else None}
