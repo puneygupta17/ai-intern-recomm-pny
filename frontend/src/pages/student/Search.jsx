@@ -100,6 +100,9 @@ export default function Search() {
               {[1, 2, 3, 4, 6, 9, 12].map((m) => <option key={m} value={m}>{m} month{m > 1 ? 's' : ''}</option>)}
             </select>
           </div>
+          <p className="text-xs text-slate-500">
+            Imported postings don’t list stipend or duration, so these two filters always include them.
+          </p>
           <SkillPicker label="Requires skill" selected={skill ? [skill] : []}
             onAdd={(s) => { setSkill(s); setFilter('skill_id', s.id) }}
             onRemove={() => { setSkill(null); setFilter('skill_id', '') }} />

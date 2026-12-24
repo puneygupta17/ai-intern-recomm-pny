@@ -1,10 +1,13 @@
 """Student view of internships: FR-S-09, FR-S-11 to FR-S-13, FR-E-08, OI-1, BR-03, design §9.5."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 
+import pytest
 from sqlalchemy import select, update
 
 from app.models import Interaction, Internship, SavedInternship
+from app.services.features import activity_events
 from tests.conftest import TODAY
 from tests.helpers import error_code, ok, skill_id
 
@@ -136,3 +139,40 @@ def test_unknown_internship_actions_are_404(f):
     for r in (s.put("/internships/424242/save"), s.delete("/internships/424242/save"),
               s.post("/internships/424242/dismiss"), s.get("/internships/424242/skill-gap")):
         assert r.status_code == 404 and error_code(r) == "NOT_FOUND"
+
+
+def test_undo_dismiss_brings_the_internship_back(f, db):
+    s = f.student(skills=("Python",))
+    p = f.posting(required=("Python",))
+    assert s.post(f"/internships/{p['id']}/dismiss").status_code == 204
+    assert ok(s.get(f"/internships/{p['id']}"))["explanation"] is not None  # the detail page still explains it
+    for _ in range(2):
+        assert s.delete(f"/internships/{p['id']}/dismiss").status_code == 204
+    assert db.query(Interaction).filter_by(type="dismiss").count() == 0
+    assert [x["internship"]["id"] for x in ok(s.get("/students/me/recommendations"))["items"]] == [p["id"]]
+    assert s.delete("/internships/424242/dismiss").status_code == 404
+
+
+def test_history_ignores_dismissed_and_unsaved_interest(f, db):
+    s = f.student()
+    kept, unsaved, dismissed = f.posting(), f.posting(), f.posting()
+    for p in (kept, unsaved, dismissed):
+        assert s.put(f"/internships/{p['id']}/save").status_code == 204
+    assert s.delete(f"/internships/{unsaved['id']}/save").status_code == 204
+    assert s.post(f"/internships/{dismissed['id']}/dismiss").status_code == 204
+    sid = db.scalar(select(SavedInternship.student_id).limit(1))
+    events, gone = activity_events(db, sid)
+    assert [(iid, kind) for _, iid, kind in events] == [(kept["id"], "save")]
+    assert gone == {(sid, dismissed["id"])}
+
+
+@pytest.mark.parametrize("method, path, kind", [("put", "save", "save"), ("post", "dismiss", "dismiss"),
+                                                ("get", "", "view")])
+def test_parallel_requests_record_one_interaction(f, db, method, path, kind):
+    s = f.student()
+    p = f.posting()
+    url = f"/internships/{p['id']}" + (f"/{path}" if path else "")
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        codes = {r.status_code for r in pool.map(lambda _: getattr(s, method)(url), range(8))}
+    assert codes <= {200, 204}
+    assert db.query(Interaction).filter_by(type=kind).count() == 1

@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, delete, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.errors import Conflict, Invalid, NotFound
@@ -38,6 +38,12 @@ VIEW_INTERVAL = timedelta(hours=1)  # FR-E-08: at most one view per student per 
 # ============================================================================ shared helpers
 def record_interaction(db: Session, student_id: int, internship_id: int, kind: str, source: str) -> None:
     db.add(Interaction(student_id=student_id, internship_id=internship_id, type=kind, source=source))
+
+
+def _lock_pair(db: Session, student_id: int, internship_id: int) -> None:
+    """Serialise check-then-write on one student and internship until the transaction ends, so parallel
+    requests cannot insert the same row twice (a PostgreSQL advisory lock; no schema change)."""
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"{student_id}:{internship_id}", 0))))
 
 
 def student_failures(s: StudentFeatures, i: InternshipFeatures, today: date) -> list[Rule]:
@@ -101,9 +107,11 @@ def search_query(today: date, q: str | None, category_id: int | None, city_id: i
     if work_mode is not None:
         stmt = stmt.where(Internship.work_mode == work_mode)
     if min_stipend is not None:
-        stmt = stmt.where(Internship.stipend_monthly >= min_stipend, Internship.source != "greenhouse")
+        # Imported postings do not state a stipend or duration (the columns hold placeholders): unknown values
+        # are kept in the results, not treated as failing the filter.
+        stmt = stmt.where(or_(Internship.stipend_monthly >= min_stipend, Internship.source == "greenhouse"))
     if max_duration is not None:
-        stmt = stmt.where(Internship.duration_months <= max_duration, Internship.source != "greenhouse")
+        stmt = stmt.where(or_(Internship.duration_months <= max_duration, Internship.source == "greenhouse"))
     if skill_id is not None:
         stmt = stmt.where(Internship.id.in_(select(InternshipSkill.internship_id)
                                             .where(InternshipSkill.skill_id == skill_id)))
@@ -149,6 +157,7 @@ def detail(db: Session, engine: RecommendationEngine, user: User, internship_id:
         if item is not None and item.explanation is not None:
             explanation = engine.explanation_out(db, item.explanation)
 
+    _lock_pair(db, user.id, i.id)
     recent_view = db.scalar(select(Interaction.id).where(
         Interaction.student_id == user.id, Interaction.internship_id == i.id, Interaction.type == "view",
         Interaction.created_at > func.now() - VIEW_INTERVAL).limit(1))
@@ -177,6 +186,7 @@ def skill_gap(db: Session, user: User, internship_id: int) -> dict:
 def save(db: Session, user: User, internship_id: int, source: str) -> None:
     """Idempotent (FR-S-12): saving twice leaves one row, and only the first save is an interaction."""
     published_internship(db, internship_id)
+    _lock_pair(db, user.id, internship_id)
     if db.get(SavedInternship, (user.id, internship_id)) is None:
         db.add(SavedInternship(student_id=user.id, internship_id=internship_id))
         record_interaction(db, user.id, internship_id, "save", source)
@@ -184,6 +194,7 @@ def save(db: Session, user: User, internship_id: int, source: str) -> None:
 
 def unsave(db: Session, user: User, internship_id: int) -> None:
     published_internship(db, internship_id)
+    _lock_pair(db, user.id, internship_id)
     row = db.get(SavedInternship, (user.id, internship_id))
     if row is not None:
         db.delete(row)
@@ -205,11 +216,20 @@ def dismiss(db: Session, user: User, internship_id: int, source: str) -> None:
     """FR-S-13. One dismiss interaction per internship; repeating it changes nothing. The optional reason
     in the request is not stored in v1: the schema has no column for it (design §10.2, Phase 5)."""
     published_internship(db, internship_id)
+    _lock_pair(db, user.id, internship_id)
     exists = db.scalar(select(Interaction.id).where(
         Interaction.student_id == user.id, Interaction.internship_id == internship_id,
         Interaction.type == "dismiss").limit(1))
     if exists is None:
         record_interaction(db, user.id, internship_id, "dismiss", source)
+
+
+def undo_dismiss(db: Session, user: User, internship_id: int) -> None:
+    """Puts a dismissed internship back into recommendations. Idempotent."""
+    published_internship(db, internship_id)
+    _lock_pair(db, user.id, internship_id)
+    db.execute(delete(Interaction).where(Interaction.student_id == user.id,
+                                         Interaction.internship_id == internship_id, Interaction.type == "dismiss"))
 
 
 # ============================================================================ recruiter postings

@@ -21,6 +21,8 @@ class RecommenderConfig:
     required_skill_weight: float = 2.0
     preferred_skill_weight: float = 1.0
     hybrid_partial_credit: float = 0.5
+    unknown_preference_value: float = 0.5
+    min_skills_for_full_match: int = 3
     duration_penalty_per_month: float = 0.25
     cold_start_threshold: int = 5
     top_n: int = 10
@@ -29,6 +31,7 @@ class RecommenderConfig:
         default_factory=lambda: {"view": 1.0, "save": 3.0, "apply": 5.0}
     )
     cf_neighbours: int = 50
+    cf_min_shared_students: int = 2
     cf_rebuild_after_seconds: int = 900
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
@@ -45,6 +48,10 @@ class RecommenderConfig:
             raise ValueError("top_n and max_per_company must be >= 1; cold_start_threshold >= 0")
         if not 0 <= self.hybrid_partial_credit <= 1:
             raise ValueError("hybrid_partial_credit must be in [0, 1]")
+        if not 0 <= self.unknown_preference_value <= 1:
+            raise ValueError("unknown_preference_value must be in [0, 1]")
+        if self.min_skills_for_full_match < 1 or self.cf_min_shared_students < 1:
+            raise ValueError("min_skills_for_full_match and cf_min_shared_students must be >= 1")
 
     @classmethod
     def from_dict(cls, d: dict) -> "RecommenderConfig":
@@ -58,6 +65,8 @@ class RecommenderConfig:
             required_skill_weight=float(skill.get("required_weight", defaults.required_skill_weight)),
             preferred_skill_weight=float(skill.get("preferred_weight", defaults.preferred_skill_weight)),
             hybrid_partial_credit=float(pref.get("hybrid_partial_credit", defaults.hybrid_partial_credit)),
+            unknown_preference_value=float(pref.get("unknown_value", defaults.unknown_preference_value)),
+            min_skills_for_full_match=int(skill.get("min_skills_for_full_match", defaults.min_skills_for_full_match)),
             duration_penalty_per_month=float(
                 pref.get("duration_penalty_per_month", defaults.duration_penalty_per_month)
             ),
@@ -68,6 +77,7 @@ class RecommenderConfig:
                 k: float(v) for k, v in collab.get("interaction_weights", defaults.interaction_weights).items()
             },
             cf_neighbours=int(collab.get("neighbours", defaults.cf_neighbours)),
+            cf_min_shared_students=int(collab.get("min_shared_students", defaults.cf_min_shared_students)),
             cf_rebuild_after_seconds=int(collab.get("rebuild_after_seconds", defaults.cf_rebuild_after_seconds)),
             embedding_model=str(emb.get("model", defaults.embedding_model)),
         )

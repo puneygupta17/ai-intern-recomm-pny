@@ -46,7 +46,10 @@ export default function PreferencesSection({ profile, options, onSaved }) {
 
   return (
     <section className="card" aria-labelledby="preferences">
-      <h2 id="preferences" className="section-title mb-4">Interests and preferences</h2>
+      <h2 id="preferences" className="section-title mb-1">Interests and preferences</h2>
+      <p className="mb-4 text-sm text-slate-600">
+        Your preferred cities, work mode, stipend and duration affect how recommendations are ranked.
+      </p>
       <form onSubmit={onSubmit} className="space-y-5" noValidate>
         <CheckboxGroup legend="Interests" options={options.categories} value={form.interest_category_ids}
           onChange={(v) => update({ interest_category_ids: v })} />

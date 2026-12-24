@@ -36,6 +36,14 @@ export default function RecommendationCard({ item, onToggleSave, onDismiss, busy
         </div>
       )}
 
+      {e.matched_preferences?.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Matches your preferences">
+          {e.matched_preferences.map((p) => (
+            <li key={p.type} className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs text-indigo-900">✓ {p.text}</li>
+          ))}
+        </ul>
+      )}
+
       <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:gap-6">
         {e.matched_skills.length > 0 && (
           <div>

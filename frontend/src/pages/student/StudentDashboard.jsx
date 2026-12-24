@@ -72,7 +72,13 @@ export default function StudentDashboard() {
         <section className="card" aria-labelledby="learn-next">
           <h2 id="learn-next" className="section-title">Skills to learn next</h2>
           {data.gap.skills.length === 0 ? (
-            <p className="mt-2 text-sm text-slate-600">No missing skills across your top matches.</p>
+            <p className="mt-2 text-sm text-slate-600">
+              {data.gap.based_on > 0
+                ? 'No missing skills across your top matches.'
+                : data.recs.reason === 'PROFILE_INCOMPLETE'
+                  ? 'Add skills to see what to learn.'
+                  : 'No matches to compare yet.'}
+            </p>
           ) : (
             <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
               {data.gap.skills.slice(0, 5).map((g) => (

@@ -22,8 +22,9 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
-from app.ingest.greenhouse import Posting, is_high_school, parse_job
-from app.models import (Category, City, Company, Internship, InternshipSkill, RecruiterProfile, User)
+from app.ingest.greenhouse import Posting, graduate_degrees, is_high_school, match_city, parse_job
+from app.ingest.skill_text import role_text
+from app.models import (Category, City, Company, Degree, Internship, InternshipSkill, RecruiterProfile, User)
 from recsys.skills import SkillMatcher
 
 SOURCE = "greenhouse"
@@ -67,17 +68,32 @@ def _recruiter_for(db: Session, token: str, company_name: str) -> RecruiterProfi
     return user.recruiter_profile
 
 
-def _apply(i: Internship, p: Posting, category_id: int, city_id: int | None, skill_ids: list[int],
-           deadline: date) -> None:
+def posting_skills(title: str, description: str, matcher: SkillMatcher) -> dict[int, str]:
+    """skill id -> importance. Soft skills are preferred, unless the posting names no other skill
+    (every posting needs a required one). If the role sections name none, the whole text is used."""
+    found = matcher.extract(f"{title}\n{role_text(description)}") or matcher.extract(f"{title}\n{description}")
+    hard = {s for s in found if matcher.entries[s].skill_type != "soft"}
+    return {s: "required" if s in hard or not hard else "preferred" for s in sorted(found)}
+
+
+def set_skills(i: Internship, skills: dict[int, str]) -> None:
+    """Make the posting's skill rows equal `skills`, keeping the rows that stay."""
+    kept = [row for row in i.skills if row.skill_id in skills]
+    for row in kept:
+        row.importance = skills[row.skill_id]
+    have = {row.skill_id for row in kept}
+    i.skills = kept + [InternshipSkill(skill_id=s, importance=imp) for s, imp in skills.items() if s not in have]
+
+
+def _apply(i: Internship, p: Posting, category_id: int, city_id: int | None, skills: dict[int, str],
+           degrees: list[Degree], deadline: date) -> None:
     i.title, i.description, i.category_id, i.work_mode = p.title, p.description, category_id, p.work_mode
     i.city_id, i.location_text, i.external_url = city_id, p.location_text or None, p.url
     i.stipend_monthly, i.duration_months, i.openings = PLACEHOLDER_STIPEND, PLACEHOLDER_MONTHS, 1
     i.start_date = i.deadline = deadline
     i.status = "open"
-    wanted = set(skill_ids)
-    kept = [s for s in i.skills if s.skill_id in wanted]
-    have = {s.skill_id for s in kept}
-    i.skills = kept + [InternshipSkill(skill_id=s, importance="required") for s in sorted(wanted - have)]
+    i.eligible_degrees = degrees
+    set_skills(i, skills)
 
 
 def import_board(db: Session, token: str, company_name: str, jobs: list[dict], matcher: SkillMatcher,
@@ -86,6 +102,7 @@ def import_board(db: Session, token: str, company_name: str, jobs: list[dict], m
     report = ImportReport(board=token, company=company_name)
     categories = {c.name: c.id for c in db.scalars(select(Category))}
     cities = {c.name.lower(): c.id for c in db.scalars(select(City))}
+    degrees = {d.name: d for d in db.scalars(select(Degree))}
     recruiter = _recruiter_for(db, token, company_name)
     existing = {i.external_id: i for i in db.scalars(
         select(Internship).where(Internship.source == SOURCE, Internship.posted_by_id == recruiter.user_id))}
@@ -105,8 +122,8 @@ def import_board(db: Session, token: str, company_name: str, jobs: list[dict], m
         if not p.description:
             report.skipped["no description"] += 1
             continue
-        skill_ids = sorted(matcher.extract(f"{p.title}\n{p.description}"))
-        if not skill_ids:  # every posting needs at least one required skill (SRS)
+        skills = posting_skills(p.title, p.description, matcher)
+        if not skills:  # every posting needs at least one required skill (SRS)
             report.skipped["no recognised skills"] += 1
             continue
         deadline = p.deadline or today + timedelta(days=ttl_days)
@@ -116,7 +133,7 @@ def import_board(db: Session, token: str, company_name: str, jobs: list[dict], m
         if p.external_id in seen_ids:  # the board listed it twice
             continue
         seen_ids.add(p.external_id)
-        city_id = next((cid for name, cid in cities.items() if name in p.location_text.lower()), None)
+        city_id = match_city(p.location_text, cities)
         row = existing.get(p.external_id)
         if row is None:
             row = Internship(posted_by_id=recruiter.user_id, source=SOURCE, external_id=p.external_id,
@@ -125,7 +142,8 @@ def import_board(db: Session, token: str, company_name: str, jobs: list[dict], m
             report.created += 1
         else:
             report.updated += 1
-        _apply(row, p, categories[p.category_name], city_id, skill_ids, deadline)
+        wanted = [degrees[n] for n in graduate_degrees(p.title) if n in degrees]
+        _apply(row, p, categories[p.category_name], city_id, skills, wanted, deadline)
 
     for external_id, row in existing.items():
         if external_id not in seen_ids and row.status == "open":

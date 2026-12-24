@@ -72,6 +72,8 @@ class InternshipFeatures:
     eligible_branch_ids: frozenset[int] = frozenset()
     eligible_years: frozenset[int] = frozenset()
     min_cgpa: float | None = None
+    stipend_known: bool = True  # False when the source does not state it (imported postings)
+    duration_known: bool = True
 
     def __post_init__(self) -> None:
         if self.work_mode not in WORK_MODES_INTERNSHIP:

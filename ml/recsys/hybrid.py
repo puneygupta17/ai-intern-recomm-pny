@@ -178,6 +178,8 @@ class HybridRecommender:
         collab = None
         if not cold and self.collaborative is not None:
             collab = self.collaborative.score(s.history, [i.internship_id for i in candidates])
+            if not collab.any():  # no signal for any candidate: drop the weight instead of scoring all 0
+                collab = None
         return ComponentScores(candidates, sem, skills, prefs, collab, s.has_preferences, cold)
 
     def rank(

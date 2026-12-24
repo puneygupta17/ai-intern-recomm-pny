@@ -54,3 +54,23 @@ def test_preference_stipend_and_duration(config):
     assert p.value == pytest.approx(0.5)
     p2 = preference_match(s, make_internship(stipend_monthly=25000, duration_months=3), config)
     assert p2.value == 1.0 and {k for k, _ in p2.matched} == {"STIPEND", "DURATION"}
+
+
+def test_skill_match_damped_when_posting_lists_few_skills(config):
+    one = make_internship(required_skill_ids=frozenset({1}), preferred_skill_ids=frozenset())
+    assert skill_match(frozenset({1}), one, config).value == pytest.approx(1 / 3)
+    three = make_internship(preferred_skill_ids=frozenset())
+    assert skill_match(frozenset({1, 2, 3}), three, config).value == 1.0
+
+
+def test_preference_skips_unknown_stipend_and_duration(config):
+    s = make_student(min_stipend=20000, preferred_duration_months=6, preferred_city_ids=frozenset({1}))
+    i = make_internship(city_id=1, stipend_monthly=0, stipend_known=False, duration_known=False)
+    p = preference_match(s, i, config)
+    assert p.value == 1.0 and p.matched == (("CITY", 1),)
+
+
+def test_preference_neutral_when_only_unknown_fields_apply(config):
+    s = make_student(min_stipend=20000)
+    i = make_internship(stipend_monthly=0, stipend_known=False)
+    assert preference_match(s, i, config).value == 0.5

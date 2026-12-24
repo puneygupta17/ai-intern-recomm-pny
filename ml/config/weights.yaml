@@ -1,26 +1,29 @@
 # Recommender configuration (FR-E-06). Read by recsys.config.RecommenderConfig.
-# Weights tuned on the VALIDATION split of the synthetic dataset (Phase 4, docs/04_evaluation.md §2.4).
-# Brief's starting weights were semantic 0.35, skill 0.35, preference 0.15, collaborative 0.15.
-# Caveats (04_evaluation.md §8): tuned on SYNTHETIC data; preference = 0 means stated preferences do not
-# change the score (they are still shown as matched preferences); retune when real interaction data exists.
-version: 2
+# Phase 4 tuning on the SYNTHETIC validation split picks preference = 0 (docs/04_evaluation.md §2.4).
+# Version 3 overrides that on purpose: students expect their stated preferences to count, so
+# preference is fixed at 0.2 and the tuned semantic/skill/collaborative ratio (0.4/0.1/0.5) is kept
+# in the remaining 0.8. This is a product decision, not a tuning result (docs/04_evaluation.md §10).
+version: 3
 weights:               # must sum to 1.0
-  semantic: 0.4
-  skill: 0.1
-  preference: 0.0
-  collaborative: 0.5
+  semantic: 0.32
+  skill: 0.08
+  preference: 0.2
+  collaborative: 0.4
 skill_match:
   required_weight: 2.0
   preferred_weight: 1.0
+  min_skills_for_full_match: 3   # fewer listed skills than this damps the skill score
 preference:
   hybrid_partial_credit: 0.5
   duration_penalty_per_month: 0.25
+  unknown_value: 0.5             # neutral score when the posting states neither stipend nor duration
 cold_start_threshold: 5
 top_n: 10
 max_per_company: 2
 collaborative:
   interaction_weights: {view: 1.0, save: 3.0, apply: 5.0}
   neighbours: 50
+  min_shared_students: 2         # distinct students needed before two internships count as similar
   rebuild_after_seconds: 900
 embedding:
   model: sentence-transformers/all-MiniLM-L6-v2

@@ -32,6 +32,7 @@ export default function SkillsSection({ profile, onSaved }) {
       <p className="mb-4 text-sm text-slate-600">Changes are saved as you make them.</p>
       <SkillPicker
         label="Add a skill"
+        busy={busy}
         selected={[]}
         exclude={skills.map((s) => s.id)}
         onAdd={(skill) => save([...skills, skill])}

@@ -5,6 +5,7 @@ from sqlalchemy import select
 from app.models import Internship, User
 from app.services.features import skill_entries
 from app.services.ingest_service import import_board
+from scripts.backfill_imports import backfill
 from recsys.skills import SkillMatcher
 from tests.conftest import TODAY
 from tests.helpers import error_code, ok
@@ -68,11 +69,11 @@ def test_students_see_imports_without_placeholder_terms_and_cannot_apply_here(f,
     assert r.status_code == 409 and error_code(r) == "EXTERNAL_POSTING"
 
 
-def test_duration_and_stipend_filters_do_not_match_placeholders(f, db):
+def test_duration_and_stipend_filters_keep_imports_with_unknown_values(f, db):
     run(db, [gh(1)])
     s = f.student()
-    assert ok(s.get("/internships", params={"max_duration": 6}))["total"] == 0
-    assert ok(s.get("/internships", params={"min_stipend": 1}))["total"] == 0
+    assert ok(s.get("/internships", params={"max_duration": 1}))["total"] == 1
+    assert ok(s.get("/internships", params={"min_stipend": 100000}))["total"] == 1
     assert ok(s.get("/internships"))["total"] == 1
 
 
@@ -85,3 +86,23 @@ def test_high_school_internships_are_skipped_and_an_already_imported_one_is_clos
     r = run(db, [gh(3, title="High School Internship, Backend")])
     assert r.closed == 1
     assert db.scalar(select(Internship.status).where(Internship.external_id == "3")) == "closed"
+
+
+def test_grad_only_posting_is_restricted_and_soft_skills_are_preferred(db):
+    run(db, [gh(1, title="PhD Data Analyst Intern", content="SQL and communication. Fun networking events.",
+                location="IN - Bangalore, India")])
+    i = db.scalar(select(Internship))
+    assert [d.name for d in i.eligible_degrees] == ["PhD"] and i.city.name == "Bengaluru"
+    assert {s.skill.name: s.importance for s in i.skills} == {"SQL": "required", "Communication": "preferred"}
+
+
+def test_backfill_applies_the_rules_to_stored_rows_and_is_idempotent(db):
+    run(db, [gh(1, title="Data Analyst Intern", location="Bangalore (Hybrid)")])
+    i = db.scalar(select(Internship))
+    i.title, i.city_id, i.work_mode = "MBA Data Analyst Intern", None, "onsite"
+    db.commit()
+    matcher = SkillMatcher(skill_entries(db))
+    first = backfill(db, matcher)
+    db.commit()
+    assert (first["degrees"], first["city"], first["work mode"]) == (1, 1, 1)
+    assert dict(backfill(db, matcher)) == {"checked": 1}

@@ -10,6 +10,7 @@ import hashlib
 import logging
 import threading
 import time
+from dataclasses import replace
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
@@ -18,7 +19,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.models import (Interaction, Internship, InternshipEmbedding, RecommendationLog,
+from app.models import (Internship, InternshipEmbedding, RecommendationLog,
                         RecommendationLogItem, Skill, StudentProfile)
 from recsys.collaborative import ItemItemModel
 from recsys.config import RecommenderConfig
@@ -30,7 +31,7 @@ from recsys.skills import SkillMatcher
 
 from . import presenters
 from .internship_service import load_internships, saved_ids
-from .features import build_vocabulary, load_internship_features, open_condition, skill_entries, student_features
+from .features import activity_events, build_vocabulary, load_internship_features, open_condition, skill_entries, student_features
 
 log = logging.getLogger("app.recommender")
 
@@ -124,11 +125,10 @@ class RecommendationEngine:
     # ------------------------------------------------------------------ collaborative model
     def rebuild_collaborative(self, db: Session) -> None:
         w = self.config.interaction_weights
-        events = [(sid, iid, w[t]) for sid, iid, t in db.execute(
-            select(Interaction.student_id, Interaction.internship_id, Interaction.type)) if t in w]
+        events = [(sid, iid, w[t]) for sid, iid, t in activity_events(db)[0] if t in w]
         item_ids = list(db.scalars(select(Internship.id).order_by(Internship.id)))
         titles = dict(db.execute(select(Internship.id, Internship.title)).all())
-        model = ItemItemModel(self.config.cf_neighbours).fit(events, item_ids)
+        model = ItemItemModel(self.config.cf_neighbours, self.config.cf_min_shared_students).fit(events, item_ids)
         with self._lock:
             self.recommender.collaborative = model
             self.recommender.titles = titles
@@ -174,7 +174,9 @@ class RecommendationEngine:
         db.add(entry)
 
     def explain_one(self, db: Session, s: StudentFeatures, internship: InternshipFeatures, today: date):
-        """Explanation for a single internship (detail page), computed exactly as in a recommendation list."""
+        """Explanation for a single internship (detail page), computed exactly as in a recommendation list.
+        A dismissal only hides the internship from that list, so it does not remove the explanation here."""
+        s = replace(s, dismissed_ids=frozenset())
         if not s.is_scorable or not is_eligible(s, internship, today):
             return None, None
         self.sync_vectors(db, [internship])

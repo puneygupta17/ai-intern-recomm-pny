@@ -2,6 +2,8 @@
 
 Build:  R[u, j] = strongest interaction weight of student u on internship j (view 1, save 3, apply 5)
         normalise each column to unit length; Sim = Rᵀ R (cosine between internships, in [0, 1])
+        zero every pair that fewer than `min_shared_students` distinct students share, so one
+        student's own clicks never count as "similar students"
         zero the diagonal and keep only the top-k neighbours per internship.
 Score:  collab(j) = Σ_i r_ui · Sim[i, j] / Σ_i r_ui   (a weighted average, so it stays in [0, 1])
 """
@@ -16,8 +18,9 @@ from scipy import sparse
 
 
 class ItemItemModel:
-    def __init__(self, neighbours: int = 50):
+    def __init__(self, neighbours: int = 50, min_shared_students: int = 2):
         self.neighbours = neighbours
+        self.min_shared_students = min_shared_students
         self.item_index: dict[int, int] = {}
         self.sim: np.ndarray = np.zeros((0, 0), dtype=np.float32)
         self.built_at: float | None = None
@@ -45,6 +48,9 @@ class ItemItemModel:
         rn = r @ sparse.diags(1.0 / norms)
         sim = (rn.T @ rn).toarray().astype(np.float32)
         np.fill_diagonal(sim, 0.0)
+        seen = r.sign()
+        shared = (seen.T @ seen).toarray()  # distinct students per pair of internships
+        sim[shared < self.min_shared_students] = 0.0
         k = self.neighbours
         if 0 < k < n_items - 1:
             # keep the k largest values in each row, zero the rest

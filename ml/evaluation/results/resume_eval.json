@@ -3,12 +3,12 @@
   "resumes": 60,
   "true_skills": 609,
   "tp": 609,
-  "fp": 40,
+  "fp": 0,
   "fn": 0,
-  "precision": 0.938366718027735,
+  "precision": 1.0,
   "recall": 1.0,
-  "f1": 0.9682034976152624,
-  "latency_ms_p50": 5.5578749743290246,
-  "latency_ms_max": 24.379125039558858,
+  "f1": 1.0,
+  "latency_ms_p50": 5.97650051349774,
+  "latency_ms_max": 26.399333029985428,
   "pages_max": 1
 }

@@ -74,7 +74,7 @@ def test_no_preferences_drops_preference_weight(config, vocab):
 
 def test_warm_student_uses_collaborative(config, vocab):
     history = {200: 5.0, 201: 3.0, 202: 1.0, 203: 1.0, 204: 1.0}
-    inter = [(9, 200, 5), (9, 1, 5), (8, 201, 3), (8, 1, 3), (7, 3, 1)]
+    inter = [(9, 200, 5), (9, 1, 5), (6, 200, 3), (6, 1, 3), (8, 201, 3), (8, 1, 3), (7, 3, 1)]
     collab = ItemItemModel().fit(inter, [1, 2, 3, 4, 200, 201, 202, 203, 204])
     s = make_student(history=history)
     r = _rec(config, vocab, collab).recommend(s, _catalogue(), TODAY)
@@ -162,3 +162,11 @@ def test_vector_index_put_and_vocabulary_swap(config, vocab):
     assert not rec.vectors.has_current(i)
     rec.vectors.ensure([i])
     assert rec.vectors.has_current(i)
+
+
+def test_no_collaborative_signal_drops_the_weight(config, vocab):
+    collab = ItemItemModel().fit([], [1, 2, 3, 4, 5])
+    s = make_student(history={1: 1.0, 2: 1.0, 3: 1.0, 4: 1.0, 5: 1.0})
+    r = _rec(config, vocab, collab).recommend(s, _catalogue(), TODAY)
+    assert not r.cold_start and r.weights["collaborative"] == 0
+    assert all(i.components["collaborative"] is None for i in r.items)

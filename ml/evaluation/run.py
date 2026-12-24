@@ -44,7 +44,8 @@ START_WEIGHTS = {"semantic": 0.35, "skill": 0.35, "preference": 0.15, "collabora
 class Evaluator:
     def __init__(self):
         self.ds = load_dataset()
-        self.base_cfg = RecommenderConfig.from_yaml(REPO_ROOT / "ml" / "config" / "weights.yaml").with_weights(START_WEIGHTS)
+        self.production_cfg = RecommenderConfig.from_yaml(REPO_ROOT / "ml" / "config" / "weights.yaml")
+        self.base_cfg = self.production_cfg.with_weights(START_WEIGHTS)
         self.raw_embedder = MiniLMEmbedder(self.base_cfg.embedding_model)
         self.embedder = CachedEmbedder(self.raw_embedder, CACHE / "embeddings_minilm.npz")
         self.val, self.test, self.cutoffs = make_split(self.ds.interactions, self.ds.reference_date)
@@ -69,7 +70,7 @@ class Evaluator:
         w = self.base_cfg.interaction_weights
         events = [(int(r.student_id), int(r.internship_id), w[r.type])
                   for r in period.history.itertuples() if r.type in w]
-        cf = ItemItemModel(self.base_cfg.cf_neighbours).fit(events, self.item_ids)
+        cf = ItemItemModel(self.base_cfg.cf_neighbours, self.base_cfg.cf_min_shared_students).fit(events, self.item_ids)
         pop = PopularityModel().fit(events)
         return cf, pop
 
@@ -142,6 +143,7 @@ class Evaluator:
             CollaborativeRanker(cf, pop),
             HybridRanker(rec_start, "Hybrid (start weights)"),
             hybrid,
+            HybridRanker(self.recommender(self.production_cfg, cf), "Hybrid (production)"),
         ]
         main = self.evaluate(models + [oracle], self.test, students)
 
@@ -197,7 +199,8 @@ class Evaluator:
         fresh = [RandomRanker(SEED), PopularityRanker(pop), TfidfRanker(ds.internships, ds.vocab),
                  HybridRanker(fresh_rec, "Embedding content", weights=single("semantic"), diversify=False),
                  CollaborativeRanker(cf, pop), HybridRanker(fresh_start, "Hybrid (start weights)"),
-                 HybridRanker(fresh_rec, "Hybrid (tuned)")]
+                 HybridRanker(fresh_rec, "Hybrid (tuned)"),
+                 HybridRanker(fresh_rec, "Hybrid (production)", weights=self.production_cfg.weights)]
         sample = sorted(self.test.targets)[:100]
         cand_cache = {sid: self.candidates(students[sid], self.test) for sid in sample}
         for r in fresh:
@@ -243,6 +246,7 @@ class Evaluator:
             "ablation": {name: {k: v for k, v in r.items() if k not in ("per_student", "student_ids")} for name, r in ablation.items()},
             "segments_ndcg10": segments,
             "bootstrap": ci,
+            "production_weights": self.production_cfg.weights,
             "production_path_mismatches": int(mismatches),
             "model_latency_ms": model_latency,
             "latency_end_to_end_ms": {"students": len(lat), "p50": statistics.median(lat),

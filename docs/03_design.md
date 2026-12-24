@@ -2032,6 +2032,20 @@ One database transaction per request, managed by the session dependency: commit 
 | §8.2 Log out (Phase 8) | The Log out button opens a confirmation dialog ("Stay logged in" / "Log out"). An expired session and account deletion still log out directly. |
 | §8 password fields (Phase 8) | Every password field uses `PasswordInput`: an eye button shows or hides the text. Fields start hidden. |
 
+#### Student-matching fixes (24 Dec 2026, approved by the developer)
+
+| Area | Change |
+|---|---|
+| Collaborative (§7.4d) | Two internships are similar only if at least 2 distinct students share the pair (`collaborative.min_shared_students`). If no candidate has a signal, the collaborative weight is dropped and the others are rescaled. |
+| Weights (§7.5) | `weights.yaml` version 3: semantic 0.32, skill 0.08, preference 0.20, collaborative 0.40. The 0.20 preference weight is a product choice and overrides tuning (evaluation §10). |
+| Preference score (§7.4c) | Stipend and duration are skipped when the source does not state them (`stipend_known`, `duration_known`); if nothing else applies the value is neutral (`preference.unknown_value`). |
+| Skill score (§7.4b) | Multiplied by min(1, listed skills / 3) (`min_skills_for_full_match`); also affects applicant ranking. |
+| Resume and text matching (§7.7) | Ambiguous one-word skills (C, R, Go, Swift, Spark, Excel, …) count only in list-like context; multi-word skills match across line breaks; PDF text is read in two orders with a font-relative space tolerance. |
+| Import | Graduate-only titles get eligible degrees (PhD degree added, migration 0006); city aliases; work mode from location text; skills from role sections only, soft skills as preferred; some titles no longer map to a category; `Networking` alias removed. `scripts/backfill_imports.py` applies this to stored rows. |
+| API (§6.4) | New `DELETE /api/v1/internships/{id}/dismiss` (undo, 204). |
+| History | Dismissed and unsaved internships no longer count. Undo deletes the dismiss row, so `interactions` is not strictly append-only. Writes are serialised with an advisory lock. |
+| Search | Stipend and duration filters keep imported postings whose values are unknown. |
+
 ### 10.3 Requirement → design coverage
 
 | Requirement group | Design sections |

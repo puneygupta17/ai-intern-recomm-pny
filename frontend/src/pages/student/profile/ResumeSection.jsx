@@ -16,6 +16,7 @@ export default function ResumeSection({ profile, onSaved, onChanged }) {
   const fileInput = useRef(null)
   const [extracted, setExtracted] = useState(null) // skills found in the last upload, awaiting confirmation
   const [chosen, setChosen] = useState([])
+  const [reviewing, setReviewing] = useState(true) // Cancel hides the list; it can be reopened
   const [error, setError] = useState(null)
   const [message, setMessage] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -39,6 +40,7 @@ export default function ResumeSection({ profile, onSaved, onChanged }) {
       const fresh = data.extracted_skills.filter((s) => !have.has(s.id))
       setExtracted(data.extracted_skills)
       setChosen(fresh)
+      setReviewing(true)
       onChanged()
     } catch (err) {
       setError(err)
@@ -115,9 +117,14 @@ export default function ResumeSection({ profile, onSaved, onChanged }) {
         <Alert kind="success">{message}</Alert>
       </div>
 
-      {extracted && (
+      {extracted && !reviewing && (
+        <button type="button" className="btn-link mt-3" onClick={() => setReviewing(true)}>Review skills found in your resume</button>
+      )}
+
+      {extracted && reviewing && (
         <div className="mt-4 rounded-md border border-indigo-200 bg-indigo-50/50 p-4">
           <h3 className="font-medium">We found these skills — confirm before adding</h3>
+          {extracted.length > 0 && <p className="mt-1 text-sm text-slate-600">Untick anything that isn’t one of your skills.</p>}
           {extracted.length === 0 && <p className="mt-1 text-sm text-slate-600">No dictionary skills were found. Add skills yourself below.</p>}
           <ul className="mt-3 flex flex-wrap gap-2" aria-label="Skills found in your resume">
             {extracted.map((s) =>
@@ -138,7 +145,7 @@ export default function ResumeSection({ profile, onSaved, onChanged }) {
               exclude={[...have, ...chosen.map((c) => c.id)]} onAdd={(s) => setChosen((c) => [...c, s])} onRemove={toggle} />
           </div>
           <div className="mt-4 flex justify-end gap-2">
-            <button type="button" className="btn-secondary" onClick={() => setExtracted(null)}>Cancel</button>
+            <button type="button" className="btn-secondary" onClick={() => setReviewing(false)}>Cancel</button>
             <button type="button" className="btn-primary" disabled={busy || chosen.length === 0} onClick={confirm}>
               Add {chosen.length} skill{chosen.length === 1 ? '' : 's'}
             </button>

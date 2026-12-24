@@ -8,6 +8,8 @@ import Applications from '../pages/student/Applications.jsx'
 import InternshipDetail from '../pages/student/InternshipDetail.jsx'
 import DeleteAccountSection from '../pages/student/profile/DeleteAccountSection.jsx'
 import Recommendations from '../pages/student/Recommendations.jsx'
+import ResumeSection from '../pages/student/profile/ResumeSection.jsx'
+import SkillsSection from '../pages/student/profile/SkillsSection.jsx'
 import Search from '../pages/student/Search.jsx'
 import { application, internshipSummary, page, recommendation, skill, users } from './fixtures.js'
 import { fails, routeGets } from './mockApi.js'
@@ -62,6 +64,63 @@ describe('Recommendations (FR-S-08)', () => {
     renderPage(<Recommendations />, { user: users.student })
     expect(await screen.findByText("Couldn't load recommendations.")).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
+  })
+})
+
+describe('Matching fixes', () => {
+  it('shows matched preferences, and undoes "Not interested"', async () => {
+    const item = recommendation()
+    item.explanation.matched_preferences = [{ type: 'WORK_MODE', text: 'Remote, as you prefer' }]
+    routeGets(api, { '/students/me/recommendations': recs({ items: [item] }) })
+    api.post.mockResolvedValue({ data: null })
+    api.delete.mockResolvedValue({ data: null })
+    renderPage(<Recommendations />, { user: users.student })
+    expect(await screen.findByRole('list', { name: 'Matches your preferences' })).toHaveTextContent('Remote, as you prefer')
+    await userEvent.click(screen.getByRole('button', { name: 'Not interested' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    expect(api.delete).toHaveBeenCalledWith('/internships/7/dismiss')
+    expect(await screen.findByRole('article', { name: 'Backend Intern' })).toBeInTheDocument()
+  })
+
+  it('does not claim eligibility for an imported posting without rules, and asks for a profile without a score', async () => {
+    const imported = { ...internshipSummary(), external_url: 'https://example.com/job', description: 'Build APIs.',
+      preferred_skills: [], openings: 1, start_date: null, min_cgpa: null, eligible_degrees: [], eligible_branches: [],
+      eligible_years: [], saved: false, applied: false, application_id: null, eligibility: { eligible: true, reasons: [] },
+      explanation: null }
+    routeGets(api, { '/internships/7/skill-gap': { matched_required: [], missing_required: [], matched_preferred: [], missing_preferred: [] },
+      '/internships/7': imported })
+    renderPage(<InternshipDetail />, { user: users.student, route: '/student/internships/7', path: '/student/internships/:id' })
+    expect(await screen.findByText(/Eligibility not listed/)).toBeInTheDocument()
+    expect(screen.queryByText(/You meet the eligibility/)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Complete your profile' })).toBeInTheDocument()
+  })
+
+  it('cannot lose a skill to a second add while the first is saving', async () => {
+    routeGets(api, { '/skills': page([skill(1, 'Python'), skill(2, 'SQL')]) })
+    api.put.mockReturnValue(new Promise(() => {}))
+    renderPage(<SkillsSection profile={{ skills: [] }} onSaved={vi.fn()} />, { user: users.student })
+    const box = screen.getByRole('combobox', { name: 'Add a skill' })
+    await userEvent.type(box, 'p')
+    await userEvent.click(await screen.findByRole('option', { name: /Python/ }))
+    await userEvent.type(box, 's')
+    expect(box).toHaveAttribute('readonly')
+    expect(api.put).toHaveBeenCalledTimes(1)
+  })
+
+  it('says when no skill matches', async () => {
+    routeGets(api, { '/skills': page([]) })
+    renderPage(<SkillsSection profile={{ skills: [] }} onSaved={vi.fn()} />, { user: users.student })
+    await userEvent.type(screen.getByRole('combobox', { name: 'Add a skill' }), 'zzz')
+    expect(await screen.findByText('No match')).toBeInTheDocument()
+  })
+
+  it('keeps the skills found in a resume after Cancel', async () => {
+    api.post.mockResolvedValue({ data: { extracted_skills: [skill(1, 'Python')] } })
+    renderPage(<ResumeSection profile={{ skills: [], resume: null }} onSaved={vi.fn()} onChanged={vi.fn()} />, { user: users.student })
+    await userEvent.upload(document.getElementById('resume-file'), new File(['%PDF-'], 'cv.pdf', { type: 'application/pdf' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Review skills found in your resume' }))
+    expect(screen.getByRole('checkbox', { name: 'Python' })).toBeChecked()
   })
 })
 

@@ -57,6 +57,11 @@ def dismiss(internship_id: int, user: Student, db: DB, data: DismissIn | None = 
     internship_service.dismiss(db, user, internship_id, source)
 
 
+@router.delete("/{internship_id}/dismiss", status_code=204)
+def undo_dismiss(internship_id: int, user: Student, db: DB) -> None:
+    internship_service.undo_dismiss(db, user, internship_id)
+
+
 @router.post("/{internship_id}/applications", status_code=201, response_model=ApplicationOut)
 def apply(internship_id: int, user: Student, db: DB, engine: Engine, today: Today, data: ApplyIn | None = None,
           source: Source = "direct"):

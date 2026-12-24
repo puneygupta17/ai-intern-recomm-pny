@@ -2,7 +2,9 @@
 
 import httpx
 
-from app.ingest.greenhouse import categorise, fetch_board, html_to_text, is_high_school, is_internship, parse_job, work_mode
+from app.ingest.greenhouse import (categorise, fetch_board, graduate_degrees, html_to_text, is_high_school,
+                                  is_internship, match_city, parse_job, work_mode)
+from app.ingest.skill_text import role_text
 
 
 def job(**over):
@@ -75,3 +77,36 @@ def test_physical_engineering_titles_do_not_fall_into_the_broad_categories():
     assert categorise("Software Engineer Intern", ["Engineering"]) == "Backend Development"
     assert categorise("Firmware Engineer Intern", []) == "Embedded Systems and IoT"
     assert categorise("Machine Learning Intern, Test Platform", []) == "Machine Learning and AI"
+
+
+def test_graduate_only_titles_name_their_degrees():
+    assert graduate_degrees("PhD Data Scientist, Intern") == ["PhD"]
+    assert graduate_degrees("2027 Summer Intern, MBA, Strategic Finance") == ["MBA"]
+    assert graduate_degrees("Machine Learning Intern (Masters/PhD)") == ["MCA", "M.Tech", "PhD"]
+    for title in ("Summer Intern, BS/MS/PhD, Software Engineer", "Undergrad Software Intern", "Software Intern",
+                  "Scrum Master Intern"):
+        assert graduate_degrees(title) == [], title
+
+
+def test_city_aliases_and_location_work_mode():
+    cities = {"bengaluru": 1, "gurugram": 7, "new delhi": 6}
+    assert match_city("IN - Bangalore, India", cities) == 1
+    assert match_city("Gurgaon / Bangalore", cities) == 7
+    assert match_city("New Delhi", cities) == 6
+    assert match_city("Bengaluruville", cities) is None
+    assert work_mode({"metadata": [{"name": "Workplace Type", "value": "On-site"}]}, "Hybrid - New York") == "hybrid"
+
+
+def test_wrongly_matched_categories_are_excluded():
+    assert categorise("RF Design Intern", []) != "UI/UX Design"
+    assert categorise("Level Design Intern", []) is None
+    assert categorise("Product Manager Intern", ["Engineering"]) != "Backend Development"
+    assert categorise("Sales Engineer Intern", []) != "Backend Development"
+    assert categorise("Product Design Intern", []) == "UI/UX Design"
+
+
+def test_role_text_drops_company_benefits_and_misleading_phrases():
+    text = role_text("About Acme\nWe love Java.\nRequirements\nPython and SQL.\nBenefits:\nExcel classes\n"
+                     "What you'll do\nWork in R&D with our leadership team.\nFun networking events")
+    assert "Python" in text and "Java" not in text and "Excel" not in text
+    assert "R&D" not in text and "leadership" not in text and "networking" not in text

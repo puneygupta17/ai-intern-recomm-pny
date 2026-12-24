@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from app.models import (Application, Branch, Category, City, Degree, Interaction, Internship, InternshipEligibleYear,
                         InternshipSkill, RecruiterProfile, Skill, SkillAlias, StudentProfile, StudentSkill,
                         internship_eligible_branches, internship_eligible_degrees, student_interests,
-                        student_preferred_cities)
+                        student_preferred_cities, SavedInternship)
 from recsys.features import InternshipFeatures, StudentFeatures, Vocabulary
 from recsys.skills import SkillEntry
 
@@ -48,6 +48,22 @@ def skill_entries(db: Session) -> list[SkillEntry]:
 
 
 # ----------------------------------------------------------------------------- students
+def activity_events(db: Session, student_id: int | None = None) -> tuple[list[tuple[int, int, str]], set[tuple[int, int]]]:
+    """(events, dismissed): the interactions that still count as interest, and the dismissed (student, internship)
+    pairs. Nothing counts for a dismissed internship, and a save counts only while the internship is still saved."""
+    log_q = select(Interaction.student_id, Interaction.internship_id, Interaction.type)
+    saved_q = select(SavedInternship.student_id, SavedInternship.internship_id)
+    if student_id is not None:
+        log_q = log_q.where(Interaction.student_id == student_id)
+        saved_q = saved_q.where(SavedInternship.student_id == student_id)
+    rows = db.execute(log_q).all()
+    saved = {(sid, iid) for sid, iid in db.execute(saved_q)}
+    dismissed = {(sid, iid) for sid, iid, kind in rows if kind == "dismiss"}
+    events = [(sid, iid, kind) for sid, iid, kind in rows
+              if (sid, iid) not in dismissed and kind != "dismiss" and (kind != "save" or (sid, iid) in saved)]
+    return events, dismissed
+
+
 def student_features(db: Session, profile: StudentProfile, interaction_weights: dict[str, float] | None = None,
                      with_activity: bool = True) -> StudentFeatures:
     """with_activity=False skips applications, dismissals and history (used for applicant ranking)."""
@@ -62,11 +78,10 @@ def student_features(db: Session, profile: StudentProfile, interaction_weights: 
     if with_activity:
         applied = frozenset(db.scalars(select(Application.internship_id).where(Application.student_id == sid)))
         weights = interaction_weights or {}
-        for iid, kind in db.execute(select(Interaction.internship_id, Interaction.type)
-                                    .where(Interaction.student_id == sid)):
-            if kind == "dismiss":
-                dismissed = dismissed | {iid}
-            elif kind in weights:
+        events, dismissed_pairs = activity_events(db, sid)
+        dismissed = frozenset(iid for _, iid in dismissed_pairs)
+        for _, iid, kind in events:
+            if kind in weights:
                 history[iid] = max(history.get(iid, 0.0), weights[kind])
     return StudentFeatures(
         student_id=sid,
@@ -126,6 +141,7 @@ def load_internship_features(db: Session, where=None, ids: Iterable[int] | None 
             category_id=i.category_id, required_skill_ids=frozenset(req[i.id]),
             preferred_skill_ids=frozenset(pref[i.id]), work_mode=i.work_mode, city_id=i.city_id,
             stipend_monthly=i.stipend_monthly, duration_months=i.duration_months, deadline=i.deadline,
+            stipend_known=i.source != "greenhouse", duration_known=i.source != "greenhouse",
             is_open=i.status == "open", eligible_degree_ids=frozenset(degrees[i.id]),
             eligible_branch_ids=frozenset(branches[i.id]), eligible_years=frozenset(years[i.id]),
             min_cgpa=float(i.min_cgpa) if i.min_cgpa is not None else None,

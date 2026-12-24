@@ -41,6 +41,9 @@ export default function InternshipDetail() {
   const i = data
   const e = i.explanation
   const canApply = i.eligibility.eligible && !i.applied
+  // An imported posting with no rules does not mean "open to all": the source board just doesn't list them.
+  const unlisted = Boolean(i.external_url) && !i.eligible_degrees.length && !i.eligible_branches.length
+    && !i.eligible_years.length && i.min_cgpa == null
 
   async function toggleSave() {
     setActionError(null)
@@ -89,7 +92,9 @@ export default function InternshipDetail() {
         )}
       </header>
 
-      {i.eligibility.eligible ? (
+      {i.eligibility.eligible && unlisted ? (
+        <Alert kind="info">Eligibility not listed, check the company’s page.</Alert>
+      ) : i.eligibility.eligible ? (
         <Alert kind="success">✓ You meet the eligibility requirements.</Alert>
       ) : i.applied ? (
         <Alert kind="info">
@@ -101,17 +106,27 @@ export default function InternshipDetail() {
         </Alert>
       )}
 
+      {!e && i.eligibility.eligible && (
+        <Alert kind="info">
+          <Link to="/student/profile" className="font-medium underline">Complete your profile</Link> with skills or interests to see your match score.
+        </Alert>
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card lg:col-span-2" aria-labelledby="about">
           <h2 id="about" className="section-title">About the role</h2>
           <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-800">{i.description}</p>
           <h3 className="mt-5 text-sm font-semibold">Eligibility</h3>
-          <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
-            <li>Degrees: {i.eligible_degrees.length ? i.eligible_degrees.map((d) => d.name).join(', ') : 'any'}</li>
-            <li>Branches: {i.eligible_branches.length ? i.eligible_branches.map((b) => b.name).join(', ') : 'any'}</li>
-            <li>Years of study: {i.eligible_years.length ? i.eligible_years.join(', ') : 'any'}</li>
-            <li>Minimum CGPA: {i.min_cgpa ?? 'none'}</li>
-          </ul>
+          {unlisted ? (
+            <p className="mt-1 text-sm text-slate-700">Not listed for this posting.</p>
+          ) : (
+            <ul className="mt-1 list-disc pl-5 text-sm text-slate-700">
+              <li>Degrees: {i.eligible_degrees.length ? i.eligible_degrees.map((d) => d.name).join(', ') : 'any'}</li>
+              <li>Branches: {i.eligible_branches.length ? i.eligible_branches.map((b) => b.name).join(', ') : 'any'}</li>
+              <li>Years of study: {i.eligible_years.length ? i.eligible_years.join(', ') : 'any'}</li>
+              <li>Minimum CGPA: {i.min_cgpa ?? 'none'}</li>
+            </ul>
+          )}
         </section>
 
         <aside className="space-y-6">

@@ -16,6 +16,7 @@ export default function Recommendations() {
     (signal) => api.get('/students/me/recommendations', { signal }).then((r) => r.data), [])
   const [busyId, setBusyId] = useState(null)
   const [actionError, setActionError] = useState(null)
+  const [dismissed, setDismissed] = useState(null) // { item, index } of the last "Not interested", for Undo
 
   async function act(item, action) {
     setBusyId(item.internship.id)
@@ -38,7 +39,16 @@ export default function Recommendations() {
   const onDismiss = (item) =>
     act(item, async () => {
       await api.post(`/internships/${item.internship.id}/dismiss`, {}, { params: { source: 'recommendation' } })
+      setDismissed({ item, index: data.items.indexOf(item) })
       setData((d) => ({ ...d, items: d.items.filter((x) => x !== item) }))
+    })
+
+  const onUndo = () =>
+    act(dismissed.item, async () => {
+      const { item, index } = dismissed
+      await api.delete(`/internships/${item.internship.id}/dismiss`)
+      setData((d) => ({ ...d, items: [...d.items.slice(0, index), item, ...d.items.slice(index)] }))
+      setDismissed(null)
     })
 
   if (loading) return <LoadingState label="Finding your best matches…" heading />
@@ -57,6 +67,12 @@ export default function Recommendations() {
         </Alert>
       )}
       {actionError && <Alert kind="error">{actionError.message}</Alert>}
+      {dismissed && (
+        <Alert kind="info">
+          Removed “{dismissed.item.internship.title}”.{' '}
+          <button type="button" className="font-medium underline" disabled={busyId != null} onClick={onUndo}>Undo</button>
+        </Alert>
+      )}
 
       {data.items.length === 0 ? (
         data.reason === 'PROFILE_INCOMPLETE' ? (

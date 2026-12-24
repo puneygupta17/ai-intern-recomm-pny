@@ -6,11 +6,11 @@ import { useEffect, useId, useState } from 'react'
 
 import api from '../api/client.js'
 
-export default function SkillPicker({ label, selected, onAdd, onRemove, exclude = [], placeholder = 'Type a skill…' }) {
+export default function SkillPicker({ label, selected, onAdd, onRemove, exclude = [], placeholder = 'Type a skill…', busy = false }) {
   const inputId = useId()
   const listId = useId()
   const [query, setQuery] = useState('')
-  const [options, setOptions] = useState([])
+  const [results, setResults] = useState({ q: '', items: [] })
   const [active, setActive] = useState(0)
   const [open, setOpen] = useState(false)
 
@@ -23,7 +23,7 @@ export default function SkillPicker({ label, selected, onAdd, onRemove, exclude 
     const timer = setTimeout(() => {
       api.get('/skills', { params: { q, size: 8 }, signal: controller.signal })
         .then(({ data }) => {
-          setOptions(data.items)
+          setResults({ q, items: data.items })
           setActive(0)
           setOpen(true)
         })
@@ -36,7 +36,8 @@ export default function SkillPicker({ label, selected, onAdd, onRemove, exclude 
   }, [query])
 
   const taken = new Set([...selected.map((s) => s.id), ...exclude])
-  const shown = query.trim() ? options.filter((s) => !taken.has(s.id)) : []
+  const shown = query.trim() ? results.items.filter((s) => !taken.has(s.id)) : []
+  const noMatch = open && results.q === query.trim() && results.items.length === 0
 
   function onChange(event) {
     setQuery(event.target.value)
@@ -44,6 +45,7 @@ export default function SkillPicker({ label, selected, onAdd, onRemove, exclude 
   }
 
   function pick(skill) {
+    if (busy) return // the previous change is still saving
     onAdd(skill)
     setQuery('')
     setOpen(false)
@@ -96,12 +98,18 @@ export default function SkillPicker({ label, selected, onAdd, onRemove, exclude 
           aria-autocomplete="list"
           aria-activedescendant={open && shown[active] ? `${listId}-${shown[active].id}` : undefined}
           value={query}
+          readOnly={busy}
           placeholder={placeholder}
           autoComplete="off"
           onChange={onChange}
           onKeyDown={onKeyDown}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
         />
+        {noMatch && (
+          <p role="status" className="absolute z-20 mt-1 w-full rounded-md border border-slate-200 bg-surface px-3 py-1.5 text-sm text-slate-600 shadow-lg">
+            No match
+          </p>
+        )}
         {open && shown.length > 0 && (
           <ul id={listId} role="listbox" className="absolute z-20 mt-1 max-h-60 w-full overflow-auto rounded-md border border-slate-200 bg-surface py-1 shadow-lg">
             {shown.map((s, i) => (

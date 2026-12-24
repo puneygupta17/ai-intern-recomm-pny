@@ -50,6 +50,25 @@ NON_SOFTWARE_TITLE = re.compile(
     r"chemical|materials?|industrial|mechatronics|machinist|technician|welding|fabrication|quality engineer\w*|"
     r"test engineer\w*|facilities|warehouse|logistics|supply chain)\b", re.IGNORECASE)
 
+# Titles a category's keyword rule wrongly picks up ("RF Design" is not UI/UX; "Sales Engineer" is not backend).
+CATEGORY_EXCLUSIONS: dict[str, re.Pattern] = {
+    "UI/UX Design": re.compile(r"\b(rf|radio frequency|systems? engineer\w*|game|level design\w*|circuit|analog|asic|"
+                               r"sales|support|product manag\w*)\b", re.IGNORECASE),
+    "Backend Development": re.compile(r"\b(rf|radio frequency|radiation|game design\w*|level design\w*|sales|"
+                                      r"(technical|customer|product) support|support engineer\w*|product manag\w*)\b",
+                                      re.IGNORECASE),
+}
+
+# City spellings used by job boards -> our city names (compared in lower case).
+CITY_ALIASES = {"bangalore": "bengaluru", "bombay": "mumbai", "gurgaon": "gurugram", "delhi": "new delhi",
+                "madras": "chennai", "calcutta": "kolkata", "cochin": "kochi"}
+
+# "BS" and "MS" are matched case-sensitively; the words are not.
+_BACHELORS = re.compile(r"(?i:\bbachelor'?s?\b|\bundergrad\w*|\bb\.?tech\b)|\bBS\b|\bB\.S\.|\bBSc\b|\bB\.E\.")
+_PHD = re.compile(r"\bph\.?\s?d\b|\bdoctoral\b", re.IGNORECASE)
+_MASTERS = re.compile(r"(?i:\bmaster['’]?s\b)|\bMS\b|\bM\.S\.|\bMSc\b")
+_MBA = re.compile(r"\bmba\b", re.IGNORECASE)
+
 
 @dataclass(frozen=True)
 class Posting:
@@ -94,14 +113,51 @@ def categorise(title: str, departments: list[str]) -> str | None:
     haystack = " ".join([title, *departments])
     for name, pattern in CATEGORY_RULES:
         if re.search(pattern, haystack, re.IGNORECASE):
+            if excluded_from(name, title):
+                continue
             if name in BROAD_CATEGORIES and NON_SOFTWARE_TITLE.search(title):
                 return None
             return name
     return None
 
 
+def excluded_from(category: str, title: str) -> bool:
+    pattern = CATEGORY_EXCLUSIONS.get(category)
+    return bool(pattern and pattern.search(title))
+
+
+def graduate_degrees(title: str) -> list[str]:
+    """Degrees a graduate-only title asks for; empty (no restriction) if it names none or also takes Bachelor's."""
+    if _BACHELORS.search(title):
+        return []
+    degrees: list[str] = []
+    if _MASTERS.search(title):
+        degrees += ["MCA", "M.Tech"]
+    if _MBA.search(title):
+        degrees.append("MBA")
+    if _PHD.search(title):
+        degrees.append("PhD")
+    return degrees
+
+
+def match_city(location: str, cities: dict[str, int]) -> int | None:
+    """The id of the first of our cities named in the location. `cities` maps lower-case name -> id."""
+    names = {name: cid for name, cid in cities.items()}
+    names.update({alias: cities[name] for alias, name in CITY_ALIASES.items() if name in cities})
+    found = [(m.start(), cid) for name, cid in names.items()
+             if (m := re.search(rf"\b{re.escape(name)}\b", location, re.IGNORECASE))]
+    return min(found)[1] if found else None
+
+
+def work_mode_from_location(location: str) -> str:
+    text = location.lower()
+    if "hybrid" in text:
+        return "hybrid"
+    return "remote" if "remote" in text else "onsite"
+
+
 def work_mode(job: dict, location: str) -> str:
-    """The board's 'Workplace Type' field if it has one, else the word 'remote' in the location."""
+    """Remote or hybrid if the board's 'Workplace Type' field or the location says so, else onsite."""
     for item in job.get("metadata") or []:
         if str(item.get("name", "")).lower() == "workplace type" and item.get("value"):
             value = str(item["value"]).lower()
@@ -109,8 +165,7 @@ def work_mode(job: dict, location: str) -> str:
                 return "remote"
             if "hybrid" in value:
                 return "hybrid"
-            return "onsite"
-    return "remote" if "remote" in location.lower() else "onsite"
+    return work_mode_from_location(location)
 
 
 def _deadline(raw) -> date | None:

@@ -34,6 +34,12 @@ def test_empty_history_and_unknown_items():
     assert m.score({10: 1.0}, [999]).tolist() == [0.0]
 
 
+def test_one_students_own_clicks_give_no_similarity():
+    m = ItemItemModel().fit([(1, 10, 5), (1, 11, 3)], [10, 11])
+    assert not m.sim.any()
+    assert ItemItemModel(min_shared_students=1).fit([(1, 10, 5), (1, 11, 3)], [10, 11]).sim.any()
+
+
 def test_top_contributor():
     m = _model()
     assert m.top_contributor({10: 5.0, 12: 1.0}, 11) == 10

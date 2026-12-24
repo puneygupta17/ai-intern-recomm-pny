@@ -794,7 +794,7 @@ API paths below are relative to `/api/v1`.
 | FR-S-10 | UC-06 | `GET /students/me/skill-gap`; skill-gap aggregator | TC-010 | unit, API |
 | FR-S-11 | UC-07 | `GET /internships` (search, filters, pagination, eligibility labels) | TC-011 | API |
 | FR-S-12 | UC-08 | `PUT`/`DELETE /internships/{id}/save`; `interactions` | TC-012 | API |
-| FR-S-13 | UC-08 | `POST /internships/{id}/dismiss`; `interactions` (hides from recommendations only; does not block applying, design §10.2) | TC-013 | API |
+| FR-S-13 | UC-08 | `POST` and `DELETE /internships/{id}/dismiss`; `interactions` (hides from recommendations only; does not block applying, design §10.2) | TC-013 | API |
 | FR-S-14 | UC-09 | `POST /internships/{id}/applications`; `applications` | TC-014 | API |
 | FR-S-15 | UC-10 | `GET /students/me/applications`, `POST /applications/{id}/withdraw` | TC-015 | API |
 | FR-S-16 | UC-11 | `DELETE /students/me/resume`; resume storage | TC-016 | API |
@@ -917,6 +917,7 @@ The recommender is a pure package, so its tests (`ml/tests/`) run without a data
 | FR-E-02 (skill, semantic and preference scorers), FR-S-05 (preferences used in scoring) | `test_scorers.py` |
 | FR-E-02 (collaborative component), FR-E-05 (company cap) | `test_collaborative_diversify.py` |
 | FR-S-04 (alias resolution), FR-E-09 (dictionary matching on word boundaries), FR-A-05 (alias collisions refused) | `test_skills.py` |
+| FR-E-09 (ambiguous skill names need list context; spacing and columns in PDFs) | `test_skill_context.py` |
 | NFR-11 (feature whitelist), NFR-19 (TF-IDF fallback), FR-E-09 (PDF text), NFR-08 (corrupt or wrong file) | `test_fairness_resume.py` |
 | NFR-24 (same seed gives the same files), generator and engine agree on eligibility | `test_datagen.py` |
 | Evaluation metrics (hand-computed NDCG, precision, recall, AP, coverage), split without leakage | `test_metrics_split.py` |
