@@ -11,3 +11,5 @@ mactores | Mactores
 zeta | Zeta
 Sprinto | Sprinto
 drivetrain | Drivetrain
+omnidesigntech | Omni Design Technologies
+uei | Universal Electronics Inc.
