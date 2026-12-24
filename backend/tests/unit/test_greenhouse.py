@@ -49,7 +49,7 @@ def test_work_mode_prefers_the_workplace_type_field():
 def test_category_heuristic_and_unmatched():
     assert categorise("Machine Learning Intern", []) == "Machine Learning and AI"
     assert categorise("Intern", ["Frontend Platform"]) == "Web Development"
-    assert categorise("Legal Intern, Privacy", ["Legal"]) is None
+    assert categorise("Trainer Intern", ["Training"]) is None
 
 
 def test_fetch_board_reads_name_and_jobs():
@@ -110,3 +110,49 @@ def test_role_text_drops_company_benefits_and_misleading_phrases():
                      "What you'll do\nWork in R&D with our leadership team.\nFun networking events")
     assert "Python" in text and "Java" not in text and "Excel" not in text
     assert "R&D" not in text and "leadership" not in text and "networking" not in text
+
+
+def test_people_sales_operations_product_and_legal_titles():
+    """Titles of real internships in India (Lever, Himalayas and Greenhouse, 24 Dec 2026)."""
+    expected = {
+        "Human Resources": ["HR Intern", "Intern:Intern:Talent Aquisition:Noida", "Technical Recruiter Intern - Remote",
+                            "Talent Acquisition Intern - IT Recruitment", "Talent Operations Intern", "People Ops Intern",
+                            "Onboarding/ BGV Intern - Noida"],
+        "Sales and Business Development": ["Inside Sales Intern", "SDR Intern", "Business Development Associate Intern",
+                                           "Lead Generation Intern", "Sales Operations (Intern)"],
+        "Operations and Customer Success": ["Founder’s Office Intern", "Operation Intern | India | Remote",
+                                            "Associate- Customer Success - Intern", "Data Entry Intern"],
+        "Product and Project Management": ["Product Management Intern", "Project Manager-Internship"],
+        "Legal and Compliance": ["Intern - Legal - Noida", "Risk & Compliance Intern"],
+    }
+    for category, titles in expected.items():
+        for title in titles:
+            assert categorise(title, ["Operations", "Business"]) == category, title
+
+
+def test_people_and_sales_words_do_not_take_technical_or_marketing_titles():
+    assert categorise("HR Analytics Intern", ["HR"]) == "Data Analytics"
+    assert categorise("Software Engineer Intern, Recruiting Tools", []) == "Backend Development"
+    assert categorise("Engineering Intern", ["People"]) == "Backend Development"
+    assert categorise("Marketing & Sales Intern", []) == "Digital Marketing"
+    assert categorise("Security Operations Intern", []) == "Cybersecurity"
+    assert categorise("Security Compliance Intern", []) == "Cybersecurity"
+    assert categorise("Finance Operations Intern", []) == "Business and Finance Analysis"
+    assert categorise("Sales Engineer Intern (Mechanical Engineering)", []) is None
+    assert categorise("IT Intern – Gadget & Tech Support Operations", []) is None
+
+
+def test_titles_the_old_rules_filed_wrongly():
+    assert categorise("React Native Developer Intern", []) == "Mobile App Development"
+    assert categorise("WordPress Developer Intern", []) == "Web Development"
+    assert categorise("Edge Network Engineering Internship", []) == "DevOps and Cloud"
+    assert categorise("Creative Content & AI Intern (India)", []) == "Digital Marketing"
+    assert categorise("Hardware Intern — Robotics & AI", []) == "Embedded Systems and IoT"
+    assert categorise("Java Intern", []) == "Backend Development"
+
+
+def test_role_text_reads_numbered_expectations_and_drops_other_teams():
+    text = role_text("About Us:\nWe sell with Java.\nExpectations/Requirements from the Role:\n1. MS Office\n"
+                     "2. Help our business development teams\nWhy join us:\nLearn leadership")
+    assert "MS Office" in text and "Java" not in text and "leadership" not in text
+    assert "business development" not in text

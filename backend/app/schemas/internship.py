@@ -9,6 +9,10 @@ from .common import CityOut, CompanyRef, RefItem, SkillOut
 
 Source = Literal["recommendation", "search", "saved", "direct"]
 
+# Shown in the API documentation for the two fields that say where an internship is
+CITY_HELP = "India only: a city id from /meta/options. Required unless work_mode is remote."
+WORK_MODE_HELP = "India only: a remote internship must be open to applicants in India."
+
 
 class InternshipSummary(BaseModel):
     id: int
@@ -20,7 +24,7 @@ class InternshipSummary(BaseModel):
     stipend_monthly: int | None  # None for imported postings (not listed on the source board)
     duration_months: int | None
     deadline: date | None
-    source: str  # recruiter | synthetic | greenhouse
+    source: str  # recruiter | synthetic | an import source (app/ingest/sources.py)
     external_url: str | None  # where to apply, for imported postings
     location_text: str | None  # free-text place when an imported posting has no matching city
     required_skills: list[SkillOut]
@@ -125,8 +129,8 @@ class InternshipBase(BaseModel):
     title: str = Field(min_length=3, max_length=150)
     description: str = Field(min_length=50, max_length=5000)
     category_id: int
-    work_mode: Literal["onsite", "remote", "hybrid"]
-    city_id: int | None = None
+    work_mode: Literal["onsite", "remote", "hybrid"] = Field(description=WORK_MODE_HELP)
+    city_id: int | None = Field(default=None, description=CITY_HELP)
     stipend_monthly: int = Field(ge=0, le=1_000_000)
     duration_months: int = Field(ge=1, le=12)
     openings: int = Field(default=1, ge=1, le=1000)
@@ -154,8 +158,8 @@ class InternshipPatch(BaseModel):
     title: str | None = Field(default=None, min_length=3, max_length=150)
     description: str | None = Field(default=None, min_length=50, max_length=5000)
     category_id: int | None = None
-    work_mode: Literal["onsite", "remote", "hybrid"] | None = None
-    city_id: int | None = None
+    work_mode: Literal["onsite", "remote", "hybrid"] | None = Field(default=None, description=WORK_MODE_HELP)
+    city_id: int | None = Field(default=None, description=CITY_HELP)
     stipend_monthly: int | None = Field(default=None, ge=0, le=1_000_000)
     duration_months: int | None = Field(default=None, ge=1, le=12)
     openings: int | None = Field(default=None, ge=1, le=1000)
@@ -171,7 +175,7 @@ class InternshipPatch(BaseModel):
 
 def check_posting_rules(work_mode, city_id, start_date, deadline, required, preferred, years) -> None:
     if work_mode != "remote" and city_id is None:
-        raise ValueError("city_id is required unless the internship is remote")
+        raise ValueError("city_id is required unless the internship is remote; choose a city in India")
     if deadline > start_date:
         raise ValueError("deadline must be on or before start_date")
     if set(required) & set(preferred):

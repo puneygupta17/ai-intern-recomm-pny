@@ -5,7 +5,7 @@
     python scripts/ingest_greenhouse.py --board stripe --dry-run     # fetch and report, change nothing
 
 A board token is the last part of a company's boards.greenhouse.io/<token> address. Only postings whose
-title contains "intern" are kept. Run it again (by hand or from cron) to refresh: postings that left the
+title contains "intern" and that are available in India are kept. Run it again (by hand or from cron) to refresh: postings that left the
 board are closed. Imported postings link to the company's own site to apply.
 """
 

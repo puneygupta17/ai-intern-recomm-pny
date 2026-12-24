@@ -1,0 +1,13 @@
+# Lever sites to import, one "site | Company name" per line. The site is the last part of jobs.lever.co/<site>.
+# Refresh with:  python scripts/ingest_lever.py --sites-file lever_sites.txt
+# Checked 24 Dec 2026: each had at least one internship in India that day.
+Wayground | Wayground (formerly Quizizz)
+weekdayworks | Weekday
+fampay | Fam
+paytm | Paytm
+paytmpayments | Paytm Payments Services
+dozee | Dozee
+mactores | Mactores
+zeta | Zeta
+Sprinto | Sprinto
+drivetrain | Drivetrain

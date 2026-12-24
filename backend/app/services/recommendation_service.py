@@ -30,8 +30,8 @@ from recsys.hybrid import HybridRecommender, RecommendationResult
 from recsys.skills import SkillMatcher
 
 from . import presenters
-from .internship_service import load_internships, saved_ids
-from .features import activity_events, build_vocabulary, load_internship_features, open_condition, skill_entries, student_features
+from .internship_service import load_internships, real_posting, saved_ids, visible_condition
+from .features import activity_events, build_vocabulary, load_internship_features, skill_entries, student_features
 
 log = logging.getLogger("app.recommender")
 
@@ -126,7 +126,8 @@ class RecommendationEngine:
     def rebuild_collaborative(self, db: Session) -> None:
         w = self.config.interaction_weights
         events = [(sid, iid, w[t]) for sid, iid, t in activity_events(db)[0] if t in w]
-        item_ids = list(db.scalars(select(Internship.id).order_by(Internship.id)))
+        # Events on postings outside item_ids are ignored by the model, so demo activity has no influence either
+        item_ids = list(db.scalars(select(Internship.id).where(real_posting()).order_by(Internship.id)))
         titles = dict(db.execute(select(Internship.id, Internship.title)).all())
         model = ItemItemModel(self.config.cf_neighbours, self.config.cf_min_shared_students).fit(events, item_ids)
         with self._lock:
@@ -147,7 +148,7 @@ class RecommendationEngine:
         start = time.perf_counter()
         self._maybe_rebuild_collaborative(db)
         s = self.student(db, profile)
-        candidates = load_internship_features(db, where=open_condition(today))
+        candidates = load_internship_features(db, where=visible_condition(today))
         self.sync_vectors(db, candidates)
         result = self.recommender.recommend(s, candidates, today, n=n)
         latency_ms = int((time.perf_counter() - start) * 1000)

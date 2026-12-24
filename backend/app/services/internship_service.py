@@ -6,6 +6,8 @@ Visibility rules:
 - A student can open the detail page of any PUBLISHED posting (status open or closed), so links from
   "My applications" and "Saved" keep working after a posting closes; eligibility then shows CLOSED/DEADLINE.
   Pending and rejected postings are never visible to students (404).
+- SYNTHETIC demo postings (source 'synthetic') are treated as missing everywhere on the student side, unless
+  the setting SHOW_SYNTHETIC_POSTINGS is on.
 """
 
 from __future__ import annotations
@@ -13,10 +15,12 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Select, delete, func, or_, select
+from sqlalchemy import ColumnElement, Select, and_, delete, func, or_, select, true
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import Conflict, Invalid, NotFound
+from app.ingest.sources import IMPORT_SOURCES
 from app.models import (Application, Branch, Category, City, Company, Degree, Interaction, Internship,
                         InternshipEligibleYear, InternshipSkill, RecruiterProfile, SavedInternship, User)
 from app.schemas.common import PageParams
@@ -36,6 +40,16 @@ VIEW_INTERVAL = timedelta(hours=1)  # FR-E-08: at most one view per student per 
 
 
 # ============================================================================ shared helpers
+def real_posting() -> ColumnElement[bool]:
+    """Query condition that leaves out synthetic demo postings (always true if the setting allows them)."""
+    return true() if get_settings().show_synthetic_postings else Internship.source != "synthetic"
+
+
+def visible_condition(today: date) -> ColumnElement[bool]:
+    """The postings a student can be offered in search and recommendations: open, not expired and real."""
+    return and_(open_condition(today), real_posting())
+
+
 def record_interaction(db: Session, student_id: int, internship_id: int, kind: str, source: str) -> None:
     db.add(Interaction(student_id=student_id, internship_id=internship_id, type=kind, source=source))
 
@@ -82,7 +96,7 @@ def listings(db: Session, s: StudentFeatures, ids: list[int], today: date) -> li
 
 def published_internship(db: Session, internship_id: int) -> Internship:
     i = db.scalar(select(Internship).options(*presenters.INTERNSHIP_LOAD)
-                  .where(Internship.id == internship_id, Internship.status.in_(PUBLISHED)))
+                  .where(Internship.id == internship_id, Internship.status.in_(PUBLISHED), real_posting()))
     if i is None:
         raise NotFound("Internship")
     return i
@@ -94,7 +108,7 @@ def search_query(today: date, q: str | None, category_id: int | None, city_id: i
     stmt = (select(Internship.id)
             .join(RecruiterProfile, RecruiterProfile.user_id == Internship.posted_by_id)
             .join(Company, Company.id == RecruiterProfile.company_id)
-            .where(open_condition(today)))
+            .where(visible_condition(today)))
     if q and q.strip():
         pattern = like_pattern(q.strip())
         stmt = stmt.where(or_(Internship.title.ilike(pattern, escape="\\"),
@@ -109,9 +123,9 @@ def search_query(today: date, q: str | None, category_id: int | None, city_id: i
     if min_stipend is not None:
         # Imported postings do not state a stipend or duration (the columns hold placeholders): unknown values
         # are kept in the results, not treated as failing the filter.
-        stmt = stmt.where(or_(Internship.stipend_monthly >= min_stipend, Internship.source == "greenhouse"))
+        stmt = stmt.where(or_(Internship.stipend_monthly >= min_stipend, Internship.source.in_(IMPORT_SOURCES)))
     if max_duration is not None:
-        stmt = stmt.where(or_(Internship.duration_months <= max_duration, Internship.source == "greenhouse"))
+        stmt = stmt.where(or_(Internship.duration_months <= max_duration, Internship.source.in_(IMPORT_SOURCES)))
     if skill_id is not None:
         stmt = stmt.where(Internship.id.in_(select(InternshipSkill.internship_id)
                                             .where(InternshipSkill.skill_id == skill_id)))
@@ -205,7 +219,7 @@ def saved_list(db: Session, engine: RecommendationEngine, user: User, paging: Pa
     s = engine.student(db, load_profile(db, user))
     stmt = (select(SavedInternship.internship_id)
             .join(Internship, Internship.id == SavedInternship.internship_id)
-            .where(SavedInternship.student_id == user.id, Internship.status.in_(PUBLISHED)))
+            .where(SavedInternship.student_id == user.id, Internship.status.in_(PUBLISHED), real_posting()))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     ids = list(db.scalars(stmt.order_by(SavedInternship.saved_at.desc(), SavedInternship.internship_id.desc())
                           .offset(paging.offset).limit(paging.size)))
@@ -262,7 +276,7 @@ def _apply_fields(db: Session, i: Internship, values: dict, today: date, deadlin
         raise Invalid("Some fields are invalid.",
                       details=[{"field": "deadline", "message": "deadline cannot be in the past"}])
     require_row(db, Category, values["category_id"], "category_id")
-    require_row(db, City, values["city_id"], "city_id")
+    require_row(db, City, values["city_id"], "city_id")  # the cities table holds Indian cities only
     linked = {s.skill_id for s in i.skills}
     require_skills(db, values["required_skill_ids"], "required_skill_ids", already_linked=linked)
     require_skills(db, values["preferred_skill_ids"], "preferred_skill_ids", already_linked=linked)

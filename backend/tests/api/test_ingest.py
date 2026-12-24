@@ -2,7 +2,7 @@
 
 from sqlalchemy import select
 
-from app.models import Internship, User
+from app.models import Company, Internship, User
 from app.services.features import skill_entries
 from app.services.ingest_service import import_board
 from scripts.backfill_imports import backfill
@@ -11,7 +11,7 @@ from tests.conftest import TODAY
 from tests.helpers import error_code, ok
 
 
-def gh(job_id, title="Data Analyst Intern", content="Work with SQL and Python on dashboards.", location="Remote",
+def gh(job_id, title="Data Analyst Intern", content="Work with SQL and Python on dashboards.", location="Remote - India",
        **over):
     return {"id": job_id, "title": title, "absolute_url": f"https://boards.example/jobs/{job_id}",
             "location": {"name": location}, "departments": [], "metadata": None, "application_deadline": None,
@@ -49,7 +49,7 @@ def test_rerun_updates_instead_of_duplicating_and_closes_removed_postings(db):
 
 def test_postings_that_cannot_be_matched_are_skipped_with_a_reason(db):
     r = run(db, [gh(1, content="We value curiosity and kindness."),  # no recognised skill
-                 gh(2, title="Legal Intern", content="SQL"),  # no category
+                 gh(2, title="Trainer Intern", content="SQL"),  # no category
                  gh(3, content=""),
                  gh(4, application_deadline="2020-01-01T00:00:00Z")])
     assert r.created == 0
@@ -105,4 +105,37 @@ def test_backfill_applies_the_rules_to_stored_rows_and_is_idempotent(db):
     first = backfill(db, matcher)
     db.commit()
     assert (first["degrees"], first["city"], first["work mode"]) == (1, 1, 1)
+    assert dict(backfill(db, matcher)) == {"checked": 1}
+
+
+def test_only_postings_available_in_india_are_imported(db):
+    r = run(db, [gh(1, location="Bengaluru, India; London"), gh(2, location="Remote"), gh(3, location="Remote - US"),
+                 gh(4, location="Indianapolis, IN"), gh(5, location="Hyderabad, Pakistan; Mumbai"),
+                 gh(6, location="Remote", offices=[{"name": "India", "location": None}])])
+    assert (r.seen, r.created) == (6, 3) and dict(r.skipped) == {"not in India": 3}
+    rows = {i.external_id: i for i in db.scalars(select(Internship))}
+    assert set(rows) == {"1", "5", "6"}
+    assert rows["1"].city.name == "Bengaluru" and rows["5"].city.name == "Mumbai"  # not Hyderabad
+    assert rows["6"].location_text == "Remote; India"
+
+
+def test_an_imported_posting_that_leaves_india_is_closed(db):
+    run(db, [gh(1, location="Pune, India")])
+    r = run(db, [gh(1, location="London")])
+    assert (r.updated, r.closed, r.skipped["not in India"]) == (0, 1, 1)
+    assert db.scalar(select(Internship.status)) == "closed"
+
+
+def test_a_board_without_accepted_postings_leaves_no_company_or_account(db):
+    r = run(db, [gh(1, location="London"), gh(2, title="Trainer Intern")])
+    assert r.created == 0 and r.company == "Acme Corp"
+    assert db.scalars(select(Company)).all() == [] and db.scalars(select(User)).all() == []
+
+
+def test_backfill_closes_stored_postings_outside_india(db):
+    run(db, [gh(1)])
+    db.scalar(select(Internship)).location_text = "Berlin, Germany"
+    db.commit()
+    matcher = SkillMatcher(skill_entries(db))
+    assert dict(backfill(db, matcher)) == {"checked": 1, "closed (not in India)": 1}
     assert dict(backfill(db, matcher)) == {"checked": 1}

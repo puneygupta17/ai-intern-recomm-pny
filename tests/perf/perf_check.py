@@ -65,6 +65,7 @@ def prepare() -> None:
     subprocess.run(["dropdb", "--if-exists", DB_NAME], check=True)
     subprocess.run(["createdb", "-O", owner, DB_NAME], check=True)
     env = {**os.environ, "DATABASE_URL": url, "ADMIN_PASSWORD": demo_password(), "HF_HUB_OFFLINE": "1"}
+    # seed.py accepts this database because it is local and is not the development database
     for command in ([sys.executable, "-m", "alembic", "-x", f"url={url}", "upgrade", "head"],
                     [sys.executable, "scripts/seed.py", "--students", "500", "--internships", "1000"],
                     [sys.executable, "scripts/create_admin.py", "--email", ADMIN_EMAIL]):
@@ -132,7 +133,8 @@ def two_page_resume() -> bytes:
 
 def measure(n: int) -> dict:
     password = demo_password()
-    env = {**os.environ, "DATABASE_URL": perf_db_url(), "HF_HUB_OFFLINE": "1", "EMBEDDER": os.environ.get("EMBEDDER", "minilm")}
+    env = {**os.environ, "DATABASE_URL": perf_db_url(), "HF_HUB_OFFLINE": "1", "EMBEDDER": os.environ.get("EMBEDDER", "minilm"),
+           "SHOW_SYNTHETIC_POSTINGS": "1"}  # the server hides demo postings otherwise, and there would be nothing to measure
     log = (OUT / "server.log").open("w")  # a file, not a pipe: an unread pipe fills up and blocks the server
     server = subprocess.Popen([sys.executable, "-m", "uvicorn", "app.main:app", "--port", str(PORT), "--log-level", "warning"],
                               cwd=BACKEND, env=env, stdout=log, stderr=subprocess.STDOUT)

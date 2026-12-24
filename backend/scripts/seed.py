@@ -10,6 +10,10 @@ and typos are dropped, as they would be for real input. The generator's hidden_*
 
 All demo accounts share one password: DEMO_PASSWORD from the environment, or asked for interactively.
 Refuses to run if the database already has internships (with --if-empty it exits successfully instead).
+Also refuses the real development database (intern_rec) and any database that is not on this machine, because
+demo data must not reach the real site; --allow-real-database overrides this. Use a database of its own:
+    DATABASE_URL=postgresql+psycopg://…@localhost:5432/intern_rec_demo python scripts/seed.py
+The API hides synthetic postings from students unless SHOW_SYNTHETIC_POSTINGS=1 is set for the server.
 """
 
 from __future__ import annotations
@@ -24,8 +28,9 @@ from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import select
+from sqlalchemy.engine import make_url
 
-from app.core.config import REPO_ROOT
+from app.core.config import REPO_ROOT, get_settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal
 from app.models import (Application, ApplicationStatusHistory, Branch, Category, City, Company, Degree, Interaction,
@@ -36,6 +41,8 @@ from recsys.skills import SkillMatcher
 
 DATA = REPO_ROOT / "data" / "processed" / "synthetic"
 DOMAIN = "demo.example"
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
+REAL_DATABASE = "intern_rec"  # the development database (real postings); its backups are intern_rec_backup_*
 
 
 def ids(field: str) -> list[int]:
@@ -47,13 +54,29 @@ def read(name: str) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+def refusal(database_url: str) -> str | None:
+    """Why demo data must not go into this database, or None if it may. The URL is never printed (password)."""
+    url = make_url(database_url)
+    if url.host not in LOCAL_HOSTS or "host" in url.query or "hostaddr" in url.query:
+        return "the database is not on this machine"
+    if url.database == REAL_DATABASE or (url.database or "").startswith(f"{REAL_DATABASE}_backup"):
+        return f"'{url.database}' holds real data"
+    return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Load synthetic demo data")
     parser.add_argument("--students", type=int, default=100)
     parser.add_argument("--internships", type=int, default=300)
     parser.add_argument("--if-empty", action="store_true",
                         help="exit successfully, changing nothing, if the database already has internships (container start-up)")
+    parser.add_argument("--allow-real-database", action="store_true",
+                        help="load the demo data even into the development database or one on another machine")
     args = parser.parse_args()
+    reason = None if args.allow_real_database else refusal(get_settings().database_url)
+    if reason:
+        print(f"refused: {reason}; synthetic data was not loaded (see --allow-real-database)", file=sys.stderr)
+        return 0 if args.if_empty else 1  # 0: a container start-up must go on without the demo data
     if args.if_empty:
         with SessionLocal() as db:
             if db.scalar(select(Internship.id).limit(1)) is not None:

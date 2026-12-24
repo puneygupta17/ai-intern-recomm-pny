@@ -16,9 +16,12 @@ from datetime import date, datetime
 
 import httpx
 
+from app.ingest.india import india_part, location_text
+
 API = "https://boards-api.greenhouse.io/v1/boards"
 TIMEOUT_SECONDS = 30
 MAX_DESCRIPTION_CHARS = 10_000
+MAX_LOCATION_CHARS = 200  # the size of internships.location_text
 
 _INTERN = re.compile(r"\bintern(ship)?s?\b", re.IGNORECASE)
 _HIGH_SCHOOL = re.compile(r"\bhigh[\s-]?school\b", re.IGNORECASE)
@@ -31,20 +34,45 @@ CATEGORY_RULES: list[tuple[str, str]] = [
     ("Data Science", r"\bdata scien"),
     ("Data Analytics", r"\b(data analy|analytics|business intelligence|bi analyst)"),
     ("Cybersecurity", r"\b(security|cyber|infosec)\b"),
-    ("DevOps and Cloud", r"\b(devops|cloud|sre|site reliability|infrastructure|platform reliability)\b"),
+    ("DevOps and Cloud", r"\b(devops|cloud|sre|site reliability|infrastructure|platform reliability|azure|aws|"
+                         r"network engineer\w*|systems? administrat\w*)\b"),
     ("UI/UX Design", r"\b(ux|ui|product design|designer|design)\b"),
-    ("Mobile App Development", r"\b(mobile|ios|android)\b"),
+    ("Mobile App Development", r"\b(mobile|ios|android|react native|flutter)\b"),
     ("Embedded Systems and IoT", r"\b(embedded|firmware|iot|hardware)\b"),
-    ("Web Development", r"\b(front.?end|web|full.?stack)\b"),
-    ("Backend Development", r"\b(back.?end|software|engineer|engineering|developer|platform)\b"),
-    ("Digital Marketing", r"\b(marketing|growth|brand|content|seo|social media)\b"),
+    ("Web Development", r"\b(front.?end|web|full.?stack|wordpress)\b"),
+    ("Backend Development", r"\b(back.?end|software|engineer|engineering|developer|platform|java)\b"),
+    ("Digital Marketing", r"\b(marketing|growth|brand|content|seo|social media|copywrit\w*|public relations|"
+                          r"video edit\w*|youtube|ai visibility)\b"),
     ("Business and Finance Analysis", r"\b(finance|financial|business|strategy|accounting|analyst|operations)\b"),
+]
+
+_TECHNICAL = r"engineer\w*|developer|software|analytics|data (?!entry)\w*|machine learning"
+
+# People, sales, operations, product and legal roles: (category, pattern, words that rule it out). They are checked
+# first and on the title only, because departments are often broad ("Operations", "Business") or name the team that is
+# served. A title ruled out here ("HR Analytics Intern", "Sales Engineer Intern") goes on to CATEGORY_RULES.
+TITLE_RULES: list[tuple[str, str, str]] = [
+    ("Human Resources", r"\b(talent ac?quisition|recruiter)\b", r"\b(engineer|developer) intern\b"),
+    ("Human Resources", r"\b(hr|human resources?|recruit(ment|ing)|talent (operations|management)|"
+                        r"people (operations|ops|partner|team)|interview coordinat\w*|bgv|background verification)\b",
+     rf"\b({_TECHNICAL})\b"),
+    ("Sales and Business Development", r"\b(sales|business development|sdr|bdr|lead generation)\b",
+     rf"\b({_TECHNICAL}|marketing)\b"),
+    ("Legal and Compliance", r"\b(legal|paralegal|law|company secretary|secretarial|compliance)\b",
+     rf"\b({_TECHNICAL}|security|cyber\w*)\b"),
+    ("Product and Project Management", r"\b(product|project|program) manage(r|ment)\b",
+     rf"\b({_TECHNICAL}|marketing|construction)\b"),
+    ("Operations and Customer Success", r"\b(operations?|(customer|client|community|candidate) (success|support)|"
+                                        r"founder['’]?s['’]? office|data entry)\b",
+     rf"\b({_TECHNICAL}|marketing|content|finance|financial|strategy|analyst|analysis|security|cloud|network|"
+     r"infrastructure|platform|ml|ai|it|tech|devops|design)\b"),
 ]
 
 
 # Physical-engineering and plant roles. The broad keyword rules ("engineer", "operations", ...) would otherwise file
-# "Mechanical Engineering Intern" under Backend Development, so for the two broad categories these titles are skipped.
-BROAD_CATEGORIES = {"Backend Development", "Business and Finance Analysis"}
+# "Mechanical Engineering Intern" under Backend Development, so for the broad categories these titles are skipped.
+BROAD_CATEGORIES = {"Backend Development", "Business and Finance Analysis", "Product and Project Management",
+                    "Operations and Customer Success"}
 NON_SOFTWARE_TITLE = re.compile(
     r"\b(mechanical|electrical|electronics?|manufacturing|propulsion|aerospace|avionics|structur\w*|thermal|civil|"
     r"chemical|materials?|industrial|mechatronics|machinist|technician|welding|fabrication|quality engineer\w*|"
@@ -52,10 +80,14 @@ NON_SOFTWARE_TITLE = re.compile(
 
 # Titles a category's keyword rule wrongly picks up ("RF Design" is not UI/UX; "Sales Engineer" is not backend).
 CATEGORY_EXCLUSIONS: dict[str, re.Pattern] = {
+    # Content, hardware and analytics roles that only mention AI.
+    "Machine Learning and AI": re.compile(r"\b(creative content|hardware intern\w*|data analytics (&|and) ai|"
+                                          r"ai visibility)\b", re.IGNORECASE),
+    "Business and Finance Analysis": re.compile(r"\b(it intern|tech support)\b", re.IGNORECASE),
     "UI/UX Design": re.compile(r"\b(rf|radio frequency|systems? engineer\w*|game|level design\w*|circuit|analog|asic|"
                                r"sales|support|product manag\w*)\b", re.IGNORECASE),
     "Backend Development": re.compile(r"\b(rf|radio frequency|radiation|game design\w*|level design\w*|sales|"
-                                      r"(technical|customer|product) support|support engineer\w*|product manag\w*)\b",
+                                      r"(technical|customer|product) support|support engineer\w*|product manag\w*|ai visibility)\b",
                                       re.IGNORECASE),
 }
 
@@ -110,6 +142,10 @@ def html_to_text(escaped: str) -> str:
 
 
 def categorise(title: str, departments: list[str]) -> str | None:
+    """Our category for a posting, or None if no rule fits (the importer then skips it)."""
+    for name, pattern, ruled_out in TITLE_RULES:
+        if re.search(pattern, title, re.IGNORECASE) and not re.search(ruled_out, title, re.IGNORECASE):
+            return None if name in BROAD_CATEGORIES and NON_SOFTWARE_TITLE.search(title) else name
     haystack = " ".join([title, *departments])
     for name, pattern in CATEGORY_RULES:
         if re.search(pattern, haystack, re.IGNORECASE):
@@ -177,14 +213,23 @@ def _deadline(raw) -> date | None:
         return None
 
 
+def office_locations(job: dict) -> list[str]:
+    """The places of the offices the job is attached to: each office's address if it has one, else its name."""
+    offices = job.get("offices") or []
+    return [text for o in offices if (text := (o.get("location") or o.get("name") or "").strip())]
+
+
 def parse_job(job: dict) -> Posting | None:
     """A Posting for an internship job, or None for any other job or a job without an id, title or link."""
     title = (job.get("title") or "").strip()
     if not title or not is_internship(title) or job.get("id") is None or not job.get("absolute_url"):
         return None
     location = ((job.get("location") or {}).get("name") or "").strip()
+    location = location_text(location, office_locations(job), MAX_LOCATION_CHARS)
+    # For a job in several countries, "Remote, US; Pune, India" is an onsite job for a student in India.
+    mode = work_mode(job, india_part(location) or location)
     departments = [d.get("name", "") for d in job.get("departments") or []]
     return Posting(
         external_id=str(job["id"]), title=title[:150], description=html_to_text(job.get("content", ""))[:MAX_DESCRIPTION_CHARS],
-        url=job["absolute_url"][:500], location_text=location[:200], work_mode=work_mode(job, location),
+        url=job["absolute_url"][:500], location_text=location, work_mode=mode,
         category_name=categorise(title, departments), deadline=_deadline(job.get("application_deadline")))

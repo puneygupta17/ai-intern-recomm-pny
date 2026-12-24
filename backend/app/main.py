@@ -22,6 +22,8 @@ from app.routers import admin, applications, auth, health, internships, meta, re
 from app.services.recommendation_service import RecommendationEngine
 
 API_PREFIX = "/api/v1"
+API_DESCRIPTION = ("API of the intern&INTERN website. The service covers India only: it lists internships located "
+                   "in India, or remote internships that are open to applicants in India.")
 MULTIPART_OVERHEAD = 64 * 1024  # room for the multipart boundaries and headers around the file
 
 
@@ -38,8 +40,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.engine = engine
         yield
 
-    app = FastAPI(title="AI-Based Internship Recommendation System", version="1.0.0", lifespan=lifespan,
-                  docs_url="/docs", openapi_url="/openapi.json")
+    app = FastAPI(title="AI-Based Internship Recommendation System", version="1.0.0",
+                  description=API_DESCRIPTION, lifespan=lifespan, docs_url="/docs", openapi_url="/openapi.json")
     app.state.login_throttle = LoginThrottle(settings.login_max_failures, settings.login_window_seconds)
 
     install_error_handlers(app)

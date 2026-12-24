@@ -8,6 +8,7 @@ from sqlalchemy import (BigInteger, CheckConstraint, Column, Date, DateTime, For
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, CreatedAt, Timestamps, one_of
+from app.ingest.sources import IMPORT_SOURCES
 
 from .recruiter import RecruiterProfile
 from .reference import Branch, Category, City, Degree
@@ -16,9 +17,9 @@ from .skill import Skill
 INTERNSHIP_WORK_MODES = ("onsite", "remote", "hybrid")
 POSTING_STATUSES = ("pending_approval", "open", "rejected", "closed")
 # Where a posting came from. "recruiter" = posted on this site; "synthetic" = demo data (scripts/seed.py);
-# "greenhouse" = imported from a public Greenhouse job board (design §10.2, data ingestion).
-POSTING_SOURCES = ("recruiter", "synthetic", "greenhouse")
-IMPORTED_SOURCES = ("greenhouse",)
+# the others are imported from outside job sources (app/ingest/sources.py; design §10.2, data ingestion).
+POSTING_SOURCES = ("recruiter", "synthetic", *IMPORT_SOURCES)
+_IMPORTED_SQL = "source IN ({})".format(", ".join(f"'{s}'" for s in IMPORT_SOURCES))
 IMPORTANCE = ("required", "preferred")
 
 internship_eligible_degrees = Table(
@@ -41,8 +42,8 @@ class Internship(Timestamps, Base):
     __table_args__ = (
         one_of("work_mode", INTERNSHIP_WORK_MODES),
         one_of("source", POSTING_SOURCES),
-        CheckConstraint("work_mode = 'remote' OR city_id IS NOT NULL OR source = 'greenhouse'", name="city_unless_remote"),
-        CheckConstraint("source <> 'greenhouse' OR (external_id IS NOT NULL AND external_url IS NOT NULL)",
+        CheckConstraint(f"work_mode = 'remote' OR city_id IS NOT NULL OR {_IMPORTED_SQL}", name="city_unless_remote"),
+        CheckConstraint(f"NOT ({_IMPORTED_SQL}) OR (external_id IS NOT NULL AND external_url IS NOT NULL)",
                         name="imported_has_link"),
         UniqueConstraint("source", "external_id"),
         CheckConstraint("stipend_monthly >= 0", name="stipend_monthly"),
@@ -90,7 +91,7 @@ class Internship(Timestamps, Base):
     @property
     def is_imported(self) -> bool:
         """Imported postings are applied for on the source site; stipend, duration and start are placeholders."""
-        return self.source in IMPORTED_SOURCES
+        return self.source in IMPORT_SOURCES
 
     @property
     def eligible_years(self) -> list[int]:

@@ -141,7 +141,7 @@ def load_internship_features(db: Session, where=None, ids: Iterable[int] | None 
             category_id=i.category_id, required_skill_ids=frozenset(req[i.id]),
             preferred_skill_ids=frozenset(pref[i.id]), work_mode=i.work_mode, city_id=i.city_id,
             stipend_monthly=i.stipend_monthly, duration_months=i.duration_months, deadline=i.deadline,
-            stipend_known=i.source != "greenhouse", duration_known=i.source != "greenhouse",
+            stipend_known=not i.is_imported, duration_known=not i.is_imported,
             is_open=i.status == "open", eligible_degree_ids=frozenset(degrees[i.id]),
             eligible_branch_ids=frozenset(branches[i.id]), eligible_years=frozenset(years[i.id]),
             min_cgpa=float(i.min_cgpa) if i.min_cgpa is not None else None,

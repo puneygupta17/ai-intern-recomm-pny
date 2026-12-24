@@ -31,6 +31,10 @@ class Settings(BaseSettings):
     # Imported postings expire this many days after the last import that saw them (no scheduler, design §9.5)
     ingest_ttl_days: int = 30
 
+    # SYNTHETIC demo postings (scripts/seed.py) are hidden from students unless this is on. Leave it off on the
+    # real site; it exists for the performance check and local demos, which use databases of their own.
+    show_synthetic_postings: bool = False
+
     app_timezone: str = "Asia/Kolkata"
     # Folder of the built React app, if this process should serve it too (one-container hosting)
     frontend_dist: Path | None = None

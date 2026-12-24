@@ -1,0 +1,22 @@
+# source | token | Company name. Each had an India internship on 24 Dec 2026.
+# Import with:  python scripts/ingest_small_boards.py --boards-file small_boards.txt
+ashby | airbound | Airbound
+ashby | cynlr | CynLr
+ashby | certa | Certa
+ashby | interview-kickstart | Interview Kickstart
+ashby | reo-dev | Reo.Dev
+ashby | pramaana-labs | Pramaana Labs
+ashby | humanarchive | Human Archive
+ashby | atlys | Atlys
+workable | bestex-research | BestEx Research
+workable | richpanel-1 | Richpanel
+workable | seekho | Seekho
+workable | lokal-app | Lokal App
+workable | prox-works | Proximity Works
+workable | maxwellenergy | Maxwell Energy System Pvt Ltd
+workable | lakshyadigitalglobal | Lakshya Digital
+workable | weekday-1 | Weekday AI
+workable | innovaccer-analytics | Innovaccer Analytics
+workable | a2mac1 | A2MAC1
+recruitee | hudsonmanpower | Hudson Manpower
+recruitee | tether | Tether Operations Limited
