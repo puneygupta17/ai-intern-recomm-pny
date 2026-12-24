@@ -353,9 +353,9 @@ Results of the last full run on 24 December 2026:
 |---|---|---|---|---|
 | Recommender | 139 | 139 | 0 | 0 |
 | Backend | 350 | 350 | 0 | 0 |
-| Frontend components | 141 | 138 | 0 | 3 |
-| Browser, layout, accessibility, security, rules, code quality and dashboard | 362 | 362 | 0 | 0 |
-| **Total** | **992** | **989** | **0** | **3** |
+| Frontend components | 142 | 139 | 0 | 3 |
+| Browser, layout, accessibility, security, rules, code quality and dashboard | 392 | 392 | 0 | 0 |
+| **Total** | **1,023** | **1,020** | **0** | **3** |
 
 The three skipped tests need a separately started server. The browser suites cover the same roles.
 

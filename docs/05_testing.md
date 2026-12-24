@@ -4,7 +4,7 @@
 
 This document covers the test plan, the 78 test cases planned in the traceability matrix (TC-001 to TC-078), the required edge cases, security and performance testing, coverage, defects, and a user-acceptance (UAT) form to give real users.
 
-Every number below comes from a real run on 8 Dec 2026, except the browser checks (TC-059, TC-060, §6) and defects D-07 to D-15, which come from the QA suites on 24 Dec 2026. All data used in testing is **synthetic** (the Phase 4 generator or test fixtures). There are no real users, real resumes or survey responses yet. Items that need them are marked *Not run* and listed in §10.
+Every number below comes from a real run on 8 Dec 2026, except the browser checks (TC-059, TC-060, §6) and defects D-07 to D-16, which come from the QA suites and a phone review on 24 Dec 2026. All data used in testing is **synthetic** (the Phase 4 generator or test fixtures). There are no real users, real resumes or survey responses yet. Items that need them are marked *Not run* and listed in §10.
 
 ---
 
@@ -174,7 +174,7 @@ Test names are the pytest or Vitest names, so a reader can find each one with `g
 | TC-056 | NFR-12 | See TC-017. (API `test_delete_account_removes_everything`) | No rows or files left | As expected | Pass |
 | TC-057 | NFR-13 | Delete a resume and check the disk. (API `test_download_and_delete_resume`, `test_replacing_a_resume_deletes_the_old_file`) | File and record removed | As expected | Pass |
 | TC-058 | NFR-14 | Log requests carrying passwords and tokens; check that resume text is not stored. (API `test_passwords_and_tokens_never_reach_the_logs`, `test_resume_text_is_not_stored_anywhere`; unit `test_redaction_removes_secrets_nfr14[*]`) | No password, token or resume text in the logs | As expected; see also TC-048 for the performance-run log | Pass |
-| TC-059 | NFR-15 | Open every page at 360, 768 and 1440 px (§6). | No horizontal scrolling | 29 pages at 3 widths: none scrolls sideways and no control is cut off (87 checks, 24 Dec 2026), after fixing D-11 | Pass |
+| TC-059 | NFR-15 | Open every page at 360, 768 and 1440 px (§6). | No horizontal scrolling | 29 pages at 3 widths: none scrolls sideways and no control is cut off (87 checks, 24 Dec 2026), after fixing D-11. As a phone (360 px, touch): 30 more checks | Pass |
 | TC-060 | NFR-16 | Keyboard-only walk-through; Lighthouse accessibility on the main pages (§6). (UI part: `components` › SkillPicker keyboard, ScoreBreakdown text, Modal; `staffPages` › AdminPanel arrow keys) | Everything reachable by keyboard; visible focus; labels; Lighthouse ≥ 90 | UI part passes. In the browser (24 Dec 2026): the 3 keyboard walk-throughs pass with visible focus, and axe-core finds no serious or critical WCAG A/AA violation on 26 pages in light and dark mode, after fixing D-12. **Lighthouse not run, so no score** | Pass, gap noted |
 | TC-061 | NFR-17 | Render each data view while loading, empty and failing. (UI `useApi.test.jsx`, `studentPages` › Recommendations "offers a retry", Saved "Nothing saved yet") | Loading, empty and error states exist | As expected for the views tested; they share `useApi` and the same state components | Pass |
 | TC-062 | NFR-18 | UAT: a new student goes from registration to recommendations (§9). | ≤ 5 minutes without help | — | **Not run** (real users needed) |
@@ -249,6 +249,7 @@ All npm versions in `frontend/package.json` are exact, and `package-lock.json` i
 | Check | How | Result |
 |---|---|---|
 | **NFR-15, layout** (`test_layout.py`) | 29 pages (all public, student, recruiter and admin pages, the five admin tabs, and the 404 page) at 360, 768 and 1440 px. Fails if a page scrolls sideways or a visible control lies outside the screen | 87 of 87 pass. The first run found four pages that scrolled at 360 px (D-11, fixed) |
+| **NFR-15, phone** (`test_layout.py`) | The same 29 pages at 360 px with touch emulated: field text of at least 16 px (iOS zooms in below that), buttons and fields at least 44 px tall, no table wider than the screen. In landscape, the menu scrolls to "Log out" and the page behind it stays still | 30 of 30 pass, after fixing D-16. Emulated in Chromium; no real phone or Safari was used |
 | **NFR-16, keyboard** (`test_a11y.py`) | Without a mouse: a student logs in, opens a recommendation, saves it, applies with a note and logs out; a recruiter moves an applicant to *under review*; an admin rejects a posting with a reason. Focus must stay visible, and dialogs must give it back | 3 of 3 pass |
 | **NFR-16, axe-core 4.14.1** (`test_a11y.py`) | WCAG 2.0 and 2.1 A and AA rules on 26 pages, in light and dark mode. Fails on a serious or critical violation | 52 of 52 pass. The first run found the violations in D-12 (fixed) |
 | **NFR-16, Lighthouse ≥ 90** | Lighthouse (Accessibility only) on the landing page, recommendations, internship detail, applicants and the admin panel | **Not run.** axe-core stands in for it, but it gives no score, so the ≥ 90 target is not confirmed |
@@ -306,6 +307,7 @@ Defects found by testing, from Phase 6 onwards. Each has a regression test.
 | D-13 | QA dashboard, security and rules tests | Numbers too large for their column, or text with a NUL character, gave 500 | Low (nothing saved or leaked) | The database's `DataError` is answered with 422 `VALIDATION_ERROR` and logged | `test_platform.py` `test_values_the_database_cannot_hold_are_422`; `qa/tests/test_security.py` |
 | D-14 | QA dashboard, sign-in tests | A session opened in the same second as a password reset stayed valid, because token times were whole seconds | Low | The token's `iat` keeps its fraction | `test_password_reset.py` `test_a_reset_in_the_same_second_as_the_login_still_ends_the_session` |
 | D-15 | QA dashboard, sign-in tests | The 404 page had no `<h1>` | Low (accessibility) | `EmptyState` takes a `heading`; the 404 page uses `h1` | `test_e2e_public.py` 404 test (checks the heading level) |
+| D-16 | Phone review of every page (TC-059) | On phones, table actions (Withdraw, Edit, Close, Deactivate) were off-screen, the search filters filled the first screen, fields made iOS zoom in, and many buttons were under 44 px | Medium | `table-stack`, a Filters button, and touch sizes in `index.css` (design §10.2) | `test_layout.py` `test_page_suits_a_phone`, `test_phone_menu_reaches_log_out_and_locks_the_page` |
 
 No defects were found in the backend or the recommender in Phase 7. The new access matrix and the new frontend tests all passed on their first run. To check that the access matrix can fail, one endpoint was deliberately weakened and then restored; the matrix caught it (TC-050).
 

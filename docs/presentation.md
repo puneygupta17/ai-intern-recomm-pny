@@ -106,10 +106,10 @@ Numbers come from [`04_evaluation.md`](04_evaluation.md), [`05_testing.md`](05_t
 **Say:** I am not claiming that the hybrid is the most accurate model. It ties with collaborative filtering, covers more of the catalogue, and can explain itself through skills and preferences.
 
 ### Slide 12. Testing and performance
-- 992 automated tests: 989 pass, 3 skipped, 0 fail (24 December 2026)
+- 1,023 automated tests: 1,020 pass, 3 skipped, 0 fail (24 December 2026)
 - 78 test cases: 73 pass, 3 pass with a gap, 2 not run
 - Recommendations over 1,000 internships: 143 ms at the 95th percentile (target 2 s; laptop, one user, measured 8 December 2026 before the current weights)
-- Browser and security tests led to 9 of the 15 recorded defects
+- Browser and security tests led to 9 of the 16 recorded defects
 
 **Say:** Backend coverage was already 98.9 %, and browser tests still found real bugs. Coverage does not show that the parts work together.
 

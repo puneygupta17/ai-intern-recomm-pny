@@ -112,7 +112,7 @@ DEMO_PASSWORD=… python tests/perf/perf_check.py --prepare && DEMO_PASSWORD=…
 ruff check ml backend tests && (cd frontend && npm run lint)
 ```
 
-Last full run (24 Dec 2026): **992 tests**, 989 passed and 3 skipped (live tests that need a running server). `run_all.py` runs 630 of them; the other 362 are the browser, accessibility, security and rules suites of the [QA dashboard](qa/README.md). Backend line coverage was 98.9 % when last measured (8 Dec 2026). Every protected endpoint is checked without a token and with each role (208 access checks). The test plan, the 78 test cases and the UAT form are in [`docs/05_testing.md`](docs/05_testing.md).
+Last full run (24 Dec 2026): **1,023 tests**, 1,020 passed and 3 skipped (live tests that need a running server). `run_all.py` runs 631 of them; the other 392 are the browser, accessibility, security and rules suites of the [QA dashboard](qa/README.md). Backend line coverage was 98.9 % when last measured (8 Dec 2026). Every protected endpoint is checked without a token and with each role (208 access checks). The test plan, the 78 test cases and the UAT form are in [`docs/05_testing.md`](docs/05_testing.md).
 
 ## Results (synthetic data)
 

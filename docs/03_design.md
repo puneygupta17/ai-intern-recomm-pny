@@ -2059,6 +2059,16 @@ One database transaction per request, managed by the session dependency: commit 
 | Synthetic data | `SHOW_SYNTHETIC_POSTINGS` (default off) hides synthetic postings from students. `seed.py` refuses the real or a non-local database without `--allow-real-database`. Sample listings were removed from the public pages. |
 | Location display | Imported remote postings show their source text; the detail page shows the listed location when it differs from the matched city. |
 
+#### Phone layout (24 Dec 2026, requested by the developer)
+
+| Area | Change |
+|---|---|
+| Touch sizes | On touch screens (`pointer: coarse`) field text is 16 px, and buttons and fields are at least 44 px tall. `tap-area` enlarges the finger area of a small link without changing its look. |
+| Tables | Below 768 px, `table-stack` shows each row as a block of "label: value" lines. Each `<td>` has a `data-label`, and the table has explicit ARIA roles, because `display: block` removes the native ones. |
+| Search | Below 1024 px the filters sit behind a "Filters" button that shows how many are active. |
+| Menus and dialogs | The page behind the signed-in menu or a dialog does not scroll (`utils/scrollLock.js`). Escape closes a menu. The admin tabs wrap onto a second line. |
+| Recommendations | The "Removed … Undo" message stays at the top of the screen while scrolling. |
+
 ### 10.3 Requirement → design coverage
 
 | Requirement group | Design sections |
