@@ -44,8 +44,8 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const apiError = toApiError(error)
-    // A failed login is also a 401, but it must not log anyone out.
-    if (apiError.status === 401 && !error.config?.url?.endsWith('/auth/login')) unauthorizedHandler()
+    // A wrong password (login, delete account) is also a 401, but the session is still valid.
+    if (apiError.status === 401 && apiError.code !== 'INVALID_CREDENTIALS') unauthorizedHandler()
     return Promise.reject(apiError)
   },
 )

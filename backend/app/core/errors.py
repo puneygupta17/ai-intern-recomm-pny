@@ -8,6 +8,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("app.errors")
@@ -73,6 +74,15 @@ def install_error_handlers(app: FastAPI) -> None:
         details = [{"field": ".".join(str(p) for p in e["loc"] if p != "body"), "message": e["msg"]}
                    for e in exc.errors()]
         return json_error(422, "VALIDATION_ERROR", "Some fields are invalid.", details, request)
+
+    @app.exception_handler(DataError)
+    async def value_not_storable(request: Request, exc: DataError):
+        """PostgreSQL refused a value: a number too large for its column, or text with a NUL character.
+        The transaction is already rolled back (get_db). Logged, in case the value was ours and not the client's."""
+        log.warning("value refused by the database request_id=%s", getattr(request.state, "request_id", None),
+                    exc_info=exc.orig)
+        return json_error(422, "VALIDATION_ERROR", "A value is out of range or contains characters that are not allowed.",
+                          None, request)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(request: Request, exc: StarletteHTTPException):

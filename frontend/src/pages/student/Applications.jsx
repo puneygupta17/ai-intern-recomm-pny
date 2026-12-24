@@ -57,7 +57,7 @@ export default function Applications() {
           action={!status && <Link to="/student/recommendations" className="btn-primary">Find internships</Link>} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl bg-surface shadow-card">
+          <div className="relative overflow-x-auto rounded-xl bg-surface shadow-card">
             <table className="w-full text-sm">
               <caption className="sr-only">Your applications</caption>
               <thead className="text-left text-xs uppercase tracking-wide text-slate-500">

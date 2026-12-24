@@ -36,7 +36,8 @@ def create_access_token(user_id: int, role: str) -> tuple[str, int]:
     s = get_settings()
     now = datetime.now(timezone.utc)
     lifetime = timedelta(minutes=s.access_token_expire_minutes)
-    claims = {"sub": str(user_id), "role": role, "iat": now, "exp": now + lifetime}
+    # "iat" keeps its fraction: with whole seconds, a token issued just before a password reset would survive it
+    claims = {"sub": str(user_id), "role": role, "iat": now.timestamp(), "exp": now + lifetime}
     return jwt.encode(claims, s.jwt_secret_key, algorithm=s.jwt_algorithm), int(lifetime.total_seconds())
 
 

@@ -1,5 +1,5 @@
 /** Route table (design §8.1). Each role's pages sit behind ProtectedRoute. */
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 
 import Layout from './components/Layout.jsx'
 import { homeFor, useAuth } from './hooks/useAuth.js'
@@ -30,7 +30,9 @@ import ProtectedRoute from './routes/ProtectedRoute.jsx'
 
 function PublicOnly({ children }) {
   const { user } = useAuth()
-  return user ? <Navigate to={homeFor(user.role)} replace /> : children
+  const location = useLocation()
+  // After a login, go back to the page ProtectedRoute sent the visitor from; it checks the role again.
+  return user ? <Navigate to={location.state?.from || homeFor(user.role)} replace /> : children
 }
 
 export default function App() {

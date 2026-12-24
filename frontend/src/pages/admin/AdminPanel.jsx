@@ -45,15 +45,16 @@ export default function AdminPanel() {
         {TABS.map(([key, text]) => (
           <button
             key={key} ref={(el) => (refs.current[key] = el)} type="button" role="tab" id={`tab-${key}`}
-            aria-label={pending.data?.[key] > 0 ? `${text}, ${pending.data[key]} pending` : undefined}
             aria-selected={active === key} aria-controls={`panel-${key}`} tabIndex={active === key ? 0 : -1}
             onClick={() => setActive(key)}
-            className={`shrink-0 rounded-[0.625rem] px-4 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 ${
+            className={`relative shrink-0 rounded-[0.625rem] px-4 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 ${
               active === key ? 'bg-surface text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
           >
-            {text}
+            {text}{' '}
             {pending.data?.[key] > 0 && (
-              <span aria-hidden="true" className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-xs text-amber-900">{pending.data[key]}</span>
+              <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 text-xs text-amber-900">
+                {pending.data[key]}{' '}<span className="sr-only">pending</span>
+              </span>
             )}
           </button>
         ))}

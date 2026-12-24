@@ -1,9 +1,9 @@
 """Forgot / reset password (design §10.2): single-use expiring tokens, no account enumeration, sessions ended."""
 
 import re
-import time
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
+import jwt
 import pytest
 from sqlalchemy import select, update
 
@@ -107,11 +107,21 @@ def test_reset_ends_earlier_sessions_and_clears_the_login_lock(f, client, outbox
     for _ in range(5):
         login(client, "asha@example.com", "wrong-password")
     assert login(client, "asha@example.com", PASSWORD).status_code == 429
-    time.sleep(1.1)  # token times are whole seconds
     forgot(client, "asha@example.com")
     ok(reset(client, token_from(outbox[0])))
     assert client.get(f"{API}/auth/me", headers=s.headers).status_code == 401
-    assert login(client, "asha@example.com", NEW_PASSWORD).status_code == 200
+    new = ok(login(client, "asha@example.com", NEW_PASSWORD))  # at once: the new session must not be ended too
+    assert client.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {new['access_token']}"}).status_code == 200
+
+
+@pytest.mark.parametrize(("seconds_after_login", "status"), [(0.001, 401), (-0.001, 200)])
+def test_a_reset_in_the_same_second_as_the_login_still_ends_the_session(f, client, db, seconds_after_login, status):
+    s = f.student()
+    issued = jwt.decode(s.token, options={"verify_signature": False})["iat"]
+    changed = datetime.fromtimestamp(issued + seconds_after_login, timezone.utc)
+    db.execute(update(User).where(User.id == s.user["id"]).values(password_changed_at=changed))
+    db.commit()
+    assert client.get(f"{API}/auth/me", headers=s.headers).status_code == status
 
 
 def test_mailer_saves_the_message_to_the_outbox_without_smtp(tmp_path):

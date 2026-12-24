@@ -26,7 +26,8 @@ export default function PostingsTab() {
     setActionError(null)
     try {
       await api.post(path, body)
-      reload()
+      if (page > 1 && data.items.length === 1) setPage(page - 1) // that was the last one on this page
+      else reload()
     } catch (err) {
       setActionError(err)
     }

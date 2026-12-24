@@ -14,11 +14,12 @@ function Counts({ title, counts }) {
       {entries.length === 0 ? <p className="mt-2 text-sm text-slate-600">None yet.</p> : (
         <dl className="mt-3 space-y-2 text-sm">
           {entries.map(([key, n]) => (
-            <div key={key}>
-              <div className="flex justify-between"><dt>{label(key)}</dt><dd className="font-medium">{n}</dd></div>
-              <div className="mt-0.5 h-1.5 rounded-full bg-slate-100" aria-hidden="true">
+            <div key={key} className="grid grid-cols-[1fr_auto]">
+              <dt>{label(key)}</dt>
+              <dd className="font-medium">{n}</dd>
+              <dd className="col-span-2 mt-0.5 h-1.5 rounded-full bg-slate-100" aria-hidden="true">
                 <div className="bar-fill h-1.5 rounded-full bg-bar" style={{ width: `${total ? (n / total) * 100 : 0}%` }} />
-              </div>
+              </dd>
             </div>
           ))}
         </dl>

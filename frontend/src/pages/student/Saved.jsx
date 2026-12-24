@@ -22,7 +22,8 @@ export default function Saved() {
     setActionError(null)
     try {
       await setSaved(listing.id, false, 'saved')
-      reload()
+      if (page > 1 && data.items.length === 1) setPage(page - 1) // that was the last one on this page
+      else reload()
     } catch (err) {
       setActionError(err)
     }

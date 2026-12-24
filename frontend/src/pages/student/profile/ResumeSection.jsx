@@ -97,7 +97,7 @@ export default function ResumeSection({ profile, onSaved, onChanged }) {
         <p className="text-sm text-slate-600">No resume uploaded.</p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <input ref={fileInput} id="resume-file" type="file" accept="application/pdf,.pdf" className="sr-only" onChange={onFile} />
+        <input ref={fileInput} id="resume-file" type="file" aria-label="Resume PDF" accept="application/pdf,.pdf" className="sr-only" onChange={onFile} />
         <button type="button" className="btn-primary" disabled={busy} onClick={() => fileInput.current.click()}>
           {busy ? 'Working…' : resume ? 'Replace resume' : 'Upload resume'}
         </button>

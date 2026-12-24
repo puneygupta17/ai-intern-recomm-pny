@@ -1867,7 +1867,7 @@ The numbers in the wireframes are illustrative placeholders, not results.
 | Concern | Design |
 |---|---|
 | Password storage | argon2id through the `argon2-cffi` library with its default parameters (version pinned in Phase 5) |
-| Tokens | HS256 JWT signed with `JWT_SECRET_KEY` from the environment; 60-minute expiry; claims `sub`, `role`, `exp`, `iat`. No refresh tokens in v1: the user logs in again after expiry. |
+| Tokens | HS256 JWT signed with `JWT_SECRET_KEY` from the environment; 60-minute expiry; claims `sub`, `role`, `exp`, `iat` (`iat` keeps fractions of a second, so a password reset ends every earlier session). No refresh tokens in v1: the user logs in again after expiry. |
 | Token storage in the SPA | `localStorage`, plus an Axios interceptor that adds the header and logs out on 401. **Trade-off:** readable by injected scripts (XSS). Mitigations: React escapes output by default; no `dangerouslySetInnerHTML`; short expiry; Content-Security-Policy header from nginx. An httpOnly cookie would resist XSS but needs CSRF protection; that is noted as future work. |
 | Authorisation | FastAPI dependencies `require_role(...)`, `require_approved_recruiter`, plus ownership checks inside services (queries are scoped by owner ID) |
 | Login throttling | An in-memory sliding window per lower-cased email (5 failures / 15 min). **Limitation:** per process. That is fine for the single backend container; a shared store (e.g. Redis) would be needed with several processes. |

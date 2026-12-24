@@ -88,7 +88,7 @@ export default function Applicants() {
         <EmptyState title="No applicants here yet" message={status ? 'No applicants have this status.' : 'Applications appear here as students apply.'} />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-xl bg-surface shadow-card">
+          <div className="relative overflow-x-auto rounded-xl bg-surface shadow-card">
             <table className="w-full text-sm">
               <caption className="sr-only">Applicants ranked by {sort === 'match' ? 'match score' : 'date applied'}</caption>
               <thead className="text-left text-xs uppercase tracking-wide text-slate-500">

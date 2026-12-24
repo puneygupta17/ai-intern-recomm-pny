@@ -56,4 +56,16 @@ describe('useApi', () => {
     act(() => result.current.setData((d) => ({ n: d.n + 1 })))
     expect(result.current.data).toEqual({ n: 2 })
   })
+  it('runs a load again when the data changes locally while it is in flight', async () => {
+    const stale = deferred()
+    const load = vi.fn().mockResolvedValueOnce('applied').mockReturnValueOnce(stale.promise).mockResolvedValueOnce('under review')
+    const { result } = renderHook(() => useApi(load, []))
+    await waitFor(() => expect(result.current.data).toBe('applied'))
+    act(() => result.current.reload())
+    act(() => result.current.setData('under review'))
+    await act(async () => stale.resolve('applied')) // answered before the change, arrives after it
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.data).toBe('under review')
+    expect(load).toHaveBeenCalledTimes(3)
+  })
 })

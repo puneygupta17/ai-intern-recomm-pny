@@ -129,7 +129,7 @@ describe('AdminPanel', () => {
     routeGets(api, { '/admin/recruiters': page([]), '/admin/internships': page([posting]) })
     api.post.mockResolvedValue({ data: {} })
     renderPage(<AdminPanel />, { user: users.admin })
-    expect(await screen.findByRole('tab', { name: 'Postings, 1 pending' })).toBeInTheDocument() // work waiting (wireframe §8.12)
+    expect(await screen.findByRole('tab', { name: 'Postings 1 pending' })).toBeInTheDocument() // work waiting (wireframe §8.12)
     await userEvent.click(screen.getByRole('tab', { name: /^Postings/ }))
     await userEvent.click(await screen.findByRole('button', { name: 'Reject' }))
     const dialog = screen.getByRole('dialog')

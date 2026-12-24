@@ -67,3 +67,17 @@ def test_passwords_and_tokens_never_reach_the_logs(client, f, caplog):
     s.get("/auth/me")
     text = "\n".join(r.getMessage() for r in caplog.records)
     assert PASSWORD not in text and s.token not in text
+
+
+def test_values_the_database_cannot_hold_are_422(f):
+    """Too large for the column, or a NUL character: refused like any other invalid value, and nothing is saved."""
+    s = f.student()
+    huge, nul = 10**20, "a\x00b"
+    responses = [f.client.get(f"{API}/internships/{huge}", headers=s.headers),
+                 f.client.get(f"{API}/internships", params={"page": 10**19}, headers=s.headers),
+                 f.client.get(f"{API}/skills", params={"q": nul}, headers=s.headers),
+                 f.client.put(f"{API}/students/me/profile", json={"degree_id": 32768}, headers=s.headers),
+                 f.client.post(f"{API}/auth/register", json={"role": "student", "full_name": nul,
+                                                             "email": "nul@example.com", "password": "password-1"})]
+    for r in responses:
+        assert r.status_code == 422 and r.json()["error"]["code"] == "VALIDATION_ERROR", r.text
