@@ -1,0 +1,15 @@
+[
+  {"id": "ml", "name": "Recommender (ML)", "group": "Unit and integration", "cwd": "ml", "kind": "pytest", "args": [], "lock": null, "needs_site": false},
+  {"id": "backend", "name": "Backend API", "group": "Unit and integration", "cwd": "backend", "kind": "pytest", "args": [], "lock": "intern_rec_test", "needs_site": false},
+  {"id": "frontend", "name": "Frontend components", "group": "Unit and integration", "cwd": "frontend", "kind": "vitest", "args": [], "lock": null, "needs_site": false},
+  {"id": "lint", "name": "Code quality", "group": "Unit and integration", "cwd": ".", "kind": "pytest", "args": ["qa/tests/test_quality.py"], "lock": null, "needs_site": false},
+  {"id": "smoke", "name": "Smoke test", "group": "Browser", "cwd": "qa", "kind": "pytest", "args": ["tests/test_smoke.py"], "lock": null, "needs_site": true},
+  {"id": "e2e-public", "name": "Public pages and sign-in", "group": "Browser", "cwd": "qa", "kind": "pytest", "args": ["tests/test_e2e_public.py"], "lock": null, "needs_site": true},
+  {"id": "e2e-student", "name": "Student journeys", "group": "Browser", "cwd": "qa", "kind": "pytest", "args": ["tests/test_e2e_student.py"], "lock": null, "needs_site": true},
+  {"id": "e2e-staff", "name": "Recruiter and admin journeys", "group": "Browser", "cwd": "qa", "kind": "pytest", "args": ["tests/test_e2e_staff.py"], "lock": null, "needs_site": true},
+  {"id": "layout", "name": "Layout at 360, 768 and 1440 px", "group": "Browser", "cwd": "qa", "kind": "pytest", "args": ["tests/test_layout.py"], "lock": null, "needs_site": true},
+  {"id": "a11y", "name": "Accessibility and keyboard", "group": "Browser", "cwd": "qa", "kind": "pytest", "args": ["tests/test_a11y.py"], "lock": null, "needs_site": true},
+  {"id": "security", "name": "Security", "group": "API", "cwd": "qa", "kind": "pytest", "args": ["tests/test_security.py"], "lock": null, "needs_site": true},
+  {"id": "rules", "name": "Business rules and data integrity", "group": "API", "cwd": "qa", "kind": "pytest", "args": ["tests/test_rules.py"], "lock": null, "needs_site": true},
+  {"id": "selftest", "name": "Dashboard self-tests", "group": "QA dashboard", "cwd": ".", "kind": "pytest", "args": ["qa/selftest"], "lock": null, "needs_site": false}
+]

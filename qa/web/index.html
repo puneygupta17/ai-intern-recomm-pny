@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>QA dashboard</title>
+  <link rel="icon" href="#"><!-- no icon file; "#" avoids a 404 -->
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-row">
+      <span class="brand">
+        <!-- The mark of frontend/public/favicon.svg -->
+        <svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2997ff"/><stop offset="1" stop-color="#0055d4"/></linearGradient></defs>
+          <rect width="64" height="64" rx="15" fill="url(#g)"/>
+          <path d="M48.500 50.500 23 25C18 19.500 21 13.500 27.500 13.500c6.500 0 9.500 6 5 11C28 29.500 14.500 31.500 14.500 41c0 6 5 9.500 11 9.500C38 50.500 48 44.500 48 33.500" fill="none" stroke="#fff" stroke-width="6.500" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="48" cy="21.500" r="4.700" fill="#7de3ff"/>
+        </svg>
+        <span class="wordmark"><span class="w-intern">intern</span><span class="w-amp">&amp;</span><span class="w-big">INTERN</span></span>
+        <span class="brand-qa">QA dashboard</span>
+      </span>
+      <button type="button" class="btn quiet" id="theme"></button>
+    </div>
+  </header>
+
+  <div class="banner" id="offline" role="alert" hidden>
+    <span id="offline-text"></span>
+    <button type="button" class="btn" id="retry">Retry now</button>
+  </div>
+  <div class="banner" id="problem" role="alert" hidden>
+    <span id="problem-text"></span>
+    <button type="button" class="btn" id="problem-close">Dismiss</button>
+  </div>
+
+  <main class="wrap" id="content" tabindex="-1">
+    <section class="overall" aria-label="Overall state">
+      <div aria-live="polite">
+        <h1 id="overall">Loading…</h1>
+        <p id="overall-note"></p>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn" id="cancel-all" hidden>Cancel all</button>
+        <button type="button" class="btn primary" id="run-all" disabled>Run all</button>
+      </div>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab-suites" aria-controls="view-suites">Suites</button>
+      <button type="button" role="tab" id="tab-failures" aria-controls="view-failures">Failures<span id="failure-count"></span></button>
+      <button type="button" role="tab" id="tab-testcases" aria-controls="view-testcases">Test cases</button>
+      <button type="button" role="tab" id="tab-history" aria-controls="view-history">History</button>
+      <button type="button" role="tab" id="tab-open-items" aria-controls="view-open-items">Open items</button>
+    </div>
+
+    <section role="tabpanel" id="view-suites" aria-labelledby="tab-suites" tabindex="0">
+      <dl class="totals" id="totals"></dl>
+      <div id="suite-groups"></div>
+    </section>
+
+    <section role="tabpanel" id="view-failures" aria-labelledby="tab-failures" tabindex="0" hidden>
+      <div id="failure-list"></div>
+    </section>
+
+    <section role="tabpanel" id="view-testcases" aria-labelledby="tab-testcases" tabindex="0" hidden>
+      <p class="note">The planned test cases of docs/05_testing.md. The live status comes from the automated tests linked to each case in the latest runs.</p>
+      <div class="filters">
+        <label>Search <input type="search" id="tc-search" placeholder="ID, requirement or text"></label>
+        <label>Live status <select id="tc-status"></select></label>
+        <span class="shown" id="tc-shown" role="status"></span>
+      </div>
+      <div id="tc-list"></div>
+    </section>
+
+    <section role="tabpanel" id="view-history" aria-labelledby="tab-history" tabindex="0" hidden>
+      <div id="history-list"></div>
+    </section>
+
+    <section role="tabpanel" id="view-open-items" aria-labelledby="tab-open-items" tabindex="0" hidden>
+      <p class="note">Checks that still need a person, real data or a tool. The list is kept in tests/open_items.json.</p>
+      <div id="open-item-list"></div>
+    </section>
+  </main>
+  <noscript><p class="wrap">This dashboard needs JavaScript.</p></noscript>
+</body>
+</html>

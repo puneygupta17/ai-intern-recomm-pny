@@ -1,0 +1,2 @@
+# QA dashboard and browser tests (on top of backend/requirements-dev.txt)
+playwright==1.66.1
