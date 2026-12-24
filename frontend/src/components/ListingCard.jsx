@@ -11,7 +11,7 @@ export default function ListingCard({ listing, source, onToggleSave, busy }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id={`listing-${listing.id}`} className="text-lg font-semibold">
-            <Link to={`/student/internships/${listing.id}?source=${source}`} className="hover:underline">
+            <Link to={`/student/internships/${listing.id}?source=${source}`} className="tap-area hover:underline">
               {listing.title}
             </Link>
           </h2>

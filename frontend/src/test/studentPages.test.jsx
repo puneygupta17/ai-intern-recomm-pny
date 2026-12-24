@@ -160,6 +160,24 @@ describe('Search (FR-S-11)', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('sort=stipend')
   })
 
+  it('collapses the filters behind a button that counts the active ones, for small screens', async () => {
+    routeGets(api, { '/internships': page([]), '/meta/options': { degrees: [], branches: [], categories: [], cities: [], work_modes: ['remote'] } })
+    renderPage(<Search />, { user: users.student, route: '/student/internships?q=data&sort=stipend&eligible_only=true' })
+    const button = screen.getByRole('button', { name: 'Filters (1 active)' }) // the search text and the sort order are not counted
+    const panel = document.getElementById(button.getAttribute('aria-controls'))
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(panel).toHaveClass('max-lg:hidden') // jsdom has no media queries, so check the class
+
+    button.focus()
+    await userEvent.keyboard('{Enter}')
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(panel).not.toHaveClass('max-lg:hidden')
+
+    await userEvent.selectOptions(await screen.findByLabelText('Work mode'), 'remote')
+    expect(button).toHaveAccessibleName('Filters (2 active)')
+    expect(button).toHaveAttribute('aria-expanded', 'true') // applying a filter keeps the panel open
+  })
+
   it('says it covers India only, and what a chosen city leaves out', async () => {
     const cities = [{ id: 2, name: 'Pune', state: 'Maharashtra' }]
     routeGets(api, { '/internships': page([]), '/meta/options': { degrees: [], branches: [], categories: [], cities, work_modes: [] } })

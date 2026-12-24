@@ -1,8 +1,8 @@
 /* Styles of the website effects that need more than utility classes. Imported by src/index.css. */
 
 /* --- Image stack intro --- */
-.stack-intro { --spread: 3.6rem; --poster: 9rem; --rise: -8.5rem; padding-top: 9rem; }   /* phones: the posters look out above the card */
-@media (min-width: 40rem) { .stack-intro { --spread: 9.5rem; --poster: 13rem; --rise: 0rem; padding-top: 1.5rem; } }
+.stack-intro { --spread: calc((100vw - 13.5rem) / 4); --poster: 9rem; --rise: -8.5rem; padding-top: 9rem; }   /* phones: the posters look out above the card */
+@media (min-width: 40rem) { .stack-intro { --spread: min(9.5rem, (100vw - 18rem) / 4); --poster: 13rem; --rise: 0rem; padding-top: 1.5rem; } }
 @media (min-width: 64rem) { .stack-intro { --spread: 14.5rem; --poster: 15rem; } }
 .stack-fan {
   position: absolute;
@@ -28,6 +28,7 @@
 
 /* --- X-ray lens --- */
 .xray { --lens-x: 30%; --lens-y: 52%; --lens-size: 7.5rem; }
+@media (max-width: 39.99rem) { .xray { --lens-x: 50%; --lens-size: 5.75rem; } }   /* phones: the whole lens fits on the card */
 .xray-inside { clip-path: circle(var(--lens-size) at var(--lens-x) var(--lens-y)); transition: clip-path 0.12s ease-out; }
 .xray[data-full="true"] .xray-inside { clip-path: circle(150% at 50% 50%); transition-duration: 0.6s; }
 .xray-lens {

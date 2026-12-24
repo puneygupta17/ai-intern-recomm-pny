@@ -4,6 +4,8 @@
  */
 import { useEffect, useId, useRef } from 'react'
 
+import { lockScroll } from '../utils/scrollLock.js'
+
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 export default function Modal({ title, onClose, children }) {
@@ -40,8 +42,10 @@ export default function Modal({ title, onClose, children }) {
       }
     }
     document.addEventListener('keydown', onKey)
+    const unlock = lockScroll()
     return () => {
       document.removeEventListener('keydown', onKey)
+      unlock()
       opener?.focus?.()
     }
   }, [])
@@ -54,7 +58,7 @@ export default function Modal({ title, onClose, children }) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl bg-surface p-7 shadow-lift"
+        className="max-h-[90dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-xl bg-surface p-5 sm:p-7 shadow-lift"
         onMouseDown={(e) => e.stopPropagation()}
       >
         <h2 id={titleId} className="section-title mb-4">

@@ -1,4 +1,7 @@
-/** One application in "My applications": a row, plus an expandable status-history row. */
+/**
+ * One application in "My applications": a row, plus an expandable status-history row.
+ * Below 768 px the rows stack (table-stack in index.css), hence the data-labels and explicit roles.
+ */
 import { Link } from 'react-router'
 
 import StatusBadge from './StatusBadge.jsx'
@@ -9,21 +12,21 @@ const WITHDRAWABLE = ['applied', 'under_review'] // OI-4: only before shortlisti
 export default function ApplicationRows({ app, open, onToggle, onWithdraw }) {
   return (
     <>
-      <tr className="border-t border-slate-100 align-top">
-        <td className="px-4 py-3">
-          <Link to={`/student/internships/${app.internship.id}?source=direct`} className="font-medium hover:underline">{app.internship.title}</Link>
+      <tr role="row" className="border-t border-slate-100 align-top">
+        <td role="cell" className="px-4 py-3">
+          <Link to={`/student/internships/${app.internship.id}?source=direct`} className="tap-area font-medium hover:underline">{app.internship.title}</Link>
           <p className="text-slate-600">{app.internship.company.name}</p>
         </td>
-        <td className="px-4 py-3 whitespace-nowrap">{formatDate(app.applied_at)}</td>
-        <td className="px-4 py-3"><StatusBadge status={app.status} /></td>
-        <td className="px-4 py-3 text-right whitespace-nowrap">
+        <td role="cell" data-label="Applied" className="px-4 py-3 whitespace-nowrap">{formatDate(app.applied_at)}</td>
+        <td role="cell" data-label="Status" className="px-4 py-3"><StatusBadge status={app.status} /></td>
+        <td role="cell" className="px-4 py-3 whitespace-nowrap md:text-right">
           <button type="button" className="btn-link mr-4" aria-expanded={open} onClick={onToggle}>History</button>
           {WITHDRAWABLE.includes(app.status) && <button type="button" className="btn-secondary py-1" onClick={onWithdraw}>Withdraw</button>}
         </td>
       </tr>
       {open && (
-        <tr className="bg-slate-50">
-          <td colSpan={4} className="px-4 py-3">
+        <tr role="row" className="bg-slate-50">
+          <td role="cell" colSpan={4} className="px-4 py-3">
             <ol className="flex flex-wrap items-center gap-2 text-sm" aria-label={`Status history for ${app.internship.title}`}>
               {app.history.map((h, k) => (
                 <li key={k} className="flex items-center gap-2">

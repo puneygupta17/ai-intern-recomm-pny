@@ -45,8 +45,8 @@ export default function Register() {
           <legend className="label">I am a</legend>
           <div className="flex gap-6">
             {['student', 'recruiter'].map((r) => (
-              <label key={r} className="flex items-center gap-2 text-sm">
-                <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} className="accent-indigo-600" />
+              <label key={r} className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+                <input type="radio" name="role" value={r} checked={role === r} onChange={() => setRole(r)} className="accent-indigo-600 pointer-coarse:size-5" />
                 {r === 'student' ? 'Student' : 'Recruiter'}
               </label>
             ))}
@@ -103,7 +103,7 @@ export default function Register() {
           {busy ? 'Creating account…' : 'Create account'}
         </button>
         <p className="text-center text-sm text-slate-600">
-          Already registered? <Link to="/login" className="font-medium text-indigo-700 hover:underline">Log in</Link>
+          Already registered? <Link to="/login" className="tap-area font-medium text-indigo-700 hover:underline">Log in</Link>
         </p>
       </form>
     </div>

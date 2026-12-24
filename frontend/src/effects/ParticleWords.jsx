@@ -70,7 +70,7 @@ export default function ParticleWords({ words, last, className = 'h-56 sm:h-72' 
 
   return (
     <div>
-      <p className={motion ? 'sr-only' : 'flex flex-wrap justify-center gap-x-6 gap-y-2 text-3xl font-semibold sm:text-5xl'}>
+      <p className={motion ? 'sr-only' : 'flex flex-wrap justify-center gap-x-6 gap-y-2 max-lg:pt-8 text-3xl font-semibold sm:text-5xl'}>
         {words.map((word) => <span key={word}><s className="text-slate-500">{word}</s> </span>)}
         <span className="text-indigo-700">{last}</span>
       </p>

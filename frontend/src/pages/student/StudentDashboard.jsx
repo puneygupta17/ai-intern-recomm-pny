@@ -56,8 +56,8 @@ export default function StudentDashboard() {
           ) : (
             <ul className="mt-3 divide-y divide-slate-100">
               {data.recs.items.map((r) => (
-                <li key={r.internship.id} className="flex items-center justify-between gap-3 py-2">
-                  <Link to={`/student/internships/${r.internship.id}?source=recommendation`} className="min-w-0 hover:underline">
+                <li key={r.internship.id} className="flex items-center justify-between gap-3 py-2 pointer-coarse:py-2.5">
+                  <Link to={`/student/internships/${r.internship.id}?source=recommendation`} className="tap-area min-w-0 hover:underline">
                     <span className="font-medium">{r.internship.title}</span>
                     <span className="text-slate-600"> — {r.internship.company.name}</span>
                   </Link>

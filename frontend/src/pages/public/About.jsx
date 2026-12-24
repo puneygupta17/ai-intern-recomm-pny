@@ -25,7 +25,7 @@ export default function About() {
         <div className="mt-6 divide-y divide-slate-200 rounded-xl bg-surface shadow-card">
           {FAQ.map(([q, a]) => (
             <details key={q} className="group px-6 py-4">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-indigo-600">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 pointer-coarse:-mx-6 pointer-coarse:-my-4 pointer-coarse:px-6 pointer-coarse:py-4 font-medium text-slate-900 focus-visible:outline-2 focus-visible:outline-indigo-600">
                 {q}
                 <span aria-hidden="true" className="text-slate-400 transition group-open:rotate-45">+</span>
               </summary>
@@ -34,7 +34,7 @@ export default function About() {
           ))}
         </div>
         <p className="mt-8 text-sm text-slate-600">
-          More on data and fairness: <Link to="/privacy" className="font-medium text-indigo-700 hover:underline">Privacy & fairness</Link>.
+          More on data and fairness: <Link to="/privacy" className="tap-area font-medium text-indigo-700 hover:underline">Privacy & fairness</Link>.
         </p>
       </div>
     </>

@@ -90,7 +90,7 @@ export default function EducationSection({ profile, options, onSaved }) {
         <div className="flex items-end justify-end sm:col-span-1">
           <button type="submit" className="btn-primary" disabled={busy || cgpaInvalid}>{busy ? 'Saving…' : 'Save education'}</button>
         </div>
-        <div className="sm:col-span-3">
+        <div className="max-lg:empty:hidden sm:col-span-3">
           <FieldErrors error={error} />
           {saved && <Alert kind="success">Education saved.</Alert>}
         </div>

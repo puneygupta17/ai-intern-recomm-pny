@@ -72,13 +72,13 @@ export default function SkillPicker({ label, selected, onAdd, onRemove, exclude 
         {label}
       </label>
       {selected.length > 0 && (
-        <ul className="mb-2 flex flex-wrap gap-1.5" aria-label={`Selected: ${label}`}>
+        <ul className="mb-2 flex flex-wrap gap-1.5 pointer-coarse:gap-3" aria-label={`Selected: ${label}`}>
           {selected.map((s) => (
             <li key={s.id} className="flex items-center gap-1 rounded-full bg-indigo-50 py-0.5 pl-2.5 pr-1 text-sm text-indigo-900">
               {s.name}
               <button
                 type="button"
-                className="rounded-full px-1.5 text-indigo-700 hover:bg-indigo-100 focus-visible:outline-2 focus-visible:outline-indigo-600"
+                className="tap-area rounded-full px-1.5 text-indigo-700 hover:bg-indigo-100 focus-visible:outline-2 focus-visible:outline-indigo-600"
                 aria-label={`Remove ${s.name}`}
                 onClick={() => onRemove(s)}
               >
@@ -118,7 +118,7 @@ export default function SkillPicker({ label, selected, onAdd, onRemove, exclude 
                 id={`${listId}-${s.id}`}
                 role="option"
                 aria-selected={i === active}
-                className={`cursor-pointer px-3 py-1.5 text-sm ${i === active ? 'bg-indigo-50 text-indigo-900' : ''}`}
+                className={`cursor-pointer px-3 py-1.5 text-sm pointer-coarse:py-3 ${i === active ? 'bg-indigo-50 text-indigo-900' : ''}`}
                 onMouseDown={(e) => {
                   e.preventDefault()
                   pick(s)

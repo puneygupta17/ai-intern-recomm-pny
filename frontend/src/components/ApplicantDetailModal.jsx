@@ -31,7 +31,7 @@ export default function ApplicantDetailModal({ applicationId, onClose }) {
             </p>
             <StatusBadge status={data.status} />
           </div>
-          <p>Contact: <a className="text-indigo-700 underline" href={`mailto:${data.student.email}`}>{data.student.email}</a></p>
+          <p className="wrap-anywhere">Contact: <a className="text-indigo-700 underline" href={`mailto:${data.student.email}`}>{data.student.email}</a></p>
           <div>
             <p className="mb-1 font-medium">Match {data.match.score_percent}%</p>
             <ScoreBreakdown score={data.match.score} contributions={data.match.contributions} />
@@ -46,7 +46,7 @@ export default function ApplicantDetailModal({ applicationId, onClose }) {
           </div>
           <div>
             <p className="mb-1 font-medium">Cover note</p>
-            <p className="whitespace-pre-line text-slate-700">{data.cover_note || 'None.'}</p>
+            <p className="whitespace-pre-line text-slate-700 wrap-anywhere">{data.cover_note || 'None.'}</p>
           </div>
           <div>
             <p className="mb-1 font-medium">History</p>

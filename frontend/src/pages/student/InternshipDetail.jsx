@@ -103,7 +103,7 @@ export default function InternshipDetail() {
         <Alert kind="success">✓ You meet the eligibility requirements.</Alert>
       ) : i.applied ? (
         <Alert kind="info">
-          ✓ You have applied. <Link to="/student/applications" className="font-medium underline">Track your application</Link>
+          ✓ You have applied. <Link to="/student/applications" className="tap-area font-medium underline">Track your application</Link>
         </Alert>
       ) : (
         <Alert kind="warning">
@@ -113,7 +113,7 @@ export default function InternshipDetail() {
 
       {!e && i.eligibility.eligible && (
         <Alert kind="info">
-          <Link to="/student/profile" className="font-medium underline">Complete your profile</Link> with skills or interests to see your match score.
+          <Link to="/student/profile" className="tap-area font-medium underline">Complete your profile</Link> with skills or interests to see your match score.
         </Alert>
       )}
 
@@ -184,7 +184,7 @@ export default function InternshipDetail() {
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" className="btn-secondary" aria-pressed={i.saved} onClick={toggleSave}>{i.saved ? '★ Saved' : '☆ Save'}</button>
-              <a href={i.external_url} target="_blank" rel="noopener noreferrer" className="btn-primary">
+              <a href={i.external_url} target="_blank" rel="noopener noreferrer" className="btn-primary text-center">
                 Apply on {onBoard ? sourceName(i.source) : `${i.company.name}’s site`} ↗
               </a>
             </div>

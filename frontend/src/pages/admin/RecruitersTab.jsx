@@ -46,7 +46,7 @@ export default function RecruitersTab() {
           <ul className="space-y-2">
             {data.items.map((r) => (
               <li key={r.user.id} className="card flex flex-wrap items-center justify-between gap-3 py-3">
-                <div className="text-sm">
+                <div className="min-w-0 text-sm wrap-anywhere">
                   <p className="font-medium">{r.user.full_name} · {r.company.name}</p>
                   <p className="text-slate-600">
                     {r.user.email}{r.company.website && <> · {r.company.website}</>}{r.job_title && <> · {r.job_title}</>} · registered {formatDate(r.created_at)}

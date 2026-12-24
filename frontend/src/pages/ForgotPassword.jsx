@@ -46,7 +46,7 @@ export default function ForgotPassword() {
             {busy ? 'Sending…' : 'Send reset link'}
           </button>
           <p className="text-center text-sm text-slate-600">
-            Remembered it? <Link to="/login" className="font-medium text-indigo-700 hover:underline">Log in</Link>
+            Remembered it? <Link to="/login" className="tap-area font-medium text-indigo-700 hover:underline">Log in</Link>
           </p>
         </form>
       )}

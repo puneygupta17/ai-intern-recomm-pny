@@ -2,11 +2,12 @@
  * Two shells. Signed out: a sticky marketing header, the page, and a footer (multi-page public site).
  * Signed in: a sidebar with the role's pages (a slide-over menu below 1024 px, NFR-15) and a top bar.
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 
 import MotionToggle from '../effects/MotionToggle.jsx'
 import { homeFor, useAuth } from '../hooks/useAuth.js'
+import { lockScroll } from '../utils/scrollLock.js'
 
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
@@ -32,6 +33,27 @@ const PUBLIC_LINKS = [
   ['/how-it-works', 'How it works'], ['/students', 'For students'], ['/recruiters', 'For recruiters'], ['/about', 'About & FAQ'],
 ]
 
+/** While a phone menu is open: Escape closes it and focus goes back to the button that opened it. */
+function useMenu(lock) {
+  const [open, setOpen] = useState(false)
+  const button = useRef(null)
+  useEffect(() => {
+    if (!open) return
+    const unlock = lock ? lockScroll() : () => {}
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      button.current?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      unlock()
+    }
+  }, [open, lock])
+  return [open, setOpen, button]
+}
+
 function SkipLink() {
   return (
     <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
@@ -41,16 +63,16 @@ function SkipLink() {
 }
 
 function PublicShell() {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen, menuButton] = useMenu(false)
   const link = ({ isActive }) =>
-    `rounded-md px-3 py-2 text-base transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
+    `rounded-md px-3 py-2 pointer-coarse:py-2.5 text-base transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
       isActive ? 'text-indigo-700' : 'text-slate-700 hover:text-slate-900'}`
   return (
     <div className="flex min-h-screen flex-col">
       <SkipLink />
       <header className="sticky top-0 z-30 bg-surface/80 backdrop-blur-xl backdrop-saturate-150">
         <div className="container-page flex h-18 items-center justify-between gap-4">
-          <Link to="/" aria-label="intern&amp;INTERN home"><Logo large /></Link>
+          <Link to="/" aria-label="intern&amp;INTERN home" className="tap-area"><Logo large /></Link>
           <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
             {PUBLIC_LINKS.map(([to, text]) => <NavLink key={to} to={to} className={link}>{text}</NavLink>)}
           </nav>
@@ -62,13 +84,13 @@ function PublicShell() {
           </div>
           <div className="flex items-center gap-1 lg:hidden">
             <ThemeToggle className="px-2.5" />
-            <button type="button" className="btn-secondary px-3.5 py-1.5" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>
+            <button ref={menuButton} type="button" className="btn-secondary px-3.5 py-1.5" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>
               <Icon name={open ? 'close' : 'menu'} className="h-4 w-4" /> Menu
             </button>
           </div>
         </div>
         {open && (
-          <nav id="mobile-menu" aria-label="Main" className="border-t border-slate-200 bg-surface px-4 py-3 lg:hidden">
+          <nav id="mobile-menu" aria-label="Main" className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain border-t border-slate-200 bg-surface px-4 py-3 lg:hidden">
             <div className="flex flex-col gap-1">
               {PUBLIC_LINKS.map(([to, text]) => <NavLink key={to} to={to} className={link} onClick={() => setOpen(false)}>{text}</NavLink>)}
               <MotionToggle showText className="justify-start px-3 text-base" />
@@ -96,8 +118,8 @@ function Footer() {
   ]
   return (
     <footer className="border-t border-slate-300 bg-slate-50">
-      <div className="container-page grid gap-10 py-12 md:grid-cols-[1.5fr_repeat(3,1fr)]">
-        <div>
+      <div className="container-page grid grid-cols-2 gap-x-6 gap-y-8 py-12 md:grid-cols-[1.5fr_repeat(3,1fr)] md:gap-10">
+        <div className="col-span-2 md:col-span-1">
           <Logo />
           <p className="mt-3 max-w-xs text-xs leading-relaxed text-slate-600">
             Explainable matching for internships in India. Every score comes with its reasons, and nothing about who you are is used to rank you.
@@ -106,8 +128,8 @@ function Footer() {
         {cols.map(([title, links]) => (
           <nav key={title} aria-label={title}>
             <h2 className="text-xs font-semibold text-slate-900">{title}</h2>
-            <ul className="mt-3 space-y-2 text-xs">
-              {links.map(([to, text]) => <li key={to}><Link to={to} className="text-slate-600 hover:text-indigo-700">{text}</Link></li>)}
+            <ul className="mt-3 space-y-2 text-xs pointer-coarse:mt-1 pointer-coarse:space-y-0">
+              {links.map(([to, text]) => <li key={to}><Link to={to} className="inline-block text-slate-600 hover:text-indigo-700 pointer-coarse:py-3">{text}</Link></li>)}
             </ul>
           </nav>
         ))}
@@ -122,18 +144,18 @@ function Footer() {
 }
 
 function AppShell({ user, onLogout }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen, menuButton] = useMenu(true)
   const [confirmLogout, setConfirmLogout] = useState(false)
   const links = NAV[user.role] || []
   const initials = user.full_name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
   const item = ({ isActive }) =>
-    `flex items-center gap-3 rounded-md px-3 py-2 text-sm transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
+    `flex items-center gap-3 rounded-md px-3 py-2 text-sm transition pointer-coarse:min-h-11 focus-visible:outline-2 focus-visible:outline-indigo-600 ${
       isActive ? 'bg-nav-on font-medium text-nav-on-text' : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'}`
 
   const sidebar = (
-    <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center px-5">
-        <Link to={homeFor(user.role)} aria-label="intern&amp;INTERN home"><Logo /></Link>
+    <div className="flex h-full flex-col overflow-y-auto overscroll-contain">
+      <div className="flex h-16 shrink-0 items-center px-5">
+        <Link to={homeFor(user.role)} aria-label="intern&amp;INTERN home" className="tap-area"><Logo /></Link>
       </div>
       <nav aria-label="Main" className="flex-1 space-y-1 px-3 py-2">
         {links.map(([to, text, icon, end]) => (
@@ -169,8 +191,8 @@ function AppShell({ user, onLogout }) {
         </div>
       )}
       <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-surface/80 px-4 backdrop-blur-xl backdrop-saturate-150 lg:hidden">
-        <Link to={homeFor(user.role)} aria-label="intern&amp;INTERN home"><Logo /></Link>
-        <button type="button" className="btn-secondary px-3" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(true)}>
+        <Link to={homeFor(user.role)} aria-label="intern&amp;INTERN home" className="tap-area"><Logo /></Link>
+        <button ref={menuButton} type="button" className="btn-secondary px-3" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(true)}>
           <Icon name="menu" className="h-4 w-4" /> Menu
         </button>
       </header>

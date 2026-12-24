@@ -143,6 +143,8 @@
   body { background-image: var(--page-glow); background-repeat: no-repeat; background-attachment: fixed; }
   h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
   ::selection { background: var(--color-indigo-200); }
+  /* Touch screens: iOS zooms the page when a field with text under 16 px gets focus */
+  @media (pointer: coarse) { input, select, textarea { font-size: 1rem !important; } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 }
 
@@ -150,17 +152,26 @@
   @apply inline-flex items-center justify-center gap-1.5 rounded-full px-4.5 py-2 text-sm font-normal transition duration-200 active:scale-[0.97]
     focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600
     disabled:cursor-not-allowed disabled:opacity-40;
+  @media (pointer: coarse) { min-height: 2.75rem; min-width: 2.75rem; }  /* 44 px: a finger-sized target */
 }
 @utility btn-primary { @apply btn bg-indigo-600 text-white hover:bg-accent-hover active:bg-accent-active; &:hover:not(:disabled) { box-shadow: var(--button-glow); } }
 @utility btn-secondary { @apply btn bg-slate-200 text-slate-900 hover:bg-slate-300; }
 @utility btn-danger { @apply btn bg-red-600 text-white hover:bg-danger-hover; }
 @utility btn-link { @apply btn rounded-md px-0 py-0 text-indigo-700 underline-offset-4 hover:underline; }
+/* A small link or icon button that must stay small: the area that reacts to a finger grows, the look does not */
+@utility tap-area {
+  @media (pointer: coarse) {
+    position: relative;
+    &::after { content: ""; position: absolute; inset: 50% auto auto 50%; width: max(100%, 2.75rem); height: max(100%, 2.75rem); translate: -50% -50%; }
+  }
+}
 @utility btn-lg { @apply px-6 py-3 text-[1.0625rem]; }
 @utility input {
   @apply block w-full rounded-md border border-slate-300 bg-surface px-3.5 py-2.5 text-sm transition
     placeholder:text-slate-500 hover:border-slate-400
     focus-visible:border-indigo-600 focus-visible:outline-4 focus-visible:outline-offset-0 focus-visible:outline-indigo-600/20
     aria-invalid:border-red-500;
+  @media (pointer: coarse) { &:not(textarea) { min-height: 2.75rem; } }
   /* Own chevron: the native one sits against the rounded edge */
   &:is(select) {
     appearance: none;
@@ -198,6 +209,18 @@ input::-ms-reveal { display: none; }
   }
 }
 @keyframes skeleton-sweep { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+/* Tables below 768 px: each row becomes a block and each cell a "label: value" line, so no action is off-screen.
+   Give each <td> a data-label (none = full width) and add ARIA table roles, because display: block removes them. */
+@utility table-stack {
+  @media (width < 48rem) {
+    &, & tbody, & tr, & td { display: block; width: 100%; min-width: 0; }
+    & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    & tr { padding: 0.875rem 1rem; }
+    & td { position: relative; padding: 0.25rem 0; text-align: left; overflow-wrap: anywhere; }
+    & td[data-label] { padding-left: 6.5rem; }
+    & td[data-label]::before { content: attr(data-label); position: absolute; left: 0; color: var(--color-slate-500); }
+  }
+}
 @utility page-title { @apply text-3xl font-semibold text-slate-900 sm:text-[2.5rem] sm:leading-[1.1]; }
 @utility section-title { @apply text-xl font-semibold text-slate-900; }
 @utility eyebrow { @apply text-[1.0625rem] font-semibold text-slate-500; }

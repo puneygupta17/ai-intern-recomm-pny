@@ -41,13 +41,14 @@ export default function AdminPanel() {
   return (
     <div className="space-y-4">
       <h1 className="page-title">Admin panel</h1>
-      <div role="tablist" aria-label="Admin sections" className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-lg bg-slate-200 p-1" onKeyDown={onKeyDown}>
+      {/* On phones the tabs wrap onto a second line, so that every tab is in view */}
+      <div role="tablist" aria-label="Admin sections" className="flex w-fit max-w-full flex-wrap gap-1 rounded-lg bg-slate-200 p-1" onKeyDown={onKeyDown}>
         {TABS.map(([key, text]) => (
           <button
             key={key} ref={(el) => (refs.current[key] = el)} type="button" role="tab" id={`tab-${key}`}
             aria-selected={active === key} aria-controls={`panel-${key}`} tabIndex={active === key ? 0 : -1}
             onClick={() => setActive(key)}
-            className={`relative shrink-0 rounded-[0.625rem] px-4 py-1.5 text-sm font-medium transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 ${
+            className={`relative grow rounded-[0.625rem] px-4 py-1.5 pointer-coarse:min-h-11 sm:grow-0 text-sm font-medium transition focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-600 ${
               active === key ? 'bg-surface text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}
           >
             {text}{' '}

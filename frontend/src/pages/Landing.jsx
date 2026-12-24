@@ -80,7 +80,7 @@ export default function Landing() {
           </Link>
           <Link to="/recruiters" className="card card-hover group block">
             <p className="eyebrow">For recruiters</p>
-            <h3 className="mt-1 text-2xl font-semibold">Review the best-fit applicants first</h3>
+            <h3 className="mt-1 text-2xl font-semibold">Review the <span className="whitespace-nowrap">best-fit</span> applicants first</h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-600">Post an internship in India, and see applicants ranked on skills and education, with the reasons for each rank.</p>
             <span className="mt-4 inline-block text-sm font-medium text-indigo-700 group-hover:underline">Explore recruiter features →</span>
           </Link>

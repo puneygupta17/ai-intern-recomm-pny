@@ -69,12 +69,17 @@ export default function Recommendations() {
           what similar students engaged with is used too.
         </Alert>
       )}
-      {actionError && <Alert kind="error">{actionError.message}</Alert>}
-      {dismissed && (
-        <Alert kind="info">
-          Removed “{dismissed.item.internship.title}”.{' '}
-          <button type="button" className="font-medium underline" disabled={busyId != null} onClick={onUndo}>Undo</button>
-        </Alert>
+      {(actionError || dismissed) && (
+        // Sticky on phones: the card that was tapped can be far below the top of the page
+        <div className="space-y-2 max-lg:sticky max-lg:top-16 max-lg:z-10">
+          {actionError && <Alert kind="error">{actionError.message}</Alert>}
+          {dismissed && (
+            <Alert kind="info">
+              Removed “{dismissed.item.internship.title}”.{' '}
+              <button type="button" className="tap-area font-medium underline" disabled={busyId != null} onClick={onUndo}>Undo</button>
+            </Alert>
+          )}
+        </div>
       )}
 
       {data.items.length === 0 ? (

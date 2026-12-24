@@ -3,7 +3,7 @@ import { boardUrl, sourceName } from '../utils/sources.js'
 
 export default function BoardLink({ source }) {
   return (
-    <a href={boardUrl(source)} target="_blank" rel="noopener noreferrer" className="font-medium text-indigo-700 underline">
+    <a href={boardUrl(source)} target="_blank" rel="noopener noreferrer" className="tap-area font-medium text-indigo-700 underline">
       {sourceName(source)}
     </a>
   )

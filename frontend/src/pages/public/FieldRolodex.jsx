@@ -6,7 +6,7 @@ import { FIELDS } from '../../effects/fields.js'
 import Rolodex from '../../effects/Rolodex.jsx'
 
 const card = (field) => (
-  <article className="grid h-full grid-cols-[2fr_3fr] overflow-hidden rounded-xl bg-surface shadow-card">
+  <article className="grid h-full grid-cols-[1fr_2fr] sm:grid-cols-[2fr_3fr] overflow-hidden rounded-xl bg-surface shadow-card">
     <FieldArt whole field={field} className="h-full w-full" />
     <div className="flex flex-col justify-center p-5 sm:p-8">
       <h3 className="text-xl font-semibold text-slate-900 sm:text-3xl">{field.name}</h3>

@@ -56,14 +56,15 @@ function Journey({ items, onFail }) {
   }, [near, theme, root])
 
   return (
-    <div ref={root} className="grid lg:grid-cols-[1.25fr_1fr] lg:gap-12">
-      <div className="sticky top-18 z-10 h-[42vh] self-start bg-slate-50 lg:top-24 lg:h-[calc(100vh-8rem)] lg:bg-transparent">
+    // Below lg: the scene sticks above the text; on a phone held sideways there is no room for that, so it goes beside it
+    <div ref={root} className="grid max-lg:landscape:grid-cols-2 max-lg:landscape:gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
+      <div className="sticky top-18 z-10 h-[42svh] self-start bg-slate-50 max-lg:portrait:-mx-5 sm:max-lg:portrait:-mx-8 max-lg:landscape:h-[calc(100svh-5rem)] max-lg:landscape:bg-transparent lg:top-24 lg:h-[calc(100vh-8rem)] lg:bg-transparent">
         <canvas key={theme} ref={canvas} role="img" className="block h-full w-full"
           aria-label="A 3D student at a desk: first adding skills on a laptop, then looking at ranked internships, then celebrating a sent application." />
       </div>
       <ol>
         {items.map(([title, text], n) => (
-          <li key={title} className="flex min-h-[60vh] items-end lg:min-h-[85vh] lg:items-center">
+          <li key={title} className="flex min-h-[60svh] items-end max-lg:landscape:min-h-[85svh] max-lg:landscape:items-center lg:min-h-[85vh] lg:items-center">
             <div>
               <span className="block text-5xl font-semibold text-indigo-700 sm:text-6xl">{n + 1}</span>
               <h3 className="mt-4 text-3xl font-semibold text-slate-900 sm:text-4xl">{title}</h3>

@@ -40,7 +40,7 @@ export default function Login() {
         <div>
           <div className="flex items-baseline justify-between">
             <label htmlFor="password" className="label">Password</label>
-            <Link to="/forgot-password" className="mb-1.5 text-sm font-medium text-indigo-700 hover:underline">Forgot password?</Link>
+            <Link to="/forgot-password" className="tap-area mb-1.5 text-sm font-medium text-indigo-700 hover:underline">Forgot password?</Link>
           </div>
           <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
@@ -49,7 +49,7 @@ export default function Login() {
           {busy ? 'Logging in…' : 'Log in'}
         </button>
         <p className="text-center text-sm text-slate-600">
-          No account? <Link to="/register" className="font-medium text-indigo-700 hover:underline">Sign up</Link>
+          No account? <Link to="/register" className="tap-area font-medium text-indigo-700 hover:underline">Sign up</Link>
         </p>
       </form>
     </div>

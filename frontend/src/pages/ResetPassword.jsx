@@ -38,7 +38,7 @@ export default function ResetPassword() {
       <div className="mx-auto max-w-md px-4 py-14 sm:py-20">
         <h1 className="page-title text-center">Reset link missing</h1>
         <p className="mb-8 mt-2 text-center text-sm text-slate-600">Open the link from your email, or request a new one.</p>
-        <Link to="/forgot-password" className="btn-primary">Request a reset link</Link>
+        <p className="max-lg:text-center"><Link to="/forgot-password" className="btn-primary">Request a reset link</Link></p>
       </div>
     )
   }

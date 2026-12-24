@@ -36,8 +36,8 @@ export default function UsersTab() {
 
   return (
     <section className="space-y-3" aria-label="Users">
-      <form role="search" className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); update({ q: draft.trim() }) }}>
-        <div className="min-w-56 flex-1">
+      <form role="search" className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap" onSubmit={(e) => { e.preventDefault(); update({ q: draft.trim() }) }}>
+        <div className="col-span-2 sm:min-w-56 sm:flex-1">
           <label htmlFor="user-q" className="label">Name or email</label>
           <input id="user-q" className="input" value={draft} onChange={(e) => setDraft(e.target.value)} />
         </div>
@@ -56,7 +56,7 @@ export default function UsersTab() {
             <option value="false">Deactivated</option>
           </select>
         </div>
-        <button type="submit" className="btn-primary">Search</button>
+        <button type="submit" className="btn-primary col-span-2">Search</button>
       </form>
       {actionError && <Alert kind="error">{actionError.message}</Alert>}
       {loading && !data && <LoadingState variant="table" />}
@@ -64,25 +64,25 @@ export default function UsersTab() {
       {data && (data.total === 0 ? <EmptyState title="No users match" /> : (
         <>
           <div className="relative overflow-x-auto rounded-xl bg-surface shadow-card">
-            <table className="w-full text-sm">
+            <table role="table" className="table-stack w-full text-sm">
               <caption className="sr-only">Users</caption>
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th scope="col" className="px-4 py-2">User</th>
-                  <th scope="col" className="px-4 py-2">Role</th>
-                  <th scope="col" className="px-4 py-2">Joined</th>
-                  <th scope="col" className="px-4 py-2">Status</th>
-                  <th scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>
+              <thead role="rowgroup" className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr role="row">
+                  <th scope="col" role="columnheader" className="px-4 py-2">User</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2">Role</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2">Joined</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2">Status</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {data.items.map((u) => (
-                  <tr key={u.id} className="border-t border-slate-100">
-                    <td className="px-4 py-2"><p className="font-medium">{u.full_name}</p><p className="text-slate-600">{u.email}</p></td>
-                    <td className="px-4 py-2">{u.role}{u.approval_status && <span className="text-slate-500"> ({label(u.approval_status).toLowerCase()})</span>}</td>
-                    <td className="px-4 py-2 whitespace-nowrap">{formatDate(u.created_at)}</td>
-                    <td className="px-4 py-2">{u.is_active ? 'Active' : 'Deactivated'}</td>
-                    <td className="px-4 py-2 text-right">
+                  <tr role="row" key={u.id} className="border-t border-slate-100">
+                    <td role="cell" className="px-4 py-2"><p className="font-medium">{u.full_name}</p><p className="text-slate-600">{u.email}</p></td>
+                    <td role="cell" data-label="Role" className="px-4 py-2">{u.role}{u.approval_status && <span className="text-slate-500"> ({label(u.approval_status).toLowerCase()})</span>}</td>
+                    <td role="cell" data-label="Joined" className="px-4 py-2 whitespace-nowrap">{formatDate(u.created_at)}</td>
+                    <td role="cell" data-label="Status" className="px-4 py-2">{u.is_active ? 'Active' : 'Deactivated'}</td>
+                    <td role="cell" className="px-4 py-2 text-right">
                       {u.id !== me.id && (
                         <button type="button" className="btn-secondary py-1" onClick={() => setActive(u, !u.is_active)}>
                           {u.is_active ? 'Deactivate' : 'Reactivate'}

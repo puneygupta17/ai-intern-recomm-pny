@@ -58,10 +58,10 @@ export default function PreferencesSection({ profile, options, onSaved }) {
           onChange={(v) => update({ preferred_city_ids: v })} columns="sm:grid-cols-4" />
         <fieldset>
           <legend className="label">Work mode</legend>
-          <div className="flex flex-wrap gap-5">
+          <div className="grid grid-cols-2 gap-x-4 sm:flex sm:flex-wrap sm:gap-5">
             {['any', 'remote', 'onsite', 'hybrid'].map((m) => (
-              <label key={m} className="flex items-center gap-2 text-sm">
-                <input type="radio" name="work_mode" className="accent-indigo-600" checked={form.work_mode === m} onChange={() => update({ work_mode: m })} />
+              <label key={m} className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+                <input type="radio" name="work_mode" className="shrink-0 accent-indigo-600" checked={form.work_mode === m} onChange={() => update({ work_mode: m })} />
                 {label(m)}
               </label>
             ))}

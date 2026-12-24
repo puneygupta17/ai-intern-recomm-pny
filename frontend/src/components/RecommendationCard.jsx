@@ -13,7 +13,7 @@ export default function RecommendationCard({ item, onToggleSave, onDismiss, busy
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id={`rec-${i.id}`} className="text-xl font-semibold">
-            <Link to={detail} className="hover:underline focus-visible:outline-2 focus-visible:outline-indigo-600">
+            <Link to={detail} className="tap-area hover:underline focus-visible:outline-2 focus-visible:outline-indigo-600">
               {i.title}
             </Link>
           </h2>
@@ -64,13 +64,13 @@ export default function RecommendationCard({ item, onToggleSave, onDismiss, busy
       </div>
 
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button type="button" className="btn-secondary" disabled={busy} onClick={() => onToggleSave(item)} aria-pressed={item.saved}>
+        <button type="button" className="btn-secondary max-sm:grow" disabled={busy} onClick={() => onToggleSave(item)} aria-pressed={item.saved}>
           {item.saved ? '★ Saved' : '☆ Save'}
         </button>
-        <button type="button" className="btn-secondary" disabled={busy} onClick={() => onDismiss(item)}>
+        <button type="button" className="btn-secondary max-sm:grow" disabled={busy} onClick={() => onDismiss(item)}>
           Not interested
         </button>
-        <Link to={detail} className="btn-primary">
+        <Link to={detail} className="btn-primary max-sm:w-full">
           View and apply
         </Link>
       </div>

@@ -107,3 +107,44 @@ def test_page_fits(new_page, world, name, width):
     assert scroll_width <= width, f"{name} scrolls sideways ({scroll_width} > {width}): {page.evaluate(TOO_WIDE)}"
     cut_off = page.evaluate(CUT_OFF)
     assert not cut_off, f"{name} at {width} px has controls outside the screen: {cut_off}"
+
+
+# On a phone: fields iOS would zoom into (text under 16 px), targets too small for a finger (44 px, except links
+# inside text), and tables whose columns are off-screen.
+PHONE_PROBLEMS = """() => {
+  const found = [], name = (el) => `${el.tagName.toLowerCase()} "${(el.ariaLabel || el.innerText || el.id).trim().slice(0, 40)}"`
+  const shown = (el) => { const b = el.getBoundingClientRect()
+    return b.width > 1 && b.height > 1 && el.checkVisibility({opacityProperty: true, visibilityProperty: true}) }
+  const fields = 'input:not([type=checkbox], [type=radio], [type=file]), select, textarea'
+  for (const el of document.querySelectorAll(fields))
+    if (shown(el) && parseFloat(getComputedStyle(el).fontSize) < 16) found.push(`${name(el)}: text under 16 px`)
+  for (const el of document.querySelectorAll(`.btn-primary, .btn-secondary, .btn-danger, ${fields}`))
+    if (shown(el) && el.offsetHeight < 44) found.push(`${name(el)}: ${el.offsetHeight} px tall`)
+  for (const el of document.querySelectorAll('main table'))
+    if (el.parentElement.scrollWidth > el.parentElement.clientWidth + 1) found.push(`${name(el)}: scrolls sideways`)
+  return found
+}"""
+
+
+@pytest.mark.tc("TC-059")
+@pytest.mark.parametrize("name", PAGES)
+def test_page_suits_a_phone(new_page, world, name):
+    page = open_page(new_page, world, name, width=360, is_mobile=True, has_touch=True)
+    problems = page.evaluate(PHONE_PROBLEMS)
+    assert not problems, f"{name} on a phone: {problems}"
+
+
+@pytest.mark.tc("TC-059")
+def test_phone_menu_reaches_log_out_and_locks_the_page(new_page, world):
+    """In landscape the menu is taller than the screen: it must scroll, and the page behind it must not."""
+    page = open_page(new_page, world, "student-dashboard", width=740, height=360, is_mobile=True, has_touch=True)
+    menu_button = page.get_by_role("button", name="Menu", exact=True)
+    menu_button.click()
+    assert page.evaluate("getComputedStyle(document.documentElement).overflowY") == "hidden"
+    log_out = page.locator("#mobile-menu").get_by_role("button", name="Log out")
+    log_out.scroll_into_view_if_needed()
+    expect(log_out).to_be_in_viewport(ratio=1)
+    page.keyboard.press("Escape")
+    expect(page.locator("#mobile-menu")).to_have_count(0)
+    expect(menu_button).to_be_focused()
+    assert page.evaluate("getComputedStyle(document.documentElement).overflowY") != "hidden"

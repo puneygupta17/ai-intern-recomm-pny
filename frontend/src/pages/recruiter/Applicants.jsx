@@ -61,17 +61,17 @@ export default function Applicants() {
         <h1 className="page-title">
           Applicants{posting.data ? ` — ${posting.data.title}` : ''}{data ? ` (${data.total})` : ''}
         </h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-slate-600">
+        <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+          <label className="flex flex-col gap-1 text-sm text-slate-600 sm:flex-row sm:items-center sm:gap-2">
             Sort
-            <select className="input w-40 py-1" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1) }}>
+            <select className="input w-full py-1 sm:w-40" value={sort} onChange={(e) => { setSort(e.target.value); setPage(1) }}>
               <option value="match">Best match</option>
               <option value="applied_at">Date applied</option>
             </select>
           </label>
-          <label className="flex items-center gap-2 text-sm text-slate-600">
+          <label className="flex flex-col gap-1 text-sm text-slate-600 sm:flex-row sm:items-center sm:gap-2">
             Status
-            <select className="input w-40 py-1" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
+            <select className="input w-full py-1 sm:w-40" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
               <option value="">All</option>
               {['applied', 'under_review', 'shortlisted', 'selected', 'rejected', 'withdrawn'].map((s) => <option key={s} value={s}>{label(s)}</option>)}
             </select>
@@ -89,39 +89,40 @@ export default function Applicants() {
       ) : (
         <>
           <div className="relative overflow-x-auto rounded-xl bg-surface shadow-card">
-            <table className="w-full text-sm">
+            <table role="table" className="table-stack w-full text-sm">
               <caption className="sr-only">Applicants ranked by {sort === 'match' ? 'match score' : 'date applied'}</caption>
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th scope="col" className="px-4 py-2">#</th>
-                  <th scope="col" className="px-4 py-2">Applicant</th>
-                  <th scope="col" className="px-4 py-2">Match</th>
-                  <th scope="col" className="px-4 py-2">Skills</th>
-                  <th scope="col" className="px-4 py-2">Status</th>
+              <thead role="rowgroup" className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr role="row">
+                  <th scope="col" role="columnheader" className="px-4 py-2 max-md:hidden">#</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2">Applicant</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2">Match</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2">Skills</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2">Status</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {data.items.map((a, k) => (
-                  <tr key={a.application_id} className="border-t border-slate-100 align-top">
-                    <td className="px-4 py-3 text-slate-500">{(data.page - 1) * data.size + k + 1}</td>
-                    <td className="px-4 py-3">
-                      <p className="font-medium">{a.student.full_name}</p>
+                  <tr role="row" key={a.application_id} className="border-t border-slate-100 align-top">
+                    {/* Phones: the number goes in front of the name instead of on a line of its own */}
+                    <td role="cell" className="px-4 py-3 text-slate-500 max-md:hidden!">{(data.page - 1) * data.size + k + 1}</td>
+                    <td role="cell" className="px-4 py-3">
+                      <p className="font-medium"><span className="font-normal text-slate-500 md:hidden">{(data.page - 1) * data.size + k + 1}. </span>{a.student.full_name}</p>
                       <p className="text-slate-600">
                         {[a.student.degree?.name, a.student.branch?.name, a.student.year_of_study && `Y${a.student.year_of_study}`,
                           a.student.cgpa != null && a.student.cgpa].filter(Boolean).join(' · ')}
                       </p>
                       <p className="text-xs text-slate-500">Applied {formatDate(a.applied_at)}</p>
                     </td>
-                    <td className="px-4 py-3 font-semibold">{a.match.score_percent}%</td>
-                    <td className="px-4 py-3">
+                    <td role="cell" data-label="Match" className="px-4 py-3"><span className="font-semibold">{a.match.score_percent}%</span></td>
+                    <td role="cell" data-label="Skills" className="px-4 py-3">
                       <p className="text-green-800">✓ {a.match.matched_skills.length} matched</p>
                       {a.match.missing_skills.length > 0 && (
                         <p className="text-amber-900">✗ {a.match.missing_skills.map((s) => s.name).join(', ')}</p>
                       )}
                     </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col items-start gap-2">
-                        <StatusBadge status={a.status} />
+                    <td role="cell" className="px-4 py-3">
+                      <div className="flex flex-wrap items-center gap-2 md:flex-col md:items-start">
+                        <div className="w-full md:w-auto"><StatusBadge status={a.status} /></div>
                         <span className="flex gap-2">
                           <button type="button" className="btn-secondary py-1" aria-label={`View ${a.student.full_name}`}
                             onClick={() => setViewing(a.application_id)}>View</button>
@@ -129,9 +130,9 @@ export default function Applicants() {
                             onClick={() => downloadCv(a)}>CV</button>
                         </span>
                         {nextStatuses(a.status).length > 0 && (
-                          <label className="text-xs text-slate-600">
+                          <label className="flex-1 text-xs text-slate-600 md:flex-none">
                             <span className="sr-only">Change status of {a.student.full_name}</span>
-                            <select className="input w-40 py-1" value="" disabled={busyId === a.application_id}
+                            <select className="input w-full py-1 md:w-40" value="" disabled={busyId === a.application_id}
                               onChange={(e) => changeStatus(a, e.target.value)}>
                               <option value="">Move to…</option>
                               {nextStatuses(a.status).map((s) => <option key={s} value={s}>{label(s)}</option>)}

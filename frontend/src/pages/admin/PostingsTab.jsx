@@ -50,7 +50,7 @@ export default function PostingsTab() {
             {data.items.map((p) => (
               <li key={p.id} className="card py-3">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="text-sm">
+                  <div className="min-w-0 text-sm wrap-anywhere">
                     <p className="font-medium">{p.title} · {p.company.name}</p>
                     <InternshipMeta internship={p} />
                     <p className="text-slate-600">Posted by {p.posted_by.full_name} ({p.posted_by.email})</p>
@@ -71,7 +71,7 @@ export default function PostingsTab() {
                   </div>
                 </div>
                 {expanded === p.id && (
-                  <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-sm">
+                  <div className="mt-3 space-y-2 border-t border-slate-100 pt-3 text-sm wrap-anywhere">
                     <p className="whitespace-pre-line text-slate-700">{p.description}</p>
                     <SkillChips skills={p.required_skills} label="Required skills" />
                     <SkillChips skills={p.preferred_skills} label="Preferred skills" />

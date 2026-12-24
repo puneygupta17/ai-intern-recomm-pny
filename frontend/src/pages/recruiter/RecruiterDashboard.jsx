@@ -51,13 +51,13 @@ export default function RecruiterDashboard() {
           <h1 className="page-title">My postings</h1>
           <p className="text-sm text-slate-600">{me.data.company.name}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <label htmlFor="p-status" className="sr-only">Filter by status</label>
-          <select id="p-status" className="input w-44 py-1.5" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
+          <select id="p-status" className="input min-w-0 flex-1 py-1.5 sm:w-44 sm:flex-none" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }}>
             <option value="">All statuses</option>
             {['pending_approval', 'open', 'rejected', 'closed'].map((s) => <option key={s} value={s}>{label(s)}</option>)}
           </select>
-          <Link to="/recruiter/internships/new" className="btn-primary">+ New internship</Link>
+          <Link to="/recruiter/internships/new" className="btn-primary shrink-0">+ New internship</Link>
         </div>
       </div>
       {actionError && <Alert kind="error">{actionError.message}</Alert>}
@@ -69,32 +69,32 @@ export default function RecruiterDashboard() {
       ) : (
         <>
           <div className="relative overflow-x-auto rounded-xl bg-surface shadow-card">
-            <table className="w-full text-sm">
+            <table role="table" className="table-stack w-full text-sm">
               <caption className="sr-only">Your internship postings</caption>
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th scope="col" className="px-4 py-2">Title</th>
-                  <th scope="col" className="px-4 py-2">Status</th>
-                  <th scope="col" className="px-4 py-2">Deadline</th>
-                  <th scope="col" className="px-4 py-2">Applicants</th>
-                  <th scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>
+              <thead role="rowgroup" className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr role="row">
+                  <th scope="col" role="columnheader" className="px-4 py-2">Title</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2">Status</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2">Deadline</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2">Applicants</th>
+                  <th scope="col" role="columnheader" className="px-4 py-2"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {data.items.map((p) => (
-                  <tr key={p.id} className="border-t border-slate-100 align-top">
-                    <td className="px-4 py-3">
+                  <tr role="row" key={p.id} className="border-t border-slate-100 align-top">
+                    <td role="cell" className="px-4 py-3">
                       <p className="font-medium">{p.title}</p>
                       {p.rejection_reason && <p className="text-xs text-red-800">Reason: {p.rejection_reason}</p>}
                     </td>
-                    <td className="px-4 py-3"><StatusBadge status={p.expired ? 'expired' : p.status} /></td>
-                    <td className="px-4 py-3 whitespace-nowrap">{formatDate(p.deadline)}</td>
-                    <td className="px-4 py-3">
+                    <td role="cell" data-label="Status" className="px-4 py-3"><StatusBadge status={p.expired ? 'expired' : p.status} /></td>
+                    <td role="cell" data-label="Deadline" className="px-4 py-3 whitespace-nowrap">{formatDate(p.deadline)}</td>
+                    <td role="cell" data-label="Applicants" className="px-4 py-3">
                       {p.applicant_counts.total}
                       {p.applicant_counts.by_status.applied ? <span className="text-slate-500"> ({p.applicant_counts.by_status.applied} new)</span> : null}
                     </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <div className="flex justify-end gap-2">
+                    <td role="cell" className="px-4 py-3 text-right whitespace-nowrap">
+                      <div className="flex gap-2 md:justify-end">
                         {p.applicant_counts.total > 0 && <Link to={`/recruiter/internships/${p.id}/applicants`} className="btn-secondary py-1">Applicants</Link>}
                         {p.status !== 'closed' && <Link to={`/recruiter/internships/${p.id}/edit`} className="btn-secondary py-1">Edit</Link>}
                         {p.status === 'open' && <button type="button" className="btn-secondary py-1" onClick={() => setClosing(p)}>Close</button>}

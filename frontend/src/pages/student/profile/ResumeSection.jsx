@@ -90,7 +90,7 @@ export default function ResumeSection({ profile, onSaved, onChanged }) {
       </p>
       {resume ? (
         <p className="text-sm">
-          <span className="font-medium">{resume.original_filename}</span> · {Math.max(1, Math.round(resume.size_bytes / 1024))} KB ·{' '}
+          <span className="font-medium wrap-anywhere">{resume.original_filename}</span> · {Math.max(1, Math.round(resume.size_bytes / 1024))} KB ·{' '}
           {resume.page_count} page{resume.page_count === 1 ? '' : 's'} · uploaded {formatDate(resume.uploaded_at)}
         </p>
       ) : (
@@ -112,7 +112,7 @@ export default function ResumeSection({ profile, onSaved, onChanged }) {
         )}
       </div>
 
-      <div className="mt-3 space-y-2">
+      <div className="mt-3 space-y-2 max-lg:empty:hidden">
         {error && <Alert kind="error">{error.message}</Alert>}
         <Alert kind="success">{message}</Alert>
       </div>
@@ -132,8 +132,8 @@ export default function ResumeSection({ profile, onSaved, onChanged }) {
                 <li key={s.id} className="rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-600">{s.name} (already on profile)</li>
               ) : (
                 <li key={s.id}>
-                  <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-300 bg-surface px-3 py-1 text-sm">
-                    <input type="checkbox" className="accent-indigo-600" checked={chosen.some((c) => c.id === s.id)} onChange={() => toggle(s)} />
+                  <label className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-300 bg-surface px-3 py-1 text-sm pointer-coarse:min-h-11">
+                    <input type="checkbox" className="shrink-0 accent-indigo-600" checked={chosen.some((c) => c.id === s.id)} onChange={() => toggle(s)} />
                     {s.name}
                   </label>
                 </li>

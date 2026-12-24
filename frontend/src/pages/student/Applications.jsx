@@ -58,17 +58,17 @@ export default function Applications() {
       ) : (
         <>
           <div className="relative overflow-x-auto rounded-xl bg-surface shadow-card">
-            <table className="w-full text-sm">
+            <table role="table" className="table-stack w-full text-sm">
               <caption className="sr-only">Your applications</caption>
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  <th scope="col" className="px-4 py-2">Internship</th>
-                  <th scope="col" className="px-4 py-2">Applied</th>
-                  <th scope="col" className="px-4 py-2">Status</th>
-                  <th scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>
+              <thead role="rowgroup" className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <tr role="row">
+                  <th role="columnheader" scope="col" className="px-4 py-2">Internship</th>
+                  <th role="columnheader" scope="col" className="px-4 py-2">Applied</th>
+                  <th role="columnheader" scope="col" className="px-4 py-2">Status</th>
+                  <th role="columnheader" scope="col" className="px-4 py-2"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {data.items.map((a) => (
                   <ApplicationRows key={a.id} app={a} open={open === a.id} onToggle={() => setOpen(open === a.id ? null : a.id)}
                     onWithdraw={() => setWithdrawing(a)} />

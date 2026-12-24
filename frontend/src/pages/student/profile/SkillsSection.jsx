@@ -48,10 +48,10 @@ export default function SkillsSection({ profile, onSaved }) {
                 {s.name}
                 {s.source === 'resume' && <span className="ml-2 text-xs font-normal text-slate-500">from resume</span>}
               </span>
-              <span className="flex items-center gap-2">
+              <span className="flex items-center gap-2 max-sm:w-full">
                 <label className="sr-only" htmlFor={`prof-${s.id}`}>Proficiency in {s.name}</label>
                 <select
-                  id={`prof-${s.id}`} className="input w-36 py-1" value={s.proficiency || ''} disabled={busy}
+                  id={`prof-${s.id}`} className="input w-36 py-1 max-sm:flex-1" value={s.proficiency || ''} disabled={busy}
                   onChange={(e) => save(skills.map((x) => (x.id === s.id ? { ...x, proficiency: e.target.value || null } : x)))}
                 >
                   <option value="">Proficiency…</option>
@@ -68,7 +68,7 @@ export default function SkillsSection({ profile, onSaved }) {
           ))}
         </ul>
       )}
-      <div className="mt-3"><FieldErrors error={error} /></div>
+      <div className="mt-3 max-lg:empty:hidden"><FieldErrors error={error} /></div>
     </section>
   )
 }
