@@ -10,6 +10,7 @@ import { homeFor, useAuth } from '../hooks/useAuth.js'
 
 import Icon from './Icon.jsx'
 import Logo from './Logo.jsx'
+import Modal from './Modal.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 
 // [path, text, icon, end?]
@@ -122,6 +123,7 @@ function Footer() {
 
 function AppShell({ user, onLogout }) {
   const [open, setOpen] = useState(false)
+  const [confirmLogout, setConfirmLogout] = useState(false)
   const links = NAV[user.role] || []
   const initials = user.full_name.split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase()
   const item = ({ isActive }) =>
@@ -149,7 +151,7 @@ function AppShell({ user, onLogout }) {
           </div>
         </div>
         <ThemeToggle showText className="mt-1 w-full justify-start gap-3 px-3" />
-        <button type="button" className="btn w-full justify-start gap-3 px-3 text-slate-600 hover:bg-slate-100" onClick={onLogout}>
+        <button type="button" className="btn w-full justify-start gap-3 px-3 text-slate-600 hover:bg-slate-100" onClick={() => setConfirmLogout(true)}>
           <Icon name="logout" className="h-[18px] w-[18px]" />Log out
         </button>
       </div>
@@ -175,6 +177,15 @@ function AppShell({ user, onLogout }) {
       <main id="main" className="mx-auto max-w-[1400px] px-4 py-6 sm:px-10 sm:py-12">
         <Outlet />
       </main>
+      {confirmLogout && (
+        <Modal title="Log out?" onClose={() => setConfirmLogout(false)}>
+          <p className="text-sm text-slate-700">You will need to log in again to use your account. Unsaved changes on this page will be lost.</p>
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setConfirmLogout(false)}>Stay logged in</button>
+            <button type="button" className="btn-primary" onClick={onLogout}>Log out</button>
+          </div>
+        </Modal>
+      )}
     </div>
   )
 }

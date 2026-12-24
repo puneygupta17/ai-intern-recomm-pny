@@ -1,9 +1,10 @@
 /** Route guard (design §8.1) and the login page (FR-S-02). */
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 
+import Layout from '../components/Layout.jsx'
 import { AuthContext } from '../context/authContext.js'
 import Login from '../pages/Login.jsx'
 import ProtectedRoute from '../routes/ProtectedRoute.jsx'
@@ -72,5 +73,27 @@ describe('Login', () => {
   it('keeps the button disabled until both fields are filled', () => {
     renderPage(<Login />, { route: '/login' })
     expect(screen.getByRole('button', { name: 'Log in' })).toBeDisabled()
+  })
+})
+
+describe('Log out confirmation', () => {
+  it('asks first: cancel and Escape keep the session, confirm ends it', async () => {
+    const { auth } = renderPage(<Layout />, { user: users.student, route: '/student' })
+    const opener = screen.getByRole('button', { name: 'Log out' })
+
+    await userEvent.click(opener)
+    await userEvent.click(screen.getByRole('button', { name: 'Stay logged in' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(opener).toHaveFocus()
+
+    await userEvent.click(opener)
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(auth.logout).not.toHaveBeenCalled()
+
+    await userEvent.click(opener)
+    await userEvent.click(within(screen.getByRole('dialog', { name: 'Log out?' })).getByRole('button', { name: 'Log out' }))
+    expect(auth.logout).toHaveBeenCalledOnce()
+    expect(screen.getByTestId('location')).toHaveTextContent('/login')
   })
 })

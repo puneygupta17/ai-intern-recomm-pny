@@ -107,7 +107,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 # Phase 6 frontend (from frontend/, Node ≥ 22.22; reads VITE_API_BASE_URL from the repo-root .env):
 #   npm ci                                      # exact pins in package.json + package-lock.json
 #   npm run dev                                 # http://localhost:5173 (backend on :8000, CORS allows :5173)
-#   npm test                                    # 109 Vitest tests (~3 s); the 3 live tests are skipped
+#   npm test                                    # 110 Vitest tests (~3 s); the 3 live tests are skipped
 #   npm run test:coverage                       # V8 line coverage summary (66 %)
 #   LIVE_API=1 DEMO_PASSWORD=… ADMIN_PASSWORD=… npx vitest run src/test/live.test.jsx   # needs the seeded backend running
 #   npm run lint && npm run build               # ESLint 10 (React Compiler hook rules) and a production build in dist/
