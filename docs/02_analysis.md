@@ -845,8 +845,8 @@ API paths below are relative to `/api/v1`.
 | NFR-12 | UC-11 | Cascading delete service | TC-056 | API |
 | NFR-13 | UC-11 | Resume storage delete | TC-057 | API |
 | NFR-14 | All | Logging configuration with redaction | TC-058 | unit, manual |
-| NFR-15 | All | Tailwind responsive layouts | TC-059 | manual |
-| NFR-16 | All | Accessible components, focus styles | TC-060 | manual (Lighthouse), UI |
+| NFR-15 | All | Tailwind responsive layouts | TC-059 | browser (`qa/tests/test_layout.py`) |
+| NFR-16 | All | Accessible components, focus styles | TC-060 | browser (`qa/tests/test_a11y.py`), UI, manual (Lighthouse) |
 | NFR-17 | All | Shared loading, empty and error components | TC-061 | UI |
 | NFR-18 | UC-01 to UC-05 | Onboarding flow | TC-062 | manual (UAT) |
 | NFR-19 | UC-05 | TF-IDF fallback in the semantic scorer | TC-063 | unit |
@@ -904,7 +904,7 @@ Component and page tests run against a mocked API (`frontend/src/test/`, Vitest 
 | FR-S-02 (session restored from the stored token, token dropped on logout or when refused) | `authProvider.test.jsx` |
 | FR-S-01, FR-R-01, FR-S-03 to FR-S-07, FR-S-12, FR-A-04, FR-A-05 (skill rename), BR-06, BR-07, BR-08, NFR-08 (client-side checks) | `morePages.test.jsx` |
 
-Not yet checked: NFR-15 (layout at 360/768/1440 px) and the NFR-16 Lighthouse target need a real browser. `docs/05_testing.md` (TC-059, TC-060) gives the manual procedure.
+NFR-15 (layout at 360/768/1440 px) and the keyboard and axe-core parts of NFR-16 are checked in a real browser by the suites in `qa/`. Not yet checked: the NFR-16 Lighthouse target (`docs/05_testing.md` §6).
 
 ### 7.6 Recommender tests (Phase 4, mapped in Phase 7)
 

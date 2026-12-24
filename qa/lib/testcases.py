@@ -14,6 +14,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[2]
 DOC = REPO / "docs" / "05_testing.md"
 LAYERS = {"API": ("backend/tests/api/",), "unit": ("backend/tests/unit/", "ml/tests/"), "UI": ("frontend/src/test/",)}
+# The tests named in the document cover only a part of these cases; only a QA test tagged with the id can pass them.
+NEEDS_QA_TEST = {"TC-060"}
 # A layer word, or a `name` with the text after it (up to the next `, ; or bracket).
 TOKEN = re.compile(r"\b(API|unit|UI|eval)\b|`([^`]+)`([^`;()]*)")
 
@@ -128,9 +130,9 @@ def _live_status(case: dict, matched: list[str], tagged: list[str]) -> str:
     """failed > passed > skipped > not_run (automated, no result) > manual (no automation)."""
     if "failed" in matched:
         return "failed"
-    # The document calls a case "Not run" when its named tests cover only a part of it (TC-060). Then those
-    # tests cannot pass the case; a QA test tagged with its id can.
-    counted = tagged if case["documented_status"].startswith("Not run") else matched
+    # The same goes for a case that the document calls "Not run".
+    partial = case["id"] in NEEDS_QA_TEST or case["documented_status"].startswith("Not run")
+    counted = tagged if partial else matched
     if "passed" in counted:
         return "passed"
     if "skipped" in counted:

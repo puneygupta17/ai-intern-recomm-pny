@@ -4,7 +4,7 @@
 
 This document covers the test plan, the 78 test cases planned in the traceability matrix (TC-001 to TC-078), the required edge cases, security and performance testing, coverage, defects, and a user-acceptance (UAT) form to give real users.
 
-Every number below comes from a real run on 8 Dec 2026. All data used in testing is **synthetic** (the Phase 4 generator or test fixtures). There are no real users, real resumes or survey responses yet. Items that need them are marked *Not run* and listed in §10.
+Every number below comes from a real run on 8 Dec 2026, except the browser checks (TC-059, TC-060, §6) and defects D-07 to D-15, which come from the QA suites on 24 Dec 2026. All data used in testing is **synthetic** (the Phase 4 generator or test fixtures). There are no real users, real resumes or survey responses yet. Items that need them are marked *Not run* and listed in §10.
 
 ---
 
@@ -24,9 +24,9 @@ Every number below comes from a real run on 8 Dec 2026. All data used in testing
 | Other endpoints | p95 56 ms over 210 requests; slowest endpoint p95 134 ms | p95 < 500 ms (NFR-02) | same |
 | Resume upload + extraction (2-page PDF) | max 165 ms (n = 10) | < 3 s (NFR-03) | same |
 | Server memory | 632 MB idle, 739 MB peak | < 1.5 GB (NFR-25) | same |
-| Test cases TC-001 to TC-078 | 72 Pass, 2 Pass with a gap noted, 4 Not run | — | §4 |
+| Test cases TC-001 to TC-078 | 73 Pass, 3 Pass with a gap noted, 2 Not run | — | §4 |
 
-The four test cases not run each need something this phase cannot supply: a real browser (TC-059, TC-060), real users (TC-062) or Docker (TC-067, Phase 8). TC-043 passes on synthetic resumes only; real, hand-checked resumes are still needed. See §10.
+The two test cases not run need real users (TC-062) or Docker (TC-067, Phase 8). TC-059 and TC-060 were run in a real browser on 24 Dec 2026; the Lighthouse score in TC-060 has not been measured. TC-043 passes on synthetic resumes only; real, hand-checked resumes are still needed. See §10.
 
 ---
 
@@ -61,7 +61,7 @@ Out of scope for v1.0: load testing with many concurrent users (the SRS sets sin
 
 - **Entry:** the code builds; migrations apply to an empty database; the linters pass (ruff, ESLint).
 - **Exit (per release):** every automated test passes; backend coverage ≥ 70 %; every performance target met; the live smoke test passes against the seeded backend; no open defect of severity High.
-- **Not a release gate yet:** UAT (§9) and the browser checks (TC-059, TC-060), which need the user or real users.
+- **Not a release gate yet:** UAT (§9), which needs real users, and the Lighthouse score (TC-060).
 
 ### 2.4 How to run
 
@@ -88,7 +88,7 @@ The test dashboard (https://claude.ai/artifact/2xyw9ZrQkWQgvaGnbwWgJj) is built 
 
 ## 4. Test cases
 
-**Status key:** *Pass* (automated test passed in the 8 Dec 2026 run, or a measurement met its target) · *Pass, gap noted* (passes, but part of the acceptance criterion is not checked; the gap is stated) · *Not run* (needs input this phase cannot supply; see §10).
+**Status key:** *Pass* (automated test passed in the 8 Dec 2026 run, or for TC-059 and TC-060 the 24 Dec 2026 run, or a measurement met its target) · *Pass, gap noted* (passes, but part of the acceptance criterion is not checked; the gap is stated) · *Not run* (needs input this phase cannot supply; see §10).
 
 Test names are the pytest or Vitest names, so a reader can find each one with `grep`. "API" tests are in `backend/tests/api/`, "unit" tests in `backend/tests/unit/` or `ml/tests/`, and "UI" tests in `frontend/src/test/`.
 
@@ -174,8 +174,8 @@ Test names are the pytest or Vitest names, so a reader can find each one with `g
 | TC-056 | NFR-12 | See TC-017. (API `test_delete_account_removes_everything`) | No rows or files left | As expected | Pass |
 | TC-057 | NFR-13 | Delete a resume and check the disk. (API `test_download_and_delete_resume`, `test_replacing_a_resume_deletes_the_old_file`) | File and record removed | As expected | Pass |
 | TC-058 | NFR-14 | Log requests carrying passwords and tokens; check that resume text is not stored. (API `test_passwords_and_tokens_never_reach_the_logs`, `test_resume_text_is_not_stored_anywhere`; unit `test_redaction_removes_secrets_nfr14[*]`) | No password, token or resume text in the logs | As expected; see also TC-048 for the performance-run log | Pass |
-| TC-059 | NFR-15 | Open every page at 360, 768 and 1440 px (§6). | No horizontal scrolling | — | **Not run** (needs a browser; procedure in §6) |
-| TC-060 | NFR-16 | Keyboard-only walk-through; Lighthouse accessibility on the main pages (§6). (UI part: `components` › SkillPicker keyboard, ScoreBreakdown text, Modal; `staffPages` › AdminPanel arrow keys) | Everything reachable by keyboard; visible focus; labels; Lighthouse ≥ 90 | UI part passes. Browser part not done | **Not run** (browser part) |
+| TC-059 | NFR-15 | Open every page at 360, 768 and 1440 px (§6). | No horizontal scrolling | 29 pages at 3 widths: none scrolls sideways and no control is cut off (87 checks, 24 Dec 2026), after fixing D-11 | Pass |
+| TC-060 | NFR-16 | Keyboard-only walk-through; Lighthouse accessibility on the main pages (§6). (UI part: `components` › SkillPicker keyboard, ScoreBreakdown text, Modal; `staffPages` › AdminPanel arrow keys) | Everything reachable by keyboard; visible focus; labels; Lighthouse ≥ 90 | UI part passes. In the browser (24 Dec 2026): the 3 keyboard walk-throughs pass with visible focus, and axe-core finds no serious or critical WCAG A/AA violation on 26 pages in light and dark mode, after fixing D-12. **Lighthouse not run, so no score** | Pass, gap noted |
 | TC-061 | NFR-17 | Render each data view while loading, empty and failing. (UI `useApi.test.jsx`, `studentPages` › Recommendations "offers a retry", Saved "Nothing saved yet") | Loading, empty and error states exist | As expected for the views tested; they share `useApi` and the same state components | Pass |
 | TC-062 | NFR-18 | UAT: a new student goes from registration to recommendations (§9). | ≤ 5 minutes without help | — | **Not run** (real users needed) |
 | TC-063 | NFR-19 | Make the model fail to load. (unit `test_fallback_to_tfidf_when_model_missing`; API `test_model_failure_falls_back_to_tfidf_nfr19`, `test_health_reports_db_and_fallback_model`) | TF-IDF fallback, a warning, results still returned | As expected | Pass |
@@ -200,7 +200,7 @@ Test names are the pytest or Vitest names, so a reader can find each one with `g
 | TC-077 | BR-08 | Store 8.125 and 8.124; send 10.01 and −0.01. (unit `test_two_decimals_rounds_half_up_br08`; API `test_profile_rejects_out_of_range_cgpa_and_unknown_degree`) | Two decimal places, 0.00–10.00 | As expected | Pass |
 | TC-078 | BR-09 | Close a posting with applications; update one. (API `test_closed_posting_applications_can_still_be_updated_br09`) | Applications keep their status and can still be updated | As expected | Pass |
 
-**Count:** 72 Pass; 2 Pass with a gap noted (TC-043: synthetic resumes only; TC-051: no partial-write test); 4 Not run (TC-059, TC-060, TC-062, TC-067).
+**Count:** 73 Pass; 3 Pass with a gap noted (TC-043: synthetic resumes only; TC-051: no partial-write test; TC-060: no Lighthouse score); 2 Not run (TC-062, TC-067).
 
 ---
 
@@ -242,19 +242,18 @@ All npm versions in `frontend/package.json` are exact, and `package-lock.json` i
 
 ---
 
-## 6. Browser checks (TC-059, TC-060): procedure
+## 6. Browser checks (TC-059, TC-060)
 
-These need a real browser and have **not been run**. To run them:
+**Run on 24 Dec 2026** in headless Chromium by the QA suites (`qa/`, see `qa/README.md`), on synthetic data. To repeat them: `python qa/run.py --suites layout,a11y`.
 
-1. Start the backend (`HF_HUB_OFFLINE=1 uvicorn app.main:app`) and the frontend (`npm run dev`) with the seeded demo data.
-2. **NFR-15 (layout):** in Chrome DevTools' device toolbar, set widths of 360, 768 and 1440 px. At each width open: landing, login, register, student dashboard, recommendations, search, internship detail, saved, applications, profile, recruiter dashboard, posting form, applicants, company profile, and the five admin tabs. Fail if any page scrolls sideways (`document.documentElement.scrollWidth > innerWidth`) or any control is cut off.
-3. **NFR-16 (keyboard):** with the mouse unused, complete: log in → open a recommendation → save it → apply with a note → log out; as a recruiter, move an applicant to *under review*; as an admin, reject a posting with a reason. Fail if focus is lost, invisible or trapped (except inside an open dialog).
-4. **NFR-16 (Lighthouse):** run Lighthouse (Accessibility only) on the landing page, recommendations, internship detail, the applicants page and the admin panel. Target: ≥ 90 each.
-5. Record the results in the table below, and add any defect to §8.
+| Check | How | Result |
+|---|---|---|
+| **NFR-15, layout** (`test_layout.py`) | 29 pages (all public, student, recruiter and admin pages, the five admin tabs, and the 404 page) at 360, 768 and 1440 px. Fails if a page scrolls sideways or a visible control lies outside the screen | 87 of 87 pass. The first run found four pages that scrolled at 360 px (D-11, fixed) |
+| **NFR-16, keyboard** (`test_a11y.py`) | Without a mouse: a student logs in, opens a recommendation, saves it, applies with a note and logs out; a recruiter moves an applicant to *under review*; an admin rejects a posting with a reason. Focus must stay visible, and dialogs must give it back | 3 of 3 pass |
+| **NFR-16, axe-core 4.14.1** (`test_a11y.py`) | WCAG 2.0 and 2.1 A and AA rules on 26 pages, in light and dark mode. Fails on a serious or critical violation | 52 of 52 pass. The first run found the violations in D-12 (fixed) |
+| **NFR-16, Lighthouse ≥ 90** | Lighthouse (Accessibility only) on the landing page, recommendations, internship detail, applicants and the admin panel | **Not run.** axe-core stands in for it, but it gives no score, so the ≥ 90 target is not confirmed |
 
-| Page | 360 px | 768 px | 1440 px | Keyboard | Lighthouse |
-|---|---|---|---|---|---|
-| *(to be filled)* | | | | | |
+Automated rules find only some accessibility problems, and these checks did not use a screen reader.
 
 ---
 
@@ -388,7 +387,7 @@ UAT needs **real users** and has not been run. Results must not be filled in unt
 
 | Item | Needs | Blocks |
 |---|---|---|
-| Browser checks at 360/768/1440 px, keyboard walk-through, Lighthouse (TC-059, TC-060) | A browser session (the user, or Claude in Chrome with the user's permission) | NFR-15, NFR-16 sign-off |
+| Lighthouse accessibility score on five pages (TC-060, §6) | A Lighthouse run in Chrome | NFR-16 sign-off |
 | UAT with real users (TC-062, §9) | 5–8 real participants | NFR-18; the report's UAT section |
 | Real resumes, hand-labelled, for the parser (TC-043) | Volunteers' anonymised resumes | FR-E-09's real-data figures |
 | Human relevance labels (`data/labelling/`) | Human labellers | Evaluation on real judgements (`docs/04_evaluation.md` §7) |

@@ -77,7 +77,7 @@ def test_ui_groups_match_exactly():
     assert live("TC-038", row(components, "Modal › closes")) == ("not_run", 0)
 
 
-def test_partial_tests_do_not_pass_a_case_documented_as_not_run():
+def test_partial_tests_do_not_pass_a_case_that_needs_a_qa_test():
     keyboard = row("frontend/src/test/components.test.jsx", "SkillPicker › picks with the keyboard")
     assert live("TC-060", keyboard) == ("not_run", 1)
     assert live("TC-060", keyboard, row("qa/tests/test_a11y.py", "t", tcs=("TC-060",))) == ("passed", 2)

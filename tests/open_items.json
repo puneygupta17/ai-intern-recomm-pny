@@ -1,13 +1,7 @@
 [
   {
-    "id": "nfr15",
-    "item": "TC-059 / NFR-15: check every page at 360, 768 and 1440 px (no sideways scrolling); procedure in docs/05_testing.md §6",
-    "area": "Browser",
-    "source": "docs/05_testing.md"
-  },
-  {
     "id": "nfr16",
-    "item": "TC-060 / NFR-16: keyboard-only walk-through and Lighthouse accessibility ≥ 90 on the main pages",
+    "item": "TC-060 / NFR-16: Lighthouse accessibility ≥ 90 on five pages (the keyboard and axe-core checks pass); docs/05_testing.md §6",
     "area": "Browser",
     "source": "docs/05_testing.md"
   },
