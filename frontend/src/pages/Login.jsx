@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 
 import Alert from '../components/Alert.jsx'
+import PasswordInput from '../components/PasswordInput.jsx'
 import { homeFor, useAuth } from '../hooks/useAuth.js'
 
 export default function Login() {
@@ -41,7 +42,7 @@ export default function Login() {
             <label htmlFor="password" className="label">Password</label>
             <Link to="/forgot-password" className="mb-1.5 text-sm font-medium text-indigo-700 hover:underline">Forgot password?</Link>
           </div>
-          <input id="password" type="password" className="input" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+          <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <Alert kind="error">{error?.message}</Alert>
         <button type="submit" className="btn-primary w-full" disabled={busy || !email || !password}>

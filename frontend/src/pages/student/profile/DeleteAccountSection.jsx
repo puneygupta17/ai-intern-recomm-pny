@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router'
 import api from '../../../api/client.js'
 import Alert from '../../../components/Alert.jsx'
 import Modal from '../../../components/Modal.jsx'
+import PasswordInput from '../../../components/PasswordInput.jsx'
 import { useAuth } from '../../../hooks/useAuth.js'
 
 export default function DeleteAccountSection() {
@@ -42,7 +43,7 @@ export default function DeleteAccountSection() {
             <p className="text-sm text-slate-700">This cannot be undone. Enter your password to confirm.</p>
             <div>
               <label htmlFor="confirm-password" className="label">Password</label>
-              <input id="confirm-password" type="password" className="input" autoComplete="current-password"
+              <PasswordInput id="confirm-password" autoComplete="current-password"
                 value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <Alert kind="error">{error?.message}</Alert>

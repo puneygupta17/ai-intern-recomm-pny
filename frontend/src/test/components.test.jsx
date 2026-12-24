@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import api from '../api/client.js'
 import LoadingState from '../components/LoadingState.jsx'
 import Modal from '../components/Modal.jsx'
+import PasswordInput from '../components/PasswordInput.jsx'
 import RecommendationCard from '../components/RecommendationCard.jsx'
 import ScoreBreakdown from '../components/ScoreBreakdown.jsx'
 import SkillPicker from '../components/SkillPicker.jsx'
@@ -104,4 +105,22 @@ describe('LoadingState', () => {
       expect(container.querySelector('[aria-hidden="true"] .skeleton')).toBeInTheDocument()
       expect(container.querySelector('.animate-spin')).toBeNull()
     })
+})
+
+describe('PasswordInput', () => {
+  it('is hidden at first; the eye button shows and hides the text without submitting the form', async () => {
+    const onSubmit = vi.fn((e) => e.preventDefault())
+    render(<form onSubmit={onSubmit}><label htmlFor="pw">Password</label><PasswordInput id="pw" /></form>)
+    const field = screen.getByLabelText('Password')
+    await userEvent.type(field, 'secret-123')
+    expect(field).toHaveAttribute('type', 'password')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(field).toHaveAttribute('type', 'text')
+    expect(field).toHaveValue('secret-123')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Hide password' }))
+    expect(field).toHaveAttribute('type', 'password')
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
 })

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import FieldErrors from '../components/FieldErrors.jsx'
+import PasswordInput from '../components/PasswordInput.jsx'
 import { homeFor, useAuth } from '../hooks/useAuth.js'
 
 export default function Register() {
@@ -61,8 +62,8 @@ export default function Register() {
         </div>
         <div>
           <label htmlFor="reg-password" className="label">Password</label>
-          <input
-            id="reg-password" type="password" className="input" autoComplete="new-password" value={form.password}
+          <PasswordInput
+            id="reg-password" autoComplete="new-password" value={form.password}
             onChange={set('password')} aria-invalid={tooShort} aria-describedby="password-hint" required
           />
           <p id="password-hint" className={`mt-1 text-xs ${tooShort ? 'text-red-700' : 'text-slate-500'}`}>At least 8 characters.</p>

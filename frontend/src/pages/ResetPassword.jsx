@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router'
 import api from '../api/client.js'
 import Alert from '../components/Alert.jsx'
 import FieldErrors from '../components/FieldErrors.jsx'
+import PasswordInput from '../components/PasswordInput.jsx'
 
 export default function ResetPassword() {
   const [params] = useSearchParams()
@@ -55,14 +56,14 @@ export default function ResetPassword() {
         <form className="card space-y-4 shadow-lift" onSubmit={onSubmit} noValidate>
           <div>
             <label htmlFor="password" className="label">New password</label>
-            <input id="password" type="password" className="input" autoComplete="new-password" required minLength={8}
+            <PasswordInput id="password" autoComplete="new-password" required minLength={8}
               aria-invalid={tooShort} aria-describedby={tooShort ? 'password-error' : undefined}
               value={password} onChange={(e) => setPassword(e.target.value)} />
             {tooShort && <p id="password-error" className="mt-1 text-sm text-red-700">At least 8 characters.</p>}
           </div>
           <div>
             <label htmlFor="confirm" className="label">Confirm new password</label>
-            <input id="confirm" type="password" className="input" autoComplete="new-password" required
+            <PasswordInput id="confirm" autoComplete="new-password" required
               aria-invalid={mismatch} aria-describedby={mismatch ? 'confirm-error' : undefined}
               value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             {mismatch && <p id="confirm-error" className="mt-1 text-sm text-red-700">The passwords don’t match.</p>}

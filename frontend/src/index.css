@@ -171,6 +171,8 @@
     background-size: 0.75rem;
   }
 }
+/* Edge draws its own eye; PasswordInput has one for every browser */
+input::-ms-reveal { display: none; }
 @utility label { @apply mb-1.5 block text-sm font-medium text-slate-900; }
 @utility card { @apply rounded-xl bg-surface p-6 shadow-card sm:p-7; }
 @utility card-hover { @apply transition duration-300 hover:-translate-y-0.5 hover:shadow-lift; }
