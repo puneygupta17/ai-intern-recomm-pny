@@ -40,7 +40,10 @@ export default function PostingEditor({ options, posting }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <h1 className="page-title">{editing ? 'Edit internship' : 'New internship'}</h1>
+      <div>
+        <h1 className="page-title">{editing ? 'Edit internship' : 'New internship'}</h1>
+        <p className="text-sm text-slate-600">The internship must be in an Indian city, or remote within India.</p>
+      </div>
       {posting?.status === 'rejected' && (
         <Alert kind="warning">Rejected: {posting.rejection_reason}. Saving your changes sends it for approval again.</Alert>
       )}
@@ -63,7 +66,7 @@ export default function PostingEditor({ options, posting }) {
           <div>
             <label htmlFor="work_mode" className="label">Work mode</label>
             <select id="work_mode" className="input" value={form.work_mode} onChange={set('work_mode')}>
-              {options.work_modes.map((m) => <option key={m} value={m}>{label(m)}</option>)}
+              {options.work_modes.map((m) => <option key={m} value={m}>{m === 'remote' ? 'Remote (within India)' : label(m)}</option>)}
             </select>
           </div>
           <div>

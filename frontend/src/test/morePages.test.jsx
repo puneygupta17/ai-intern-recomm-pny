@@ -126,6 +126,14 @@ describe('Register (FR-S-01, FR-R-01)', () => {
     expect(screen.getAllByRole('radio').map((r) => r.value)).toEqual(['student', 'recruiter'])
     expect(screen.queryByLabelText('Company name')).not.toBeInTheDocument()
   })
+
+  it('tells each role that the site covers India only', async () => {
+    renderPage(<Register />, { route: '/register' })
+    expect(screen.getByText('For internships in India only.')).toBeInTheDocument()
+    expect(screen.getByText('Find internships located in India, or remote within India.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: 'Recruiter' }))
+    expect(screen.getByText('Post internships located in India, or remote within India.')).toBeInTheDocument()
+  })
 })
 
 describe('Saved (FR-S-12)', () => {

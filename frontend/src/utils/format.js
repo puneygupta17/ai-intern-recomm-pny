@@ -1,5 +1,7 @@
 /** Display helpers. Money is integer rupees per month; dates are YYYY-MM-DD or ISO strings from the API. */
 
+import { isImported } from './sources.js'
+
 const rupees = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })
 
 export function money(amount) {
@@ -29,10 +31,24 @@ export function label(value) {
   return LABELS[value] || value
 }
 
+/**
+ * "Pune", "Pune (hybrid)", "Remote (India)". An imported posting with no matching city shows its own location text.
+ * A remote import shows that text too, so "India" is never claimed for a posting that does not say it.
+ */
 export function location(internship) {
-  if (internship.work_mode === 'remote') return 'Remote'
-  const city = internship.city?.name || internship.location_text || ''
-  return internship.work_mode === 'hybrid' ? `${city} (hybrid)` : city
+  const { work_mode: mode, city, location_text: text } = internship
+  if (mode === 'remote') {
+    if (!text) return isImported(internship.source) ? 'Remote' : 'Remote (India)' // recruiters post remote within India only
+    return /remote/i.test(text) ? text : `Remote (${text})`
+  }
+  const place = city?.name || text || 'Location not listed'
+  return mode === 'hybrid' && !/hybrid/i.test(place) ? `${place} (hybrid)` : place
+}
+
+/** The company's own location text when `location` shows only our city name for it (it may name more cities). */
+export function listedLocation({ work_mode: mode, city, location_text: text }) {
+  if (mode === 'remote' || !city || !text) return null
+  return text.trim().toLowerCase() === city.name.toLowerCase() ? null : text
 }
 
 export function percent(value) {

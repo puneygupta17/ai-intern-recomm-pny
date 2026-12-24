@@ -7,7 +7,7 @@ export function validatePosting(form, today) {
   if (form.title.trim().length < 3) errors.push('Title needs at least 3 characters.')
   if (form.description.trim().length < 50) errors.push('Description needs at least 50 characters.')
   if (!form.category_id) errors.push('Choose a category.')
-  if (form.work_mode !== 'remote' && !form.city_id) errors.push('Choose a city (or make the internship remote).')
+  if (form.work_mode !== 'remote' && !form.city_id) errors.push('Choose an Indian city (or make the internship remote within India).')
   if (form.stipend_monthly === '' || Number(form.stipend_monthly) < 0) errors.push('Stipend must be 0 or more.')
   if (!form.start_date) errors.push('Choose a start date.')
   if (!form.deadline) errors.push('Choose an application deadline.')

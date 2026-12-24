@@ -57,7 +57,10 @@ export default function Recommendations() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h1 className="page-title">Recommended for you ({data.items.length})</h1>
+        <div>
+          <h1 className="page-title">Recommended for you ({data.items.length})</h1>
+          <p className="text-sm text-slate-600">Internships in India only.</p>
+        </div>
         <button type="button" className="btn-secondary" onClick={reload}>Refresh</button>
       </div>
       {data.cold_start && data.items.length > 0 && (

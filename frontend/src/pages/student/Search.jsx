@@ -53,7 +53,10 @@ export default function Search() {
   const opts = options.data
   return (
     <div className="space-y-4">
-      <h1 className="page-title">Search internships</h1>
+      <div>
+        <h1 className="page-title">Search internships</h1>
+        <p className="text-sm text-slate-600">Internships in India only.</p>
+      </div>
       <form role="search" className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setFilter('q', draft.trim()) }}>
         <label htmlFor="q" className="sr-only">Search title, description or company</label>
         <input id="q" className="input" placeholder="Search title, description or company…" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={100} />
@@ -74,10 +77,16 @@ export default function Search() {
               </div>
               <div>
                 <label htmlFor="f-city" className="label">City</label>
-                <select id="f-city" className="input" value={params.get('city_id') || ''} onChange={(e) => setFilter('city_id', e.target.value)}>
+                <select id="f-city" className="input" value={params.get('city_id') || ''} aria-describedby={params.get('city_id') ? 'city-note' : undefined} onChange={(e) => setFilter('city_id', e.target.value)}>
                   <option value="">Any</option>
                   {opts.cities.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
+                {params.get('city_id') && (
+                  <p id="city-note" className="mt-1 text-xs text-slate-500">
+                    Leaves out internships with no city listed, such as some remote ones. One in several cities is
+                    found only under the first.
+                  </p>
+                )}
               </div>
               <div>
                 <label htmlFor="f-mode" className="label">Work mode</label>
@@ -101,7 +110,7 @@ export default function Search() {
             </select>
           </div>
           <p className="text-xs text-slate-500">
-            Imported postings don’t list stipend or duration, so these two filters always include them.
+            We don’t have stipend or duration for imported postings, so these two filters always include them.
           </p>
           <SkillPicker label="Requires skill" selected={skill ? [skill] : []}
             onAdd={(s) => { setSkill(s); setFilter('skill_id', s.id) }}

@@ -1,14 +1,25 @@
-import { formatDate, location, money, months } from '../utils/format.js'
+import { Fragment } from 'react'
 
-/** "Pune (hybrid) · ₹15,000/month · 3 months · Apply by 20 Feb 2027" */
+import { formatDate, location, money, months } from '../utils/format.js'
+import { boardUrl, isImported } from '../utils/sources.js'
+
+import BoardLink from './BoardLink.jsx'
+
+/** "Pune (hybrid) · ₹15,000/month · 3 months · Apply by 20 Feb 2027" or, if imported, "Pune · via Himalayas" */
 export default function InternshipMeta({ internship }) {
-  // Imported postings don't list stipend, duration or a deadline, so those parts are left out (not shown as 0).
-  const items = [
-    location(internship),
-    internship.stipend_monthly != null && `${money(internship.stipend_monthly)}/month`,
-    internship.duration_months != null && months(internship.duration_months),
-    internship.deadline && `Apply by ${formatDate(internship.deadline)}`,
-    internship.external_url && 'Listed on the company’s site',
-  ].filter(Boolean)
-  return <p className="text-sm text-slate-600">{items.join(' · ')}</p>
+  const { source, stipend_monthly: stipend, duration_months: duration, deadline } = internship
+  // We have no real stipend, duration or deadline for imported postings, so those parts are left out (not shown as 0).
+  const items = isImported(source)
+    ? [location(internship), boardUrl(source) ? <>via <BoardLink source={source} /></> : 'Listed on the company’s site']
+    : [
+      location(internship),
+      stipend != null && `${money(stipend)}/month`,
+      duration != null && months(duration),
+      deadline && `Apply by ${formatDate(deadline)}`,
+    ].filter(Boolean)
+  return (
+    <p className="text-sm text-slate-600">
+      {items.map((item, n) => <Fragment key={n}>{n > 0 && ' · '}{item}</Fragment>)}
+    </p>
+  )
 }

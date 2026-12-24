@@ -82,17 +82,43 @@ describe('Matching fixes', () => {
     expect(await screen.findByRole('article', { name: 'Backend Intern' })).toBeInTheDocument()
   })
 
-  it('does not claim eligibility for an imported posting without rules, and asks for a profile without a score', async () => {
-    const imported = { ...internshipSummary(), external_url: 'https://example.com/job', description: 'Build APIs.',
-      preferred_skills: [], openings: 1, start_date: null, min_cgpa: null, eligible_degrees: [], eligible_branches: [],
-      eligible_years: [], saved: false, applied: false, application_id: null, eligibility: { eligible: true, reasons: [] },
-      explanation: null }
+  const showImported = async (over) => {
+    const imported = { ...internshipSummary(), source: 'greenhouse', location_text: 'Pune; Mumbai', external_url: 'https://example.com/job?ref=a&x=1',
+      description: 'Build APIs.', preferred_skills: [], openings: 1, start_date: '2027-02-01', min_cgpa: null, eligible_degrees: [],
+      eligible_branches: [], eligible_years: [], saved: false, applied: false, application_id: null,
+      eligibility: { eligible: true, reasons: [] }, explanation: null, ...over }
     routeGets(api, { '/internships/7/skill-gap': { matched_required: [], missing_required: [], matched_preferred: [], missing_preferred: [] },
       '/internships/7': imported })
     renderPage(<InternshipDetail />, { user: users.student, route: '/student/internships/7', path: '/student/internships/:id' })
-    expect(await screen.findByText(/Eligibility not listed/)).toBeInTheDocument()
+    await screen.findByRole('heading', { level: 1, name: 'Backend Intern' })
+  }
+
+  it('does not claim eligibility for an imported posting without rules, and asks for a profile without a score', async () => {
+    await showImported()
+    expect(screen.getByText(/Eligibility not listed, check the company’s page/)).toBeInTheDocument()
+    expect(screen.getByText('Location as listed: Pune; Mumbai')).toBeInTheDocument()
     expect(screen.queryByText(/You meet the eligibility/)).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Complete your profile' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['greenhouse', 'Apply on Acme Labs’s site ↗'],
+    ['lever', 'Apply on Acme Labs’s site ↗'],
+    ['himalayas', 'Apply on Himalayas ↗'],
+  ])('sends %s applicants to the unchanged link and hides placeholders', async (source, name) => {
+    await showImported({ source })
+    const link = screen.getByRole('link', { name })
+    expect(link).toHaveAttribute('href', 'https://example.com/job?ref=a&x=1')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+    expect(screen.queryByLabelText(/Cover note/)).toBeNull()
+    expect(screen.queryByText(/₹|3 months|Apply by|Starts/)).toBeNull()
+  })
+
+  it('credits Himalayas with a visible link and does not call it the company’s site', async () => {
+    await showImported({ source: 'himalayas' })
+    for (const link of screen.getAllByRole('link', { name: 'Himalayas' })) expect(link).toHaveAttribute('href', 'https://himalayas.app')
+    expect(screen.getByText(/check the listing on Himalayas/)).toBeInTheDocument()
+    expect(screen.queryByText(/company’s (site|page)|own careers site/)).toBeNull()
   })
 
   it('cannot lose a skill to a second add while the first is saving', async () => {
@@ -132,6 +158,15 @@ describe('Search (FR-S-11)', () => {
     expect(api.get).toHaveBeenCalledWith('/internships', expect.objectContaining({ params: { q: 'data', eligible_only: 'true', page: 1, size: 10 } }))
     await userEvent.selectOptions(screen.getByLabelText('Sort'), 'stipend')
     expect(screen.getByTestId('location')).toHaveTextContent('sort=stipend')
+  })
+
+  it('says it covers India only, and what a chosen city leaves out', async () => {
+    const cities = [{ id: 2, name: 'Pune', state: 'Maharashtra' }]
+    routeGets(api, { '/internships': page([]), '/meta/options': { degrees: [], branches: [], categories: [], cities, work_modes: [] } })
+    renderPage(<Search />, { user: users.student, route: '/student/internships?city_id=2' })
+    expect(screen.getByText('Internships in India only.')).toBeInTheDocument()
+    expect(await screen.findByText('No internships match these filters')).toBeInTheDocument()
+    expect(screen.getByLabelText('City')).toHaveAccessibleDescription(/Leaves out internships with no city listed/)
   })
 
   it('labels ineligible results instead of hiding them (OI-1)', async () => {

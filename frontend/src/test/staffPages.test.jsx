@@ -53,6 +53,12 @@ describe('RecruiterDashboard (FR-R-02, FR-R-06)', () => {
 })
 
 describe('PostingEditor (FR-R-04)', () => {
+  it('says the internship must be in India', () => {
+    renderPage(<PostingEditor options={options} posting={null} />, { user: users.recruiter })
+    expect(screen.getByText('The internship must be in an Indian city, or remote within India.')).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Remote (within India)' })).toHaveValue('remote')
+  })
+
   it('lists problems and sends nothing when the form is incomplete', async () => {
     renderPage(<PostingEditor options={options} posting={null} />, { user: users.recruiter })
     await userEvent.type(screen.getByLabelText('Title'), 'ML')

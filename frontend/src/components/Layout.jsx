@@ -100,7 +100,7 @@ function Footer() {
         <div>
           <Logo />
           <p className="mt-3 max-w-xs text-xs leading-relaxed text-slate-600">
-            Explainable internship matching. Every score comes with its reasons, and nothing about who you are is used to rank you.
+            Explainable matching for internships in India. Every score comes with its reasons, and nothing about who you are is used to rank you.
           </p>
         </div>
         {cols.map(([title, links]) => (
@@ -114,7 +114,7 @@ function Footer() {
       </div>
       <div className="container-page">
         <p className="border-t border-slate-300 py-5 text-xs text-slate-500">
-          © 2026 intern&amp;INTERN · A portfolio project. Demo data is synthetic.
+          © 2026 intern&amp;INTERN · A portfolio project. Operates in India only.
         </p>
       </div>
     </footer>

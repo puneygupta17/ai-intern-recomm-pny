@@ -4,14 +4,16 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import api from '../../api/client.js'
 import Alert from '../../components/Alert.jsx'
+import BoardLink from '../../components/BoardLink.jsx'
 import ErrorState from '../../components/ErrorState.jsx'
 import InternshipMeta from '../../components/InternshipMeta.jsx'
 import LoadingState from '../../components/LoadingState.jsx'
 import ScoreBreakdown from '../../components/ScoreBreakdown.jsx'
 import SkillChips from '../../components/SkillChips.jsx'
 import { useApi } from '../../hooks/useApi.js'
-import { formatDate } from '../../utils/format.js'
+import { formatDate, listedLocation } from '../../utils/format.js'
 import { setSaved, sourceOf } from '../../utils/internships.js'
+import { boardUrl, isImported, sourceName } from '../../utils/sources.js'
 
 export default function InternshipDetail() {
   const { id } = useParams()
@@ -41,8 +43,10 @@ export default function InternshipDetail() {
   const i = data
   const e = i.explanation
   const canApply = i.eligibility.eligible && !i.applied
+  const imported = isImported(i.source)
+  const onBoard = Boolean(boardUrl(i.source)) // listed on a separate job board, not on the company's own site
   // An imported posting with no rules does not mean "open to all": the source board just doesn't list them.
-  const unlisted = Boolean(i.external_url) && !i.eligible_degrees.length && !i.eligible_branches.length
+  const unlisted = imported && !i.eligible_degrees.length && !i.eligible_branches.length
     && !i.eligible_years.length && i.min_cgpa == null
 
   async function toggleSave() {
@@ -79,7 +83,8 @@ export default function InternshipDetail() {
           <h1 className="page-title">{i.title}</h1>
           <p className="font-medium text-slate-700">{i.company.name} · {i.category.name}</p>
           <InternshipMeta internship={i} />
-          {i.start_date && (
+          {listedLocation(i) && <p className="text-sm text-slate-600">Location as listed: {listedLocation(i)}</p>}
+          {!imported && i.start_date && (
             <p className="text-sm text-slate-600">
               Starts {formatDate(i.start_date)} · {i.openings} opening{i.openings === 1 ? '' : 's'}
             </p>
@@ -93,7 +98,7 @@ export default function InternshipDetail() {
       </header>
 
       {i.eligibility.eligible && unlisted ? (
-        <Alert kind="info">Eligibility not listed, check the company’s page.</Alert>
+        <Alert kind="info">Eligibility not listed, check {onBoard ? `the listing on ${sourceName(i.source)}` : 'the company’s page'}.</Alert>
       ) : i.eligibility.eligible ? (
         <Alert kind="success">✓ You meet the eligibility requirements.</Alert>
       ) : i.applied ? (
@@ -169,16 +174,18 @@ export default function InternshipDetail() {
         <h2 id="apply-title" className="section-title">Apply</h2>
         {applied && <div className="mt-2"><Alert kind="success">Application sent. You can follow it under My applications.</Alert></div>}
         {actionError && <div className="mt-2"><Alert kind="error">{actionError.message}</Alert></div>}
-        {i.external_url ? (
+        {imported ? (
           <div className="mt-3 space-y-3">
             <p className="text-sm text-slate-700">
-              This internship is listed from {i.company.name}’s own careers site, so you apply there. Matching and the
-              skill gap above still apply.
+              {onBoard
+                ? <>This internship by {i.company.name} is listed on <BoardLink source={i.source} />, a remote-job board, so you apply there.</>
+                : <>This internship is listed from {i.company.name}’s own careers site, so you apply there.</>}
+              {' '}Matching and the skill gap above still apply.
             </p>
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" className="btn-secondary" aria-pressed={i.saved} onClick={toggleSave}>{i.saved ? '★ Saved' : '☆ Save'}</button>
               <a href={i.external_url} target="_blank" rel="noopener noreferrer" className="btn-primary">
-                Apply on {i.company.name}’s site ↗
+                Apply on {onBoard ? sourceName(i.source) : `${i.company.name}’s site`} ↗
               </a>
             </div>
           </div>
