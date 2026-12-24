@@ -31,7 +31,7 @@ export default function InternshipDetail() {
     return { ...detail.data, gap: gap.data }
   }, [id, source])
 
-  if (loading) return <LoadingState />
+  if (loading) return <LoadingState variant="overview" heading />
   if (error) {
     return error.status === 404
       ? <ErrorState title="Internship not found" error={{ message: 'It may have been removed or is not published.' }} />

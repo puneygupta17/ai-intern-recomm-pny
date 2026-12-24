@@ -22,7 +22,7 @@ export default function StudentDashboard() {
     return { profile: profile.data, recs: recs.data, gap: gap.data, apps: apps.data }
   }, [])
 
-  if (loading) return <LoadingState />
+  if (loading) return <LoadingState variant="overview" heading />
   if (error) return <ErrorState error={error} onRetry={reload} />
 
   const { percent, next } = completeness(data.profile)

@@ -10,7 +10,7 @@ import { homeFor, useAuth } from '../hooks/useAuth.js'
 export default function ProtectedRoute({ roles }) {
   const { user, checking } = useAuth()
   const location = useLocation()
-  if (checking) return <LoadingState label="Checking your session…" />
+  if (checking) return <LoadingState label="Checking your session…" heading className="container-page py-12" />
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   if (roles && !roles.includes(user.role)) return <Navigate to={homeFor(user.role)} replace />
   return <Outlet />

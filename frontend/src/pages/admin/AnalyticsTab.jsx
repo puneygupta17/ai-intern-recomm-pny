@@ -29,7 +29,7 @@ function Counts({ title, counts }) {
 
 export default function AnalyticsTab() {
   const { data, error, loading, reload } = useApi((signal) => api.get('/admin/analytics', { signal }).then((r) => r.data), [])
-  if (loading) return <LoadingState />
+  if (loading) return <LoadingState variant="stats" />
   if (error) return <ErrorState error={error} onRetry={reload} />
   const r = data.recommendations
   return (

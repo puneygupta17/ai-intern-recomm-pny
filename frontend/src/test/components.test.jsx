@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import api from '../api/client.js'
+import LoadingState from '../components/LoadingState.jsx'
 import Modal from '../components/Modal.jsx'
 import RecommendationCard from '../components/RecommendationCard.jsx'
 import ScoreBreakdown from '../components/ScoreBreakdown.jsx'
@@ -93,4 +94,14 @@ describe('Modal', () => {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
+})
+
+describe('LoadingState', () => {
+  it.each(['cards', 'rows', 'table', 'overview', 'stats', 'form', 'text'])(
+    'draws the %s placeholder, announces only the label and has no spinner', (variant) => {
+      const { container } = render(<LoadingState variant={variant} label="Finding matches…" heading />)
+      expect(screen.getByRole('status')).toHaveTextContent(/^Finding matches…$/)
+      expect(container.querySelector('[aria-hidden="true"] .skeleton')).toBeInTheDocument()
+      expect(container.querySelector('.animate-spin')).toBeNull()
+    })
 })

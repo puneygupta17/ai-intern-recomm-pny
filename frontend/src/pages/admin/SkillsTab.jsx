@@ -69,7 +69,7 @@ export default function SkillsTab() {
         <button type="submit" className="btn-secondary">Search</button>
       </form>
       {actionError && <Alert kind="error">{actionError.message}</Alert>}
-      {loading && !data && <LoadingState />}
+      {loading && !data && <LoadingState variant="rows" />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && (data.total === 0 ? <EmptyState title="No skills match" /> : (
         <>

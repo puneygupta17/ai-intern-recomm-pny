@@ -17,7 +17,7 @@ export default function PostingForm() {
   }, [id])
 
   if (error) return <ErrorState error={error} onRetry={reload} />
-  if (loading) return <LoadingState />
+  if (loading) return <LoadingState variant="form" heading className="mx-auto max-w-3xl" />
   // key: a fresh form (fresh state) for each posting
   return <PostingEditor key={id || 'new'} options={data.options} posting={data.posting} />
 }

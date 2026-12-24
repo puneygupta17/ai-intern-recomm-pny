@@ -41,7 +41,7 @@ export default function Recommendations() {
       setData((d) => ({ ...d, items: d.items.filter((x) => x !== item) }))
     })
 
-  if (loading) return <LoadingState label="Finding your best matches…" />
+  if (loading) return <LoadingState label="Finding your best matches…" heading />
   if (error) return <ErrorState title="Couldn't load recommendations." error={error} onRetry={reload} />
 
   return (

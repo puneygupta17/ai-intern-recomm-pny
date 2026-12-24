@@ -39,7 +39,7 @@ export default function RecruiterDashboard() {
     }
   }
 
-  if (me.loading) return <LoadingState />
+  if (me.loading) return <LoadingState variant="table" heading />
   if (me.error) return <ErrorState error={me.error} onRetry={me.reload} />
   if (!approved) return <ApprovalNotice recruiter={me.data} />
 
@@ -61,7 +61,7 @@ export default function RecruiterDashboard() {
         </div>
       </div>
       {actionError && <Alert kind="error">{actionError.message}</Alert>}
-      {postings.loading && !data && <LoadingState />}
+      {postings.loading && !data && <LoadingState variant="table" />}
       {postings.error && <ErrorState error={postings.error} onRetry={postings.reload} />}
       {data && (data.total === 0 ? (
         <EmptyState title="No postings yet" message="Create a posting; an admin reviews it before students can see it."

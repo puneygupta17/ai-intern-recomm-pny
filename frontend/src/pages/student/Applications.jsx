@@ -50,7 +50,7 @@ export default function Applications() {
         </div>
       </div>
       {actionError && <Alert kind="error">{actionError.message}</Alert>}
-      {loading && !data && <LoadingState />}
+      {loading && !data && <LoadingState variant="table" />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && !error && (data.total === 0 ? (
         <EmptyState title={status ? 'No applications with this status' : 'No applications yet'}

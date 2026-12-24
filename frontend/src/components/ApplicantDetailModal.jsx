@@ -19,7 +19,7 @@ export default function ApplicantDetailModal({ applicationId, onClose }) {
 
   return (
     <Modal title={data ? data.student.full_name : 'Applicant'} onClose={onClose}>
-      {loading && <LoadingState />}
+      {loading && <LoadingState variant="text" />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && (
         <div className="space-y-4 text-sm">

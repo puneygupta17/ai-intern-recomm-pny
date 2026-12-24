@@ -16,7 +16,7 @@ export default function Profile() {
     return { profile: profile.data, options }
   }, [])
 
-  if (loading && !data) return <LoadingState />
+  if (loading && !data) return <LoadingState variant="form" heading />
   if (error) return <ErrorState error={error} onRetry={reload} />
 
   const onSaved = (profile) => setData((d) => ({ ...d, profile }))

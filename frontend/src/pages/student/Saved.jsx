@@ -28,7 +28,7 @@ export default function Saved() {
     }
   }
 
-  if (loading && !data) return <LoadingState />
+  if (loading && !data) return <LoadingState heading />
   if (error) return <ErrorState error={error} onRetry={reload} />
   return (
     <div className="space-y-4">

@@ -13,6 +13,7 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 - **Resumes** are stored in the database (`resume_files`, migration 0005), not on disk.
 - **Free hosting:** `render.yaml` + `deploy/render/Dockerfile` (one container, `EMBEDDER=tfidf`, site served by `app/core/spa.py`; keep its headers equal to `frontend/nginx.conf`). Steps in `docs/deploy_render.md`. **Live since 24 Dec 2026:** https://intern-and-intern.onrender.com (Render service `srv-dcm1nf5bedkc7395tjbg`, created through the API with the settings of `render.yaml`, so it is not Blueprint-managed; every push to `main` deploys). Pending: admin account and Brevo SMTP variables; repeat the posting import before 22 Jan 2027. The repo is linked to a Neon project (PostgreSQL 18, Singapore); its URLs are in `.env.neon`. **Never leave the Neon `DATABASE_URL` in `.env`** (`neon init`/`checkout`/`env pull` write it there): local runs and tests read `.env`.
 - **Dark mode:** `<html data-theme>` swaps the palette in `frontend/src/index.css`. Use `bg-surface`, not `bg-white`, for cards and panels, and `accent-hover`/`danger-hover` for filled-button hovers.
+- **Loading screens:** use `LoadingState` with the `variant` that matches the content (placeholder cards); never a spinner.
 - **Website effects** (`frontend/src/effects/`, public pages and 404 only): every effect uses `useMotion()` and has a still version with the same text. three.js is imported only by `studentScene.js`, which must stay a dynamic import. See design §10.2.
 - **Design is frozen:** any change to the schema, API or algorithm must be recorded in `docs/03_design.md` §10.2 and reflected in the traceability matrix (`docs/02_analysis.md` §7).
 - **Decisions:** OI-1 to OI-4 are resolved (`docs/01_requirements.md` §4.1): show ineligible internships in search, labelled; hard-delete on account deletion; no re-approval after edits; withdraw only before shortlisting.
@@ -106,7 +107,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 # Phase 6 frontend (from frontend/, Node ≥ 22.22; reads VITE_API_BASE_URL from the repo-root .env):
 #   npm ci                                      # exact pins in package.json + package-lock.json
 #   npm run dev                                 # http://localhost:5173 (backend on :8000, CORS allows :5173)
-#   npm test                                    # 102 Vitest tests (~3 s); the 3 live tests are skipped
+#   npm test                                    # 109 Vitest tests (~3 s); the 3 live tests are skipped
 #   npm run test:coverage                       # V8 line coverage summary (66 %)
 #   LIVE_API=1 DEMO_PASSWORD=… ADMIN_PASSWORD=… npx vitest run src/test/live.test.jsx   # needs the seeded backend running
 #   npm run lint && npm run build               # ESLint 10 (React Compiler hook rules) and a production build in dist/

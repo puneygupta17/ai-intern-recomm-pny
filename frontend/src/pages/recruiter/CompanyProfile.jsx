@@ -8,6 +8,6 @@ import CompanyProfileForm from './CompanyProfileForm.jsx'
 export default function CompanyProfile() {
   const { data, error, loading, reload, setData } = useApi((signal) => api.get('/recruiters/me', { signal }).then((r) => r.data), [])
   if (error) return <ErrorState error={error} onRetry={reload} />
-  if (loading && !data) return <LoadingState />
+  if (loading && !data) return <LoadingState variant="form" heading className="mx-auto max-w-2xl" />
   return <CompanyProfileForm recruiter={data} onSaved={setData} />
 }

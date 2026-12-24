@@ -38,7 +38,7 @@ export default function RecruitersTab() {
         </select>
       </label>
       {actionError && <Alert kind="error">{actionError.message}</Alert>}
-      {loading && !data && <LoadingState />}
+      {loading && !data && <LoadingState variant="rows" />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && (data.total === 0 ? <EmptyState title={`No ${label(status).toLowerCase()} recruiters`} /> : (
         <>

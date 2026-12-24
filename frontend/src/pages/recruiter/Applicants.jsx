@@ -82,7 +82,7 @@ export default function Applicants() {
         Ranking uses skills, education and profile similarity only. Names, browsing activity and other personal details are not used.
       </p>
       {actionError && <Alert kind="error">{actionError.message}</Alert>}
-      {list.loading && !data && <LoadingState label="Ranking applicants…" />}
+      {list.loading && !data && <LoadingState label="Ranking applicants…" variant="table" />}
       {list.error && <ErrorState error={list.error} onRetry={list.reload} />}
       {data && (data.total === 0 ? (
         <EmptyState title="No applicants here yet" message={status ? 'No applicants have this status.' : 'Applications appear here as students apply.'} />

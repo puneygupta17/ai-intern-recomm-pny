@@ -59,7 +59,7 @@ export default function UsersTab() {
         <button type="submit" className="btn-primary">Search</button>
       </form>
       {actionError && <Alert kind="error">{actionError.message}</Alert>}
-      {loading && !data && <LoadingState />}
+      {loading && !data && <LoadingState variant="table" />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && (data.total === 0 ? <EmptyState title="No users match" /> : (
         <>
