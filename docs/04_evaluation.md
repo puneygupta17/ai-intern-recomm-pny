@@ -223,11 +223,11 @@ All 159 unresolved names occur in postings that contained an injected typo (e.g.
 | True skills across the 60 resumes | 609 |
 | Correctly extracted | 609 |
 | Missed | 0 |
-| False positives | 40 |
+| False positives | 0 (before the context rules: 40) |
 | **Precision / Recall / F1** (24 Dec 2026, context rules) | **1.000 / 1.000 / 1.000** (before the rules: 0.938 / 1.000 / 0.968) |
-| Extraction time per resume (p50 / max) | 5.6 ms / 24.4 ms (1-page PDFs) |
+| Extraction time per resume (p50 / max) | 6.0 ms / 26.4 ms (1-page PDFs) |
 
-**All 40 false positives come from two trap sentences:** "grade **C**" (read as the C language) and "**Swift** learner" (Swift capitalised at the start of a sentence). The other traps ("excel at", "Go-getter", "R.Sharma") were correctly ignored. This is a real limitation of dictionary matching for short or English-like skill names. The safeguard is the confirmation step (BR-06): extracted skills are only added after the student reviews them.
+**The 40 earlier false positives came from two trap sentences:** "grade **C**" (read as the C language) and "**Swift** learner" (Swift capitalised at the start of a sentence). The context rules removed them: ambiguous one-word skills now count only in a list-like context. Short or English-like skill names remain a risk of dictionary matching in wording the rules do not cover. The safeguard is the confirmation step (BR-06): extracted skills are only added after the student reviews them.
 
 **The precision of 1.000 is optimistic too:** the context rules were written knowing the trap sentences. **Recall of 1.000 is optimistic**, because these resumes were generated from the same dictionary the matcher uses. Real resumes contain skills and phrasings outside the dictionary. A **hand-checked set of real resumes is needed** (pending; ask volunteers to share anonymised resumes and label their skills by hand).
 

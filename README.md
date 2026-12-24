@@ -12,7 +12,7 @@ A web application that recommends internships to students and **explains each re
 | **Recruiter** | Register (an admin approves the account); edit the company profile; create, edit and close postings; view applicants ranked by match with matched and missing skills; download CVs; move applications through the allowed statuses. |
 | **Admin** | Approve or reject recruiters and postings (with reasons); unpublish postings; search, deactivate and reactivate users; manage the skill dictionary (add, rename, aliases, merge, deactivate); view analytics, including recommendation-to-application conversion. |
 
-**How recommendations work.** Ineligible postings are filtered out first: closed, past the deadline, wrong degree, branch, year or CGPA, already applied or dismissed. Each remaining posting is then scored with four components: semantic similarity (MiniLM sentence embeddings), weighted skill overlap, preference match and item-based collaborative filtering. These are combined with weights tuned on a validation split, then diversified so that one company holds at most 2 of the top 10. Students with fewer than 5 interactions get the cold-start formula, without the collaborative part. Gender, religion, caste, name and photo are never used; a test asserts the recommender's input fields.
+**How recommendations work.** Ineligible postings are filtered out first: closed, past the deadline, wrong degree, branch, year or CGPA, already applied or dismissed. Each remaining posting is then scored with four components: semantic similarity (MiniLM sentence embeddings), weighted skill overlap, preference match and item-based collaborative filtering. These are combined with fixed weights (semantic 0.32, skill 0.08, preference 0.20, collaborative 0.40), then diversified so that one company holds at most 2 of the top 10. The preference weight is a product choice; the other three keep the ratio found by an earlier tuning run on validation data. Students with fewer than 5 interactions get the cold-start formula, without the collaborative part. Gender, religion, caste, name and photo are never used; a test asserts the recommender's input fields.
 
 ## Architecture
 
@@ -32,7 +32,7 @@ Browser ──► nginx (React SPA, /api proxy) ──► FastAPI backend ──
 | Tests | pytest + coverage, Vitest + Testing Library |
 | Deployment | Docker Compose (nginx, backend, PostgreSQL) |
 
-Design details (diagrams, schema, the 55 endpoints, algorithm pseudocode and 16 recorded decisions) are in [`docs/03_design.md`](docs/03_design.md).
+Design details (diagrams, schema, the 58 endpoints, algorithm pseudocode and 16 recorded decisions) are in [`docs/03_design.md`](docs/03_design.md).
 
 ## Quick start with Docker
 
@@ -112,21 +112,21 @@ DEMO_PASSWORD=… python tests/perf/perf_check.py --prepare && DEMO_PASSWORD=…
 ruff check ml backend tests && (cd frontend && npm run lint)
 ```
 
-Last full run (8 Dec 2026): **279 tests**: 276 passed, 3 live tests skipped (they need a running server and passed separately). Backend line coverage is 98.9 %. Every endpoint is checked against every role (204 access checks). The test plan, the 78 test cases and the UAT form are in [`docs/05_testing.md`](docs/05_testing.md).
+Last full run (24 Dec 2026): **992 tests**, 989 passed and 3 skipped (live tests that need a running server). `run_all.py` runs 630 of them; the other 362 are the browser, accessibility, security and rules suites of the [QA dashboard](qa/README.md). Backend line coverage was 98.9 % when last measured (8 Dec 2026). Every protected endpoint is checked without a token and with each role (208 access checks). The test plan, the 78 test cases and the UAT form are in [`docs/05_testing.md`](docs/05_testing.md).
 
 ## Results (synthetic data)
 
 | Measure | Result |
 |---|---|
-| Ranking quality, test split (NDCG@10) | Tuned hybrid **0.155**; collaborative only 0.159 (statistically tied); TF-IDF 0.103; popularity 0.027; random 0.006 |
-| Weak spot | Cold-start students: hybrid 0.040 vs TF-IDF 0.078 |
+| Ranking quality, test split (NDCG@10) | Production hybrid **0.150**; tuned hybrid 0.153; collaborative only 0.162 (statistically tied with both); TF-IDF 0.103; popularity 0.027; random 0.006 |
+| Weak spot | Cold-start students (n = 21): production hybrid 0.043 vs TF-IDF 0.078 |
 | Recommendation latency, 1,000 open internships, full API path | p95 **143 ms** (target < 2 s) |
 | Other API endpoints | p95 56 ms (target < 500 ms) |
 | Resume upload and skill extraction (2 pages) | ≤ 165 ms (target < 3 s) |
 | Backend memory | peak 739 MB (target < 1.5 GB) |
-| Resume skill extraction | precision 0.938, recall 1.000 on synthetic PDFs (optimistic; real resumes pending) |
+| Resume skill extraction | precision 1.000, recall 1.000 on 60 synthetic PDFs (optimistic; real resumes pending) |
 
-All results can be reproduced: the same seed gives identical data and metrics. See [`docs/04_evaluation.md`](docs/04_evaluation.md).
+Ranking and resume accuracy were measured on 24 Dec 2026; API latency, upload time and memory on 8 Dec 2026, before the current weights. The same seed gives identical data and quality metrics; timings depend on the machine. See [`docs/04_evaluation.md`](docs/04_evaluation.md).
 
 ## Documentation
 
@@ -157,7 +157,7 @@ tests/      run_all.py (all suites + dashboard data), perf/perf_check.py, open_i
 
 - Evaluated only on synthetic data. Human relevance labels, real resumes and user-acceptance testing are pending.
 - The hybrid model does not beat collaborative filtering alone on this data, and it is weak for cold-start students.
-- Browser checks for responsive layout (360–1440 px) and the Lighthouse accessibility score have not been run yet.
+- The Lighthouse accessibility score has not been measured yet. The responsive layout (360–1440 px), axe-core and keyboard checks pass.
 - `docker compose up` has not been run yet (see Status above).
 
 ## Fairness and privacy
