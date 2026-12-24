@@ -4,11 +4,17 @@ import { Link } from 'react-router'
 import Icon from '../../components/Icon.jsx'
 import ElasticText from '../../effects/ElasticText.jsx'
 
+/** Says which region the site covers. Shown at the top of every public page. */
+export function RegionNote() {
+  return <p className="mx-auto w-fit rounded-full bg-indigo-50 px-4 py-1.5 text-sm font-semibold text-indigo-800">Internships in India only</p>
+}
+
 export function PageHero({ eyebrow, title, children }) {
   return (
     <section className="hero-glow bg-section">
       <div className="container-page py-16 text-center sm:py-24">
-        <p className="eyebrow">{eyebrow}</p>
+        <RegionNote />
+        <p className="eyebrow mt-5">{eyebrow}</p>
         <h1 className="mx-auto mt-2 max-w-3xl text-[2.5rem] font-semibold leading-[1.08] text-slate-900 sm:text-[3.5rem]">{title}</h1>
         {children && <p className="mx-auto mt-5 max-w-2xl text-xl leading-normal text-slate-600">{children}</p>}
       </div>
@@ -59,7 +65,7 @@ export function Steps({ items }) {
   )
 }
 
-export function CtaBand({ title = 'Ready to see your matches?', text = 'Create a free account in under a minute.' }) {
+export function CtaBand({ title = 'Ready to see your matches?', text = 'Create a free account and add your skills.' }) {
   return (
     <section className="hero-glow bg-section">
       <div className="container-page py-20 text-center sm:py-28">
@@ -74,30 +80,30 @@ export function CtaBand({ title = 'Ready to see your matches?', text = 'Create a
   )
 }
 
-/** A faux product card used in hero art. Static sample text only, no real data or metrics. */
-export function SampleMatch() {
-  const rows = [['Skills', 'w-[82%]', 'bg-bar'], ['Profile similarity', 'w-[64%]', 'bg-sky-500'], ['Similar students', 'w-[48%]', 'bg-emerald-500']]
+// [icon, title, text]
+const SUMMARY = [
+  ['target', 'Where it is', 'A place in India, or remote and open to India'],
+  ['check', 'Whether you can apply', 'Checked against the eligibility rules, if the posting lists any'],
+  ['layers', 'Your skills against the role', 'The ones you have and the ones to learn'],
+  ['eye', 'Why it is ranked there', 'Every part of the score, in words'],
+]
+
+/** The card in the landing page hero: what a match tells a student. It describes the product; it is not a listing. */
+export function MatchSummary() {
   return (
-    <div className="card mx-auto w-full max-w-md text-left shadow-lift" aria-hidden="true">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="font-semibold text-slate-900">Data Analyst Intern</p>
-          <p className="text-sm text-slate-600">Example Co. · Remote · 3 months</p>
-        </div>
-        <span className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-semibold text-indigo-800">Sample</span>
-      </div>
-      <div className="mt-5 space-y-3">
-        {rows.map(([name, w, c]) => (
-          <div key={name}>
-            <p className="mb-1 flex justify-between text-xs text-slate-600"><span>{name}</span></p>
-            <div className="h-2 rounded-full bg-slate-100"><div className={`bar-fill h-2 rounded-full ${c} ${w}`} /></div>
-          </div>
+    <div className="card mx-auto w-full max-w-md text-left shadow-lift">
+      <h2 className="text-xl font-semibold text-slate-900">What every match tells you</h2>
+      <ul className="mt-5 space-y-4">
+        {SUMMARY.map(([icon, title, text]) => (
+          <li key={title} className="flex items-start gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-indigo-50 text-indigo-700"><Icon name={icon} className="h-5 w-5" /></span>
+            <div>
+              <p className="text-sm font-semibold text-slate-900">{title}</p>
+              <p className="text-sm text-slate-600">{text}</p>
+            </div>
+          </li>
         ))}
-      </div>
-      <div className="mt-5 flex flex-wrap gap-1.5 text-xs font-medium">
-        {['✓ Python', '✓ SQL'].map((s) => <span key={s} className="rounded-full border border-green-200 bg-green-50 px-2.5 py-0.5 text-green-800">{s}</span>)}
-        <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-amber-900">✗ Tableau</span>
-      </div>
+      </ul>
     </div>
   )
 }

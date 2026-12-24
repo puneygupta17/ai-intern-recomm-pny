@@ -2,7 +2,7 @@
  * Website effects. jsdom has no matchMedia, canvas or WebGL, so by default these render the still versions;
  * allowMotion() switches the moving versions on. How the effects look is checked by eye in a browser.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import App from '../App.jsx'
@@ -145,6 +145,19 @@ describe('pages with motion off', () => {
     for (const name of ['Your next internship', 'Build your profile', 'Close the gap and apply', 'Web Development', 'Ready to see your matches?']) {
       expect(screen.getByRole('heading', { name })).toBeInTheDocument()
     }
+  })
+
+  it.each(['/', '/how-it-works', '/students', '/recruiters', '/about'])('%s says it covers India only and shows no made-up listing', (route) => {
+    renderPage(<App />, { route })
+    const main = screen.getByRole('main')
+    expect(within(main).getByText('Internships in India only')).toBeInTheDocument()
+    expect(main.textContent).not.toMatch(/Example Co|Analyst Intern|Sample|synthetic/i)
+  })
+
+  it('the about page says that internships outside India are not listed', () => {
+    renderPage(<App />, { route: '/about' })
+    expect(screen.getByText(/operates in India only/)).toBeInTheDocument()
+    expect(screen.getByText(/do not list internships in other countries/)).toBeInTheDocument()
   })
 
   it('the privacy page lists what is never used as text', () => {

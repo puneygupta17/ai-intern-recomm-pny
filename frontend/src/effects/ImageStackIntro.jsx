@@ -1,6 +1,6 @@
 /**
- * Image stack intro: field posters drop onto a pile, then the pile fans out behind the content (the sample
- * match card). CSS only (effects.css); with motion off the posters are simply shown fanned out.
+ * Image stack intro: field posters drop onto a pile, then the pile fans out behind the content (the
+ * match summary card). CSS only (effects.css); with motion off the posters are simply shown fanned out.
  */
 import FieldArt from './FieldArt.jsx'
 import { FIELDS } from './fields.js'

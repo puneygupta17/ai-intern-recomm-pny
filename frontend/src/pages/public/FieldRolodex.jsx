@@ -1,4 +1,4 @@
-/** The 12 internship fields on a rolodex (landing page). */
+/** Internship fields on a rolodex (landing page). */
 import { Link } from 'react-router'
 
 import FieldArt from '../../effects/FieldArt.jsx'

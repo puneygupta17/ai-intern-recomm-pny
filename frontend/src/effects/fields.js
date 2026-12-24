@@ -1,4 +1,5 @@
-/** The 12 internship categories (data/reference/reference.yaml) with typical role titles and poster colours. */
+/** Internship categories shown on the landing page, with typical role titles and poster colours. Decorative and not
+ * complete: forms and filters use the categories from the API (useMetaOptions). */
 export const FIELDS = [
   ['web', 'Web Development', 'Frontend Developer · Full Stack Developer', '#0a84ff', '#0047a8'],
   ['backend', 'Backend Development', 'API Development · Software Engineering', '#4f5bd5', '#262a7a'],

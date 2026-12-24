@@ -27,8 +27,8 @@ const POSES = {
   chips: [1, 0, 0], cards: [0, 1, 0], sent: [0, 0, 1],
 }
 const SKILLS = ['Python', 'SQL', 'Figma', 'React', 'Excel']
-// Example cards, best match last to arrive on top: [role, bar length 0–1, place before sorting, rank]
-const CARDS = [['UX Research Intern', 0.45, 0, 2], ['Data Analyst Intern', 0.9, 1, 0], ['Web Developer Intern', 0.7, 2, 1]]
+// Cards that sort themselves, not real listings: [text, bar length 0–1, place before sorting, rank]
+const CARDS = [['Worth a look', 0.45, 0, 2], ['Your best fit', 0.9, 1, 0], ['A strong fit', 0.7, 2, 1]]
 const CONFETTI = ['#0a84ff', '#22c1d6', '#7c5cff', '#ffb340', '#34c77b']
 
 function material(color, more = {}) {
@@ -72,14 +72,14 @@ const skillChip = (name) => panel(0.36, 0.13, (ctx, w, h) => {
   ctx.textBaseline = 'middle'
   ctx.fillText(name, w / 2, h / 2 + 4)
 })
-const roleCard = ([role, bar]) => panel(0.92, 0.27, (ctx, w, h) => {
+const rankCard = ([text, bar]) => panel(0.92, 0.27, (ctx, w, h) => {
   pill(ctx, 3, 3, w - 6, h - 6, 34, '#cfd6e2')
   pill(ctx, 6, 6, w - 12, h - 12, 32, '#ffffff')
   pill(ctx, 30, 36, 72, 72, 18, '#0071e3')
   ctx.fillStyle = '#1d1d1f'
   ctx.font = `600 44px ${FONT}`
   ctx.textBaseline = 'middle'
-  ctx.fillText(role, 126, 74)
+  ctx.fillText(text, 126, 74)
   pill(ctx, 30, h - 58, w - 60, 22, 11, '#e3e3e8')
   pill(ctx, 30, h - 58, (w - 60) * bar, 22, 11, '#0a84ff')
 }, 640)
@@ -300,7 +300,7 @@ export function createStudentScene(canvas, { getProgress, dark }) {
   const confetti = buildConfetti()
   scene.add(student.hips, room, confetti.pieces)
   const chips = SKILLS.map(skillChip)
-  const cards = CARDS.map(roleCard)
+  const cards = CARDS.map(rankCard)
   const sent = sentCard()
   scene.add(...chips, ...cards, sent)
 

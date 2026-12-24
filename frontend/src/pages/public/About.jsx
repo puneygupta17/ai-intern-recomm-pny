@@ -4,8 +4,10 @@ import { Link } from 'react-router'
 import { PageHero } from './PublicBits.jsx'
 
 const FAQ = [
-  ['Is this a real hiring platform?', 'No. It is a portfolio project. The demo accounts and internships are synthetic, and no real applications are processed.'],
-  ['What data is used to rank me?', 'Your skills, education, profile text and (once available) the activity of similar students. Preferences are shown but do not score.'],
+  ['Which internships are listed?', 'Only internships in India: the posting names a place in India, or it is remote and open to people in India. We do not list internships in other countries.'],
+  ['Where do the internships come from?', 'From companies’ public job boards, from the Himalayas remote-job board (himalayas.app), and from recruiters who post here. You apply to a company job-board posting on the company’s own site, and to a Himalayas posting on Himalayas. Check the details there before you apply.'],
+  ['Is this a commercial job portal?', 'No. It is a portfolio project, and it is not affiliated with the companies whose postings it lists or with Himalayas.'],
+  ['What data is used to rank me?', 'Your skills, education, profile text, preferences and (once available) the activity of similar students.'],
   ['Are names, gender, religion, caste or photos used?', 'Never. They are not part of the data the recommender can read, and an automated test asserts this.'],
   ['Why can I see internships I’m not eligible for?', 'In search they are shown with the reason, so you know what to change. They are never recommended.'],
   ['Can I delete my account?', 'Yes. Deleting your account permanently removes your profile, resume data, saved roles and applications.'],
@@ -16,7 +18,7 @@ export default function About() {
   return (
     <>
       <PageHero eyebrow="About" title="About and frequently asked questions">
-        An explainable recommender for internships, built as a final-year style project with a documented design and a full test plan.
+        intern&amp;INTERN operates in India only. It is an explainable recommender for internships in India, built as a final-year style project with a documented design and a full test plan.
       </PageHero>
       <div className="container-page max-w-3xl py-16">
         <h2 className="text-3xl font-semibold tracking-tight">FAQ</h2>

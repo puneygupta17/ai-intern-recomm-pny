@@ -1,8 +1,10 @@
-import { screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import App from '../App.jsx'
+import InternshipMeta from '../components/InternshipMeta.jsx'
 
+import { internshipSummary } from './fixtures.js'
 import { renderPage } from './render.jsx'
 
 describe('public multi-page site', () => {
@@ -26,14 +28,34 @@ describe('public multi-page site', () => {
   })
 })
 
+describe('India-only notice', () => {
+  it('is in the footer, which no longer mentions demo data', () => {
+    renderPage(<App />, { route: '/login' })
+    const footer = screen.getByRole('contentinfo')
+    expect(footer).toHaveTextContent('Operates in India only.')
+    expect(footer).not.toHaveTextContent(/demo data|synthetic/i)
+  })
+})
+
 describe('imported postings', () => {
-  it('InternshipMeta leaves out placeholders and says where it is listed', async () => {
-    const { default: InternshipMeta } = await import('../components/InternshipMeta.jsx')
-    const { render } = await import('@testing-library/react')
+  // The placeholder stipend, duration and deadline of the fixture must stay hidden even if the API sends them.
+  it.each(['greenhouse', 'lever'])('InternshipMeta hides placeholders of a %s posting', (source) => {
+    const { container } = render(<InternshipMeta internship={internshipSummary({ source, city: null, location_text: 'Mysuru, India' })} />)
+    expect(container.textContent).toBe('Mysuru, India · Listed on the company’s site')
+  })
+
+  it('InternshipMeta credits Himalayas with a link', () => {
     const { container } = render(
-      <InternshipMeta internship={{ work_mode: 'onsite', city: null, location_text: 'Toronto', stipend_monthly: null,
-        duration_months: null, deadline: null, external_url: 'https://x.example/1' }} />,
+      <InternshipMeta internship={internshipSummary({ source: 'himalayas', work_mode: 'remote', city: null, location_text: 'India' })} />,
     )
-    expect(container.textContent).toBe('Toronto · Listed on the company’s site')
+    expect(container.textContent).toBe('Remote (India) · via Himalayas')
+    const link = screen.getByRole('link', { name: 'Himalayas' })
+    expect(link).toHaveAttribute('href', 'https://himalayas.app')
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  })
+
+  it('About names every kind of source', () => {
+    renderPage(<App />, { route: '/about' })
+    expect(screen.getByText(/companies’ public job boards, from the Himalayas remote-job board.*recruiters/)).toBeInTheDocument()
   })
 })

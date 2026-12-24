@@ -27,7 +27,7 @@
 }
 
 /* --- X-ray lens --- */
-.xray { --lens-x: 74%; --lens-y: 52%; --lens-size: 7.5rem; }
+.xray { --lens-x: 30%; --lens-y: 52%; --lens-size: 7.5rem; }
 .xray-inside { clip-path: circle(var(--lens-size) at var(--lens-x) var(--lens-y)); transition: clip-path 0.12s ease-out; }
 .xray[data-full="true"] .xray-inside { clip-path: circle(150% at 50% 50%); transition-duration: 0.6s; }
 .xray-lens {
