@@ -2069,6 +2069,21 @@ One database transaction per request, managed by the session dependency: commit 
 | Menus and dialogs | The page behind the signed-in menu or a dialog does not scroll (`utils/scrollLock.js`). Escape closes a menu. The admin tabs wrap onto a second line. |
 | Recommendations | The "Removed … Undo" message stays at the top of the screen while scrolling. |
 
+#### Mobile app support (24 Dec 2026, requested by the developer)
+
+Additions only: the website does not use them, and no existing field or endpoint changed its meaning. The app itself is designed in `docs/mobile/`.
+
+| Area | Change |
+|---|---|
+| Schema (§5) | Migration 0010 adds `refresh_tokens` (`user_id`, `session_id`, `token_hash`, `expires_at`, `used_at`, `created_at`; cascades with the user). There are now 29 tables. |
+| API (§6.4) | New public endpoints `POST /auth/refresh` (new access and refresh tokens) and `POST /auth/logout` (204, ends one session). There are now 60 endpoints. |
+| Login (§6.4, §9.1) | `POST /auth/login` accepts `remember` (default false). With true, the answer has a `refresh_token`; otherwise that field is null. This replaces "No refresh tokens in v1" in §9.1 for the app only. |
+| Token rules (§9.1) | A refresh token is random (256 bits), stored as a SHA-256 hash, valid for `REFRESH_TOKEN_DAYS` (60) and used once. A used token is accepted again for 60 seconds, for a phone that lost the answer; after that, its return ends the whole session. A password reset ends every session, and a deactivated account cannot refresh. |
+| Concurrency (§9.6) | Every session change first locks the user's row, so a refresh running at the same moment cannot leave a live token behind after a logout or password reset. |
+| App version (§6.4) | `GET /meta/options` also returns `min_android_build` (`MIN_ANDROID_BUILD`, default 1), so an outdated app can ask for an update. |
+
+To run the API for the Android emulator, use a separate database with SYNTHETIC data. From `backend/`, with `DATABASE_URL` set to a local `intern_rec_mobile` that is migrated and seeded (`scripts/seed.py`), run `SHOW_SYNTHETIC_POSTINGS=1 EMBEDDER=tfidf python -m uvicorn app.main:app --port 8020`. Then run `adb reverse tcp:8020 tcp:8020`, and the emulator reaches it at `http://localhost:8020/api/v1`. (`10.0.2.2` does not work from an app on Android 17, which blocks local-network addresses without a permission.)
+
 ### 10.3 Requirement → design coverage
 
 | Requirement group | Design sections |
