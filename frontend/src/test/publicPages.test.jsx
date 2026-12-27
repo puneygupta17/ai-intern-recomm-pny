@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 
 import App from '../App.jsx'
 import InternshipMeta from '../components/InternshipMeta.jsx'
@@ -34,6 +35,17 @@ describe('India-only notice', () => {
     const footer = screen.getByRole('contentinfo')
     expect(footer).toHaveTextContent('Operates in India only.')
     expect(footer).not.toHaveTextContent(/demo data|synthetic/i)
+  })
+})
+
+describe('footer links', () => {
+  it.each(['How it works', 'About & FAQ'])('%s opens at the top, also when it is the current page', async (name) => {
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    renderPage(<App />, { route: '/about' })
+    expect(scrollTo).not.toHaveBeenCalled()
+    await userEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name }))
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
+    scrollTo.mockRestore()
   })
 })
 
