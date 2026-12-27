@@ -2,8 +2,8 @@
  * Two shells. Signed out: a sticky marketing header, the page, and a footer (multi-page public site).
  * Signed in: a sidebar with the role's pages (a slide-over menu below 1024 px, NFR-15) and a top bar.
  */
-import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router'
 
 import MotionToggle from '../effects/MotionToggle.jsx'
 import { homeFor, useAuth } from '../hooks/useAuth.js'
@@ -62,7 +62,18 @@ function SkipLink() {
   )
 }
 
+/** A followed link opens at the top. Back/Forward and #anchors keep their own position. */
+function useScrollToTop() {
+  const { key, hash } = useLocation()
+  const type = useNavigationType()
+  useLayoutEffect(() => {
+    // 'instant' overrides the smooth scrolling set on <html>.
+    if (type !== 'POP' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [key, hash, type])
+}
+
 function PublicShell() {
+  useScrollToTop()
   const [open, setOpen, menuButton] = useMenu(false)
   const link = ({ isActive }) =>
     `rounded-md px-3 py-2 pointer-coarse:py-2.5 text-base transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
