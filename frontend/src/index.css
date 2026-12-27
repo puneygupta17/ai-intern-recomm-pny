@@ -190,6 +190,8 @@ input::-ms-reveal { display: none; }
 /* Outline for flat panels; only visible in dark mode, where the background alone does not separate them */
 @utility dark-edge { box-shadow: var(--edge-shadow); }
 @utility hero-glow { background-image: var(--hero-glow); }
+/* Heading band of the example card on the home page. Fixed blues: white text passes 4.5:1 in both themes. */
+@utility summary-head { background-image: linear-gradient(120deg, #00458a, #0066cc 60%, #0071e3); }
 /* Score and progress bars grow from the left when they first appear */
 @utility bar-fill {
   transform-origin: left;
