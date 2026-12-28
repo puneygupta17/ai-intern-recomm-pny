@@ -1,7 +1,8 @@
 /* Styles of the website effects that need more than utility classes. Imported by src/index.css. */
 
 /* --- Image stack intro --- */
-.stack-intro { --spread: calc((100vw - 13.5rem) / 4); --poster: 9rem; --rise: -8.5rem; padding-top: 9rem; }   /* phones: the posters look out above the card */
+.stack-intro { --spread: calc((100vw - 13.5rem) / 4); --poster: 9rem; --rise: 0.5rem; padding-top: 9rem; }   /* phones: the posters look out above the card */
+@media (max-width: 39.99rem) { .stack-fan { align-self: start; } }   /* measured from the card's top, so its height does not hide them */
 @media (min-width: 40rem) { .stack-intro { --spread: min(9.5rem, (100vw - 18rem) / 4); --poster: 13rem; --rise: 0rem; padding-top: 1.5rem; } }
 @media (min-width: 64rem) { .stack-intro { --spread: 14.5rem; --poster: 15rem; } }
 .stack-fan {
@@ -14,6 +15,9 @@
 .stack-drop { animation: stack-drop 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) calc(var(--n) * 0.13s) backwards; }
 @keyframes stack-fan { from { transform: translateY(var(--rise)) rotate(calc(var(--slot) * 3deg)); } }
 @keyframes stack-drop { from { transform: translateY(16rem) rotate(calc((var(--n) - 2.5) * 7deg)) scale(1.15); opacity: 0; } }
+/* Paused on its first frame until the visitor scrolls to it (useInView); the score bar grows once the card has landed */
+.stack-intro .bar-fill { animation-delay: 1.15s; }
+:root:not([data-motion="off"]) .stack-intro[data-seen="false"] :is(.stack-fan, .stack-drop, .bar-fill) { animation-play-state: paused; }
 
 :root { --color-pixel-soft: #7fb9f1; }
 :root[data-theme="dark"] { --color-pixel-soft: #2b5f9e; }
@@ -48,7 +52,7 @@
 
 /* --- Motion off: the visitor paused it, or the device asks for less --- */
 :root[data-motion="off"] *, :root[data-motion="off"] *::before { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
-@media (prefers-reduced-motion: reduce) { .stack-fan, .stack-drop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .stack-fan, .stack-drop, .stack-intro .bar-fill { animation: none; } }
 
 .xray-grid {
   background: linear-gradient(rgb(108 180 255 / 0.12) 1px, transparent 1px) 0 0 / 22px 22px,

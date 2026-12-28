@@ -1,0 +1,107 @@
+/** For you: recommendations with reasons, save, and "Not interested" with undo (FR-S-08, FR-S-13, FR-E-10). */
+import { router } from 'expo-router'
+import { useRef, useState } from 'react'
+import { View } from 'react-native'
+
+import api from '../../api/client'
+import { RecommendationCard } from '../../components/internships'
+import { Alert, Button, ErrorAlert, LoadError, Loading, Message, Screen, Txt } from '../../components/ui'
+import { useApi } from '../../hooks/useApi'
+import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
+import { useTheme } from '../../theme'
+import { setSaved } from '../../utils/internships'
+
+export default function Matches() {
+  const { c } = useTheme()
+  const { data, error, loading, reload, setData } = useApi(
+    (signal) => api.get('/students/me/recommendations', { signal }).then((r) => r.data), [])
+  useReloadOnFocus(reload)
+  const acting = useRef(false)
+  const [busyId, setBusyId] = useState(null)
+  const [actionError, setActionError] = useState(null)
+  const [dismissed, setDismissed] = useState(null) // { item, index } of the last "Not interested", for Undo
+
+  async function act(item, action) {
+    if (acting.current) return
+    acting.current = true
+    setBusyId(item.internship.id)
+    setActionError(null)
+    try {
+      await action()
+    } catch (err) {
+      setActionError(err)
+    } finally {
+      acting.current = false
+      setBusyId(null)
+    }
+  }
+
+  const sameAs = (item) => (x) => x.internship.id === item.internship.id
+
+  const onToggleSave = (item) => act(item, async () => {
+    await setSaved(item.internship.id, !item.saved, 'recommendation')
+    setData((d) => ({ ...d, items: d.items.map((x) => (sameAs(item)(x) ? { ...x, saved: !item.saved } : x)) }))
+  })
+
+  const onDismiss = (item) => act(item, async () => {
+    await api.post(`/internships/${item.internship.id}/dismiss`, {}, { params: { source: 'recommendation' } })
+    setDismissed({ item, index: data.items.findIndex(sameAs(item)) })
+    setData((d) => ({ ...d, items: d.items.filter((x) => !sameAs(item)(x)) }))
+  })
+
+  const onUndo = () => act(dismissed.item, async () => {
+    const { item, index } = dismissed
+    await api.delete(`/internships/${item.internship.id}/dismiss`)
+    setData((d) => {
+      const rest = d.items.filter((x) => !sameAs(item)(x))
+      return { ...d, items: [...rest.slice(0, index), item, ...rest.slice(index)] }
+    })
+    setDismissed(null)
+  })
+
+  if (!data) {
+    return error ? <LoadError title="Couldn't load recommendations." error={error} onRetry={reload} /> : <Loading label="Finding your best matches…" />
+  }
+
+  const empty = data.reason === 'PROFILE_INCOMPLETE' ? (
+    <Message title="Complete your profile to get recommendations" message="Add at least a few skills or interests so we can match you."
+      action={<Button title="Go to profile" onPress={() => router.navigate('/profile')} />} />
+  ) : (
+    <Message title="No open internships match your eligibility right now"
+      message="Check back later, or search all internships, including ones you're not yet eligible for."
+      action={<Button title="Search internships" onPress={() => router.navigate('/search')} />} />
+  )
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.page }}>
+      <Screen onRefresh={reload} refreshing={loading}>
+        <View>
+          <Txt size="title">Recommended for you ({data.items.length})</Txt>
+          <Txt size="small" colour="muted">Internships in India only.</Txt>
+        </View>
+        <ErrorAlert error={error} />
+        {data.cold_start && data.items.length > 0 && (
+          <Alert>
+            New here? These matches are based on your profile. Once you have viewed, saved or applied to five internships, what similar students engaged with is used too.
+          </Alert>
+        )}
+        {data.items.length === 0 ? empty : data.items.map((item) => (
+          <RecommendationCard key={item.internship.id} item={item} busy={busyId === item.internship.id} onToggleSave={onToggleSave} onDismiss={onDismiss} />
+        ))}
+      </Screen>
+      {(actionError || dismissed) && (
+        // Below the list, so it is visible wherever the tapped card was
+        <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderColor: c.line, backgroundColor: c.surface }}>
+          <ErrorAlert error={actionError} />
+          {dismissed && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Txt size="small" accessibilityLiveRegion="polite" style={{ flex: 1 }}>Removed “{dismissed.item.internship.title}”.</Txt>
+              <Button kind="link" title="Undo" disabled={busyId != null} onPress={onUndo} />
+              <Button kind="link" title="Close" onPress={() => setDismissed(null)} />
+            </View>
+          )}
+        </View>
+      )}
+    </View>
+  )
+}

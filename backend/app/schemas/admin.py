@@ -80,5 +80,6 @@ class MetaOptions(BaseModel):
     categories: list[RefItem]
     cities: list[CityOut]
     work_modes: list[str]
+    min_android_build: int  # the Android app asks for an update when its build is older
 
 

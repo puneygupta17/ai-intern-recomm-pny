@@ -18,6 +18,7 @@ htmlcov/
 # --- Node / frontend ---
 node_modules/
 frontend/dist/
+.gradle-home/
 coverage/
 
 # --- Test reports (tests/run_all.py) ---

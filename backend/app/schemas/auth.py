@@ -32,6 +32,7 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    remember: bool = False  # the mobile app asks for a refresh token; the website does not
 
 
 class TokenOut(BaseModel):
@@ -39,6 +40,11 @@ class TokenOut(BaseModel):
     token_type: Literal["bearer"] = "bearer"
     expires_in: int
     user: UserOut
+    refresh_token: str | None = None
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str = Field(min_length=20, max_length=200)
 
 
 class PasswordIn(BaseModel):

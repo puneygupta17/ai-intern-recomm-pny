@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 
+from app.core.config import get_settings
 from app.core.deps import DB, get_current_user
 from app.models import Branch, Category, City, Degree
 from app.models.internship import INTERNSHIP_WORK_MODES
@@ -19,7 +20,8 @@ def options(db: DB):
         return [presenters.ref(r) for r in db.scalars(select(model).order_by(model.id))]
     return {"degrees": refs(Degree), "branches": refs(Branch), "categories": refs(Category),
             "cities": [presenters.city(c) for c in db.scalars(select(City).order_by(City.name))],
-            "work_modes": list(INTERNSHIP_WORK_MODES)}
+            "work_modes": list(INTERNSHIP_WORK_MODES),
+            "min_android_build": get_settings().min_android_build}
 
 
 @router.get("/skills", response_model=Page[SkillOut], dependencies=[Depends(get_current_user)])
