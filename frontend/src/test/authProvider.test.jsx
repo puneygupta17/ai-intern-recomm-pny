@@ -1,9 +1,9 @@
-/** AuthProvider (FR-S-02): restore a session from the stored token, and discard the token on logout. */
+/** AuthProvider (FR-S-02): restore a session, and end it on the server at logout. */
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import api, { TOKEN_KEY } from '../api/client.js'
+import api, { LOGOUT_PENDING, SESSION_KEY } from '../api/client.js'
 import { AuthProvider } from '../context/AuthContext.jsx'
 import { useAuth } from '../hooks/useAuth.js'
 import { users } from './fixtures.js'
@@ -28,33 +28,67 @@ function WhoAmI() {
 const renderApp = () => render(<AuthProvider><WhoAmI /></AuthProvider>)
 
 describe('AuthProvider', () => {
-  it('restores the session from a stored token, and logout discards the token', async () => {
-    localStorage.setItem(TOKEN_KEY, 'stored.jwt.token')
+  it('restores an earlier session, and logout asks the server to remove the cookie', async () => {
+    localStorage.setItem(SESSION_KEY, 'earlier')
     api.get.mockResolvedValue({ data: users.student })
     renderApp()
     expect(await screen.findByText('signed in as s@demo.example')).toBeInTheDocument()
     expect(api.get).toHaveBeenCalledWith('/auth/me')
     await userEvent.click(screen.getByRole('button', { name: 'Log out' }))
     expect(screen.getByText('signed out')).toBeInTheDocument()
-    expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
+    expect(api.post).toHaveBeenCalledWith('/auth/logout')
+    await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeNull())
   })
 
-  it('drops a stored token the server no longer accepts', async () => {
-    localStorage.setItem(TOKEN_KEY, 'expired.jwt.token')
+  it('drops a session the server no longer accepts', async () => {
+    localStorage.setItem(SESSION_KEY, 'expired')
     api.get.mockRejectedValue({ status: 401, code: 'UNAUTHENTICATED', message: 'Please log in.' })
     renderApp()
     expect(await screen.findByText('signed out')).toBeInTheDocument()
-    expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull()
   })
 
-  it('does not call the server when there is no token, and stores the token after login', async () => {
+  it('does not call the server without a session, and never stores the token', async () => {
     api.post.mockResolvedValue({ data: { access_token: 'new.jwt.token', user: users.student } })
     renderApp()
     expect(screen.getByText('signed out')).toBeInTheDocument()
     expect(api.get).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
-    await waitFor(() => expect(localStorage.getItem(TOKEN_KEY)).toBe('new.jwt.token'))
+    await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeTruthy())
+    expect(JSON.stringify(localStorage)).not.toContain('new.jwt.token')
     expect(screen.getByText('signed in as s@demo.example')).toBeInTheDocument()
     expect(api.post).toHaveBeenCalledWith('/auth/login', { email: 's@demo.example', password: 'secret-pass' })
+  })
+
+  it('asks again at the next visit when the logout did not reach the server', async () => {
+    localStorage.setItem(SESSION_KEY, 'earlier')
+    api.get.mockResolvedValue({ data: users.student })
+    api.post.mockRejectedValueOnce({ status: 0, code: 'NETWORK_ERROR' })
+    const { unmount } = renderApp()
+    await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+    expect(localStorage.getItem(SESSION_KEY)).toBe(LOGOUT_PENDING)
+    unmount()
+    api.get.mockClear()
+    api.post.mockResolvedValue({})
+    renderApp()
+    expect(screen.getByText('signed out')).toBeInTheDocument()
+    await waitFor(() => expect(localStorage.getItem(SESSION_KEY)).toBeNull())
+    expect(api.post).toHaveBeenCalledTimes(2)
+    expect(api.get).not.toHaveBeenCalled()
+  })
+
+  it('a new login waits for the logout before it, whose answer would remove the new cookie', async () => {
+    localStorage.setItem(SESSION_KEY, 'earlier')
+    api.get.mockResolvedValue({ data: users.student })
+    let confirm
+    api.post.mockReturnValueOnce(new Promise((resolve) => { confirm = resolve }))
+      .mockResolvedValueOnce({ data: { access_token: null, user: users.student } })
+    renderApp()
+    await userEvent.click(await screen.findByRole('button', { name: 'Log out' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Log in' }))
+    expect(api.post).toHaveBeenCalledTimes(1)
+    confirm({})
+    expect(await screen.findByText('signed in as s@demo.example')).toBeInTheDocument()
+    expect(localStorage.getItem(SESSION_KEY)).not.toBe(LOGOUT_PENDING)
   })
 })

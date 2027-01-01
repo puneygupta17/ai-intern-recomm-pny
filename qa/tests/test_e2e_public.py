@@ -23,11 +23,20 @@ PUBLIC_PAGES = {
     "/reset-password": "Reset link missing",
 }
 BAD_LOGIN = "Incorrect email or password."
-READ_TOKEN = "() => localStorage.getItem('irs.token')"
 
 
 def new_email() -> str:
     return f"qa-public-{uuid.uuid4().hex[:10]}@qa.example"
+
+
+def session_cookie(page: Page) -> dict | None:
+    """The login cookie. Scripts must not be able to read it, or find the token anywhere else."""
+    cookie = next((c for c in page.context.cookies(qa_env.API_URL + "/") if c["name"] == "irs_session"), None)
+    if cookie:
+        assert cookie["httpOnly"] and cookie["sameSite"] == "Strict"
+        assert "irs_session" not in page.evaluate("document.cookie")
+        assert cookie["value"] not in page.evaluate("JSON.stringify({...localStorage, ...sessionStorage})")
+    return cookie
 
 
 def expect_title(page: Page, title: str | re.Pattern) -> None:
@@ -130,7 +139,7 @@ def test_student_sign_up(new_page, api):
     submit.click()
     expect(page).to_have_url(qa_env.BASE_URL + "/student")
     expect_title(page, "Welcome, Asha")
-    assert page.evaluate(READ_TOKEN)
+    assert session_cookie(page)
 
     again = new_page()
     again.goto("/register")
@@ -180,14 +189,15 @@ def test_login_errors_login_and_logout(new_page, make_student):
             fill_login(page, email, password)
         assert response.value.status == 401
         expect(page.get_by_role("alert")).to_have_text(BAD_LOGIN)  # the same text for both failures
-    assert page.evaluate(READ_TOKEN) is None
+    assert session_cookie(page) is None
 
     fill_login(page, student.email, student.password)
     expect(page).to_have_url(qa_env.BASE_URL + "/student")
-    assert page.evaluate(READ_TOKEN)
+    assert session_cookie(page)
 
-    log_out(page)
-    assert page.evaluate(READ_TOKEN) is None
+    with page.expect_response("**/auth/logout"):
+        log_out(page)
+    assert session_cookie(page) is None
     page.goto("/student/profile")
     expect(page).to_have_url(qa_env.BASE_URL + "/login")
 

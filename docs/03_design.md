@@ -1868,7 +1868,7 @@ The numbers in the wireframes are illustrative placeholders, not results.
 |---|---|
 | Password storage | argon2id through the `argon2-cffi` library with its default parameters (version pinned in Phase 5) |
 | Tokens | HS256 JWT signed with `JWT_SECRET_KEY` from the environment; 60-minute expiry; claims `sub`, `role`, `exp`, `iat` (`iat` keeps fractions of a second, so a password reset ends every earlier session). No refresh tokens in v1: the user logs in again after expiry. |
-| Token storage in the SPA | `localStorage`, plus an Axios interceptor that adds the header and logs out on 401. **Trade-off:** readable by injected scripts (XSS). Mitigations: React escapes output by default; no `dangerouslySetInnerHTML`; short expiry; Content-Security-Policy header from nginx. An httpOnly cookie would resist XSS but needs CSRF protection; that is noted as future work. |
+| Token storage in the SPA (**replaced 1 Jan 2027 by an HttpOnly cookie, §10.2**) | `localStorage`, plus an Axios interceptor that adds the header and logs out on 401. **Trade-off:** readable by injected scripts (XSS). Mitigations: React escapes output by default; no `dangerouslySetInnerHTML`; short expiry; Content-Security-Policy header from nginx. An httpOnly cookie would resist XSS but needs CSRF protection; that is noted as future work. |
 | Authorisation | FastAPI dependencies `require_role(...)`, `require_approved_recruiter`, plus ownership checks inside services (queries are scoped by owner ID) |
 | Login throttling | An in-memory sliding window per lower-cased email (5 failures / 15 min). **Limitation:** per process. That is fine for the single backend container; a shared store (e.g. Redis) would be needed with several processes. |
 | Injection | SQL only through SQLAlchemy with bound parameters; no string-built SQL |
@@ -1976,7 +1976,7 @@ One database transaction per request, managed by the session dependency: commit 
 | D11 | Profile text from whitelisted structured fields only (no resume text) | Embed full resume text | The resume may contain a name or other protected data (NFR-11) |
 | D12 | Resume text not stored | Store for re-parsing | Data minimisation (NFR-14) |
 | D13 | Ownership violations return 404 | 403 | Doesn't reveal that a resource exists |
-| D14 | JWT in `localStorage`, short expiry | httpOnly cookie + CSRF token | Simpler for v1; the trade-off is documented (§9.1) |
+| D14 (replaced, §10.2) | JWT in `localStorage`, short expiry | httpOnly cookie + CSRF token | Simpler for v1; the trade-off is documented (§9.1) |
 | D15 | Recruiter ranking excludes collaborative data | Same score as students see | Browsing behaviour isn't suitability; fairer |
 | D16 | Missing student data fails a restricting eligibility rule | Pass when unknown | Keeps the hard-filter guarantee; prompts the student to complete the profile |
 
@@ -2102,6 +2102,18 @@ To run the API for the Android emulator, use a separate database with SYNTHETIC 
 | Recommender (§7) | The candidate is left out of its own collaborative divisor. The detail page drops the collaborative weight only when the list would, so both show the same match %. Withdrawn applications are not behaviour history. The TF-IDF fallback is refitted with the collaborative model; vector cache keys include the model name. |
 | Web app | Tabs follow each other's login state; only a 401 or a deactivated account ends a session. Shortlisted, Selected and Rejected ask for confirmation. The search URL also holds `skill_name`. |
 | Deployment (§8) | `deploy/constraints.txt` pins all runtime packages. One-container hosting sends the security headers on API responses, serves no `/docs` unless `API_DOCS=1` and writes no access log. Compose seeds demo data with `--allow-real-database` into its private database. |
+
+#### Session cookie and request limits (1 Jan 2027, requested by the developer)
+
+Replaces decision D14 and the "Token storage in the SPA" row of §9.1. The Android app is unchanged.
+
+| Area | Change |
+|---|---|
+| Website session (§9.1, §9.7) | A login with the header `X-Client: web` puts the JWT in the cookie `irs_session` (`HttpOnly`, `SameSite=Strict`, `Path=/api/v1`, 60 minutes, `Secure` when `FRONTEND_BASE_URL` is https); `access_token` is then null. `localStorage` holds only a random marker, so that tabs notice a login or logout. |
+| CSRF (§9.1) | The cookie counts only on requests with `X-Client: web`. Another site cannot add that header without CORS permission. `CORS_ORIGINS` refuses `*`, and is empty on Render. |
+| Logout (§6.4) | `POST /auth/logout` takes an optional body and removes the cookie. If it cannot reach the server, the website asks again at the next visit. The JWT itself stays valid until it expires. |
+| Request limits (§9.1) | 600 API requests per minute per address (`RATE_LIMIT_PER_MINUTE`), then 429 with `Retry-After`. 20 resume uploads per student in 15 minutes. Both are counted per process. |
+| Headers | `Strict-Transport-Security` (one year) on the site, and `Cache-Control: no-store` on API responses. |
 
 ### 10.3 Requirement → design coverage
 

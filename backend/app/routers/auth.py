@@ -1,10 +1,12 @@
 """POST /auth/register, /auth/login, /auth/refresh, /auth/logout, /auth/forgot-password, /auth/reset-password, GET /auth/me.
 
-The website logs out by dropping its token (design §6.4); refresh and logout serve the mobile app."""
+The website (header X-Client: web) keeps its session in an HttpOnly cookie; the mobile app gets tokens in the
+response body and renews them with /auth/refresh (design §9.1)."""
 
-from fastapi import APIRouter, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Request, Response
 
 from app.core.config import get_settings
+from app.core.cookies import clear_session, from_website, set_session
 from app.core.deps import DB, ClientIP, CurrentUser, Throttle
 from app.core.errors import RateLimited
 from app.core.mailer import send_email
@@ -25,8 +27,13 @@ def register(data: RegisterIn, db: DB, throttle: Throttle, ip: ClientIP):
 
 
 @router.post("/login", response_model=TokenOut)
-def login(data: LoginIn, db: DB, throttle: Throttle, ip: ClientIP):
-    return auth_service.login(db, throttle, data.email, data.password, data.remember, ip)
+def login(data: LoginIn, request: Request, response: Response, db: DB, throttle: Throttle, ip: ClientIP):
+    website = from_website(request)
+    session = auth_service.login(db, throttle, data.email, data.password, data.remember and not website, ip)
+    if website:  # the token goes into the cookie only, where page scripts cannot read it
+        set_session(response, session["access_token"], session["expires_in"])
+        session["access_token"] = None
+    return session
 
 
 @router.post("/refresh", response_model=TokenOut)
@@ -36,9 +43,12 @@ def refresh(data: RefreshIn, db: DB):
 
 
 @router.post("/logout", status_code=204)
-def logout(data: RefreshIn, db: DB):
-    """Mobile app: end this session. 204 for an unknown token too."""
-    session_service.end(db, data.refresh_token)
+def logout(request: Request, response: Response, db: DB, data: RefreshIn | None = None):
+    """Website: remove the login cookie. Mobile app: end the session of this refresh token (204 if unknown too)."""
+    if from_website(request):
+        clear_session(response)
+    if data is not None:
+        session_service.end(db, data.refresh_token)
 
 
 def _mail_reset_link(email: str) -> None:

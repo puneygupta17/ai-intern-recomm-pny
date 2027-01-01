@@ -14,7 +14,8 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import env as qa_env  # noqa: E402
 
-TOKEN_KEY = "irs.token"  # frontend/src/api/client.js
+SESSION_KEY = "irs.session"  # frontend/src/api/client.js
+SESSION_COOKIE, COOKIE_PATH = "irs_session", "/api/v1"  # backend/app/core/cookies.py
 
 
 @dataclass
@@ -151,8 +152,10 @@ def new_page(browser, site, request):
         contexts.append(context)
         context.set_default_timeout(10_000)
         if account:  # set once, so that logging out in the test really logs out
+            context.add_cookies([{"name": SESSION_COOKIE, "value": account.token, "domain": "127.0.0.1",
+                                  "path": COOKIE_PATH, "httpOnly": True, "sameSite": "Strict"}])
             context.add_init_script(f"if (!sessionStorage.qaSeeded) {{ sessionStorage.qaSeeded = '1'; "
-                                    f"localStorage.setItem('{TOKEN_KEY}', '{account.token}') }}")
+                                    f"localStorage.setItem('{SESSION_KEY}', 'qa') }}")
         return context.new_page()
 
     yield _new

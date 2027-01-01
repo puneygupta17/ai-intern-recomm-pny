@@ -275,7 +275,7 @@ For example, a student with Python, SQL and Docker and a posting that requires P
 | Privacy | Resume text is read for skills and then discarded; the PDF is kept until the student deletes it |
 | Fairness | Protected attributes are not collected; a test fails if a field is added to the recommender's input |
 
-One accepted trade-off is that the token is stored in the browser's `localStorage`, which a script injected into the page could read. React's escaping, the security policy and the short lifetime reduce this risk.
+The website keeps its token in an HttpOnly cookie, which a script injected into the page cannot read. Requests that use the cookie must also carry a custom header, which other websites cannot add. This protects against cross-site request forgery.
 
 Leaving out protected attributes does not remove all bias. Other fields, such as degree or city, can still act as substitutes for them. This has not been measured.
 
@@ -512,7 +512,7 @@ Two lessons stand out. Real postings exposed ranking problems that synthetic dat
 6. Evaluate the TF-IDF version used by the hosted site.
 7. Learn weights from real interactions, once enough exist and users have agreed.
 8. Measure whether results differ between groups of students, using data collected separately and with consent.
-9. Move the session token to a protected cookie, and share the login limit between server processes.
+9. Share the login and request limits between server processes.
 
 ---
 

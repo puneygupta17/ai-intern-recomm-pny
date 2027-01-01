@@ -6,7 +6,7 @@ import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '../App.jsx'
-import api, { TOKEN_KEY } from '../api/client.js'
+import api, { SESSION_KEY } from '../api/client.js'
 import { AuthProvider } from '../context/AuthContext.jsx'
 import Register from '../pages/Register.jsx'
 import InternshipDetail from '../pages/student/InternshipDetail.jsx'
@@ -56,10 +56,10 @@ const renderWholeApp = (route) => render(
 
 /** What the browser does in this tab when another tab changes the token. */
 function otherTabSets(token) {
-  if (token) localStorage.setItem(TOKEN_KEY, token)
-  else localStorage.removeItem(TOKEN_KEY)
+  if (token) localStorage.setItem(SESSION_KEY, token)
+  else localStorage.removeItem(SESSION_KEY)
   act(() => {
-    window.dispatchEvent(new StorageEvent('storage', { key: TOKEN_KEY, newValue: token }))
+    window.dispatchEvent(new StorageEvent('storage', { key: SESSION_KEY, newValue: token }))
   })
 }
 
@@ -73,7 +73,7 @@ async function logIn(user, token) {
 }
 
 async function openApplicationsSignedIn(route = '/student/applications') {
-  localStorage.setItem(TOKEN_KEY, 'first')
+  localStorage.setItem(SESSION_KEY, 'first')
   signedInAs(users.student)
   const view = renderWholeApp(route)
   await screen.findByRole('heading', { name: 'My applications' })
@@ -117,22 +117,22 @@ describe('sessions', () => {
   })
 
   it('keeps the session when /auth/me fails for another reason, and can retry (M27)', async () => {
-    localStorage.setItem(TOKEN_KEY, 'first')
+    localStorage.setItem(SESSION_KEY, 'first')
     routeGets(api, { '/auth/me': fails(500, 'INTERNAL_ERROR', 'Server trouble.') })
     renderWholeApp('/student/applications')
     expect(await screen.findByText('Server trouble.')).toBeInTheDocument()
-    expect(localStorage.getItem(TOKEN_KEY)).toBe('first')
+    expect(localStorage.getItem(SESSION_KEY)).toBe('first')
     signedInAs(users.student)
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
     expect(await screen.findByRole('heading', { name: 'My applications' })).toBeInTheDocument()
   })
 
   it('signs out a deactivated account and says why (M28)', async () => {
-    localStorage.setItem(TOKEN_KEY, 'first')
+    localStorage.setItem(SESSION_KEY, 'first')
     routeGets(api, { '/auth/me': fails(403, 'ACCOUNT_DEACTIVATED', 'This account has been deactivated.') })
     renderWholeApp('/student')
     expect(await screen.findByText('This account has been deactivated.')).toBeInTheDocument()
-    expect(localStorage.getItem(TOKEN_KEY)).toBeNull()
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull()
   })
 
   async function fillRegistration() {
@@ -296,10 +296,10 @@ describe('api client', () => {
     real.setUnauthorizedHandler(ended)
     const refuse = (code, status) => (config) =>
       Promise.reject(Object.assign(new Error(code), { config, response: { status, data: { error: { code } } } }))
-    localStorage.setItem(TOKEN_KEY, 'new')
+    localStorage.setItem(SESSION_KEY, 'new')
     // An answer that arrives after another account's token has replaced the one it was sent with
     real.default.defaults.adapter = (config) => {
-      localStorage.setItem(TOKEN_KEY, 'newer')
+      localStorage.setItem(SESSION_KEY, 'newer')
       return refuse('UNAUTHENTICATED', 401)(config)
     }
     await expect(real.default.get('/x')).rejects.toMatchObject({ status: 401 })

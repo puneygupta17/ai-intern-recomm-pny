@@ -60,6 +60,16 @@ class Settings(BaseSettings):
 
     login_max_failures: int = 5
     login_window_seconds: int = 900
+    # API requests per minute from one address, over all users behind it (a college often shares one). 0 = no limit
+    rate_limit_per_minute: int = Field(default=600, ge=0)
+
+    @field_validator("cors_origins")
+    @classmethod
+    def no_wildcard_origin(cls, origins: list[str]) -> list[str]:
+        """Listed origins may send the login cookie, so "every site" must never be one of them."""
+        if "*" in origins:
+            raise ValueError("list the allowed origins; * is not accepted")
+        return origins
 
     @field_validator("database_url")
     @classmethod
@@ -73,6 +83,11 @@ class Settings(BaseSettings):
     @property
     def docs_enabled(self) -> bool:
         return self.frontend_dist is None if self.api_docs is None else self.api_docs
+
+    @property
+    def secure_cookies(self) -> bool:
+        """HTTPS-only cookies, wherever the site has an https address (local development has none)."""
+        return self.frontend_base_url.lower().startswith("https://")
 
     def resolve(self, p: Path) -> Path:
         """Relative paths in .env are relative to the repo root."""

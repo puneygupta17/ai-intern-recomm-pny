@@ -66,6 +66,8 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             logging.getLogger("app.request").info("%s %s status=%s duration_ms=%.1f",
                                                   request.method, request.url.path, response.status_code, ms)
             response.headers["X-Request-ID"] = rid
+            if request.url.path.startswith("/api/"):  # personal data: no browser or proxy may keep a copy
+                response.headers.setdefault("Cache-Control", "no-store")
             return response
         finally:
             request_id_var.reset(token)

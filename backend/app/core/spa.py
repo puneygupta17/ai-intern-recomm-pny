@@ -19,6 +19,7 @@ SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "same-origin",
     "X-Frame-Options": "DENY",
+    "Strict-Transport-Security": "max-age=31536000",  # browsers ignore it over plain http
 }
 
 

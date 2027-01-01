@@ -23,6 +23,7 @@ def test_pages_get_index_html_with_security_headers(site, path):
     r = site.get(path)
     assert r.status_code == 200 and "home" in r.text and r.headers["cache-control"] == "no-cache"
     assert "script-src 'self'" in r.headers["content-security-policy"] and r.headers["x-frame-options"] == "DENY"
+    assert r.headers["strict-transport-security"] == "max-age=31536000"
 
 
 def test_assets_are_cached_and_a_missing_one_is_404(site):

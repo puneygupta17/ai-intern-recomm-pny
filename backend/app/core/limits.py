@@ -1,7 +1,7 @@
-"""Two limits that protect the single server process: how large a request body may be, and how many API
-requests may use the database at once (design §10.2).
+"""Three limits that protect the single server process: how many requests one address may send, how large a
+request body may be, and how many API requests may use the database at once (design §10.2).
 
-Both are plain ASGI middleware, so they see the bytes as they arrive and act before any thread or database
+All are plain ASGI middleware, so they see the bytes as they arrive and act before any thread or database
 connection is taken.
 """
 
@@ -9,14 +9,53 @@ from __future__ import annotations
 
 import asyncio
 import tempfile
+import time
+from collections.abc import Callable
 
+from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.errors import FileTooLarge, json_error
+from app.core.errors import FileTooLarge, RateLimited, json_error
 
 MAX_JSON_BODY = 256 * 1024  # far above the largest real form (a posting with a 5,000 character description)
 _SPOOL_IN_MEMORY = 1024 * 1024  # a larger body waits in a temporary file, not in memory
 _CHUNK = 64 * 1024
+
+
+RATE_WINDOW = 60  # seconds
+
+
+class RateLimitMiddleware:
+    """At most `limit` API requests per minute from one address; more are refused with 429 and Retry-After.
+
+    Counts are kept per clock minute, one number per address, and all are dropped when the next minute starts,
+    so memory stays small. They are per process, like the login limits (design §9.1). `address_of` returns an
+    empty string for an address that is not limited (this machine).
+    """
+
+    def __init__(self, app: ASGIApp, limit: int, prefix: str, address_of: Callable[[Request], str],
+                 clock: Callable[[], float] = time.time) -> None:
+        self.app, self.limit, self.prefix, self.address_of, self.clock = app, limit, prefix, address_of, clock
+        self._window = 0
+        self._counts: dict[str, int] = {}
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or not scope["path"].startswith(self.prefix):
+            await self.app(scope, receive, send)
+            return
+        address = self.address_of(Request(scope))
+        if address:
+            now = self.clock()
+            if int(now // RATE_WINDOW) != self._window:
+                self._window, self._counts = int(now // RATE_WINDOW), {}
+            self._counts[address] = self._counts.get(address, 0) + 1
+            if self._counts[address] > self.limit:
+                error = json_error(RateLimited.status, RateLimited.code,
+                                   "Too many requests from your network. Please wait a minute and try again.")
+                error.headers["Retry-After"] = str(RATE_WINDOW - int(now % RATE_WINDOW))
+                await error(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
 
 
 class BodyLimitMiddleware:
