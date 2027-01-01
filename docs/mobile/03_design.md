@@ -127,8 +127,10 @@ No change to the API. Movements are in `components/motion.js`; each has a still 
 | Pulse to confirm, cross-fade with blur | The Save icon, and the tick after an application is sent |
 | Reveal with a mask | Score bars and progress bars |
 | Rubber band | A sheet pulled up gives a little and springs back; dragged down it closes. Page edges use Android's own stretch |
+| Rolling numbers | The result count in Search, "N recommended", and the completeness percentage (`Roll` in `motion.js`) |
+| Touch feedback | Save, a sheet dragged closed, an application sent or refused (`haptics.js`, `expo-haptics`). It follows the phone's own touch-feedback setting and needs no permission: `VIBRATE` is blocked in `app.json`. Below Android 11 only the small tick works |
 
-Not used: address autocomplete, because the app asks for no address; the searchable city list is the nearest thing to it.
+Not used: address autocomplete, because the app asks for no address; the searchable city list is the nearest thing to it. Continuous corners, because React Native draws them on iOS only. Android's wallpaper colours, because the blue belongs to the brand and the contrast is tested.
 
 ## 4. API and database changes (written)
 

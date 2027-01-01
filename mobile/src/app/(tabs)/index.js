@@ -6,6 +6,7 @@ import api from '../../api/client'
 import FieldArt from '../../components/FieldArt'
 import Logo from '../../components/Logo'
 import { openInternship } from '../../components/internships'
+import { Roll } from '../../components/motion'
 import { Button, Card, ErrorAlert, LoadError, Loading, PageTitle, ProgressBar, Row, Screen, Txt } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
@@ -75,7 +76,7 @@ export default function Home() {
       {next && (
         <Card title="Complete your profile" icon="user">
           <ProgressBar percent={percent} label="Profile completeness" />
-          <Txt size="small" colour="muted">{percent}% complete</Txt>
+          <Roll value={percent}>{(now) => <Txt size="small" colour="muted">{now}% complete</Txt>}</Roll>
           <Button kind={best ? 'secondary' : 'primary'} title={`Next: ${next}`} onPress={() => router.navigate('/profile')} />
         </Card>
       )}

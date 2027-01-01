@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native'
 
 import api from '../../api/client'
 import Icon from '../../components/Icon'
+import { Roll } from '../../components/motion'
 import { Button, Card, IconTile, LoadError, Loading, PageTitle, ProgressBar, Screen, Txt } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
@@ -57,7 +58,7 @@ export default function ProfileTab() {
     <Screen onRefresh={reload} refreshing={loading}>
       <PageTitle title={user?.full_name} note={user?.email} />
       <Card>
-        <Txt size="heading">{percent}% complete</Txt>
+        <Roll value={percent}>{(now) => <Txt size="heading">{now}% complete</Txt>}</Roll>
         <ProgressBar percent={percent} label="Profile completeness" />
         {next && <Txt size="small" colour="muted">Next: {next}</Txt>}
       </Card>

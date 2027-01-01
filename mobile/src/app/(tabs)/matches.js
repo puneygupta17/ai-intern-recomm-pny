@@ -5,6 +5,7 @@ import { View } from 'react-native'
 
 import api from '../../api/client'
 import { RecommendationCard } from '../../components/internships'
+import { Roll } from '../../components/motion'
 import { Alert, Button, ErrorAlert, LoadError, Loading, FrameInsets, Message, PageTitle, Screen, Txt } from '../../components/ui'
 import { useApi } from '../../hooks/useApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
@@ -81,7 +82,7 @@ export default function Matches() {
   return (
     <View style={{ flex: 1 }}>
       <Screen onRefresh={reload} refreshing={loading}>
-        <PageTitle title="For you" note={`${data.items.length} recommended`} region />
+        <PageTitle title="For you" note={<Roll value={data.items.length}>{(n) => <Txt colour="muted">{`${n} recommended`}</Txt>}</Roll>} region />
         <ErrorAlert error={error} />
         {data.cold_start && data.items.length > 0 && (
           <Alert>

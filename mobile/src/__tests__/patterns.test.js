@@ -1,6 +1,8 @@
 /** The interface patterns of mobile design §3.2: what they show, and what they must not do. */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native'
+import { performAndroidHapticsAsync } from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
+import { Text } from 'react-native'
 
 import api from '../api/client'
 import { clearSession } from '../api/session'
@@ -9,7 +11,7 @@ import Home from '../app/(tabs)/index'
 import Matches from '../app/(tabs)/matches'
 import Search from '../app/(tabs)/search'
 import InternshipDetail from '../app/internship/[id]'
-import { rubberBand } from '../components/motion'
+import { Roll, rubberBand } from '../components/motion'
 import Select from '../components/Select'
 import { addRecent, clearRecent } from '../recent'
 import { distance, matching, suggestions } from '../utils/suggest'
@@ -193,4 +195,34 @@ test('a drag past the edge gives less and less, and has a limit', () => {
   expect(rubberBand(0)).toBe(0)
   expect(rubberBand(48)).toBe(24)
   expect(rubberBand(10000)).toBeLessThan(48)
+})
+
+describe('touch feedback', () => {
+  test('a tap on Save ticks, and a sent application confirms', async () => {
+    api.post.mockResolvedValue({ data: { id: 1 } })
+    await render(<InternshipDetail />)
+    await screen.findByText('Data Intern')
+    await press('Save this internship')
+    expect(performAndroidHapticsAsync).toHaveBeenLastCalledWith('context-click')
+    await press('Apply')
+    await press('Send application')
+    await screen.findByText('Application sent')
+    expect(performAndroidHapticsAsync).toHaveBeenLastCalledWith('confirm')
+  })
+
+  test('a phone that cannot do it causes no error', async () => {
+    performAndroidHapticsAsync.mockRejectedValueOnce(new Error('not supported'))
+    await render(<InternshipDetail />)
+    await screen.findByText('Data Intern')
+    await press('Save this internship')
+    expect(await screen.findByText('Saved')).toBeTruthy()
+  })
+})
+
+test('a rolling number shows the new value as one text, with nothing left of the old one', async () => {
+  const draw = (n) => <Text>{`${n} results`}</Text>
+  const view = await render(<Roll value={9}>{draw}</Roll>)
+  await view.rerender(<Roll value={12}>{draw}</Roll>)
+  expect(screen.getByText('12 results')).toBeTruthy()
+  expect(screen.queryByText('9 results')).toBeNull()
 })
