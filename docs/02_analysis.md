@@ -885,6 +885,7 @@ The TC-xx cases are written up in Phase 7. The automated tests that already exer
 | FR-A-02 to FR-A-07 | `api/test_admin.py` |
 | FR-S-08, FR-S-10, FR-E-01, FR-E-03 to FR-E-05, FR-E-07, FR-E-10 (through the API) | `api/test_recommendations.py` |
 | NFR-19, NFR-25, design §7.10 vector cache | `api/test_engine.py` |
+| NFR-01 to NFR-03 (monitoring), NFR-14, NFR-20, design §10.2 Reliability | `api/test_reliability.py` |
 | NFR-14, NFR-20, design §9.2/§9.3 | `api/test_platform.py`, `unit/test_helpers.py` |
 | NFR-05, NFR-06 (Phase 7: every endpoint read from the OpenAPI schema × no token and each role) | `api/test_access_matrix.py` |
 

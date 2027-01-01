@@ -12,19 +12,20 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.core.config import Settings, get_settings
+from app.core.config import API_PREFIX, Settings, get_settings
 from app.core.cookies import CLIENT_HEADER
 from app.core.deps import client_ip
 from app.core.errors import install_error_handlers
 from app.core.limits import BodyLimitMiddleware, InFlightLimitMiddleware, RateLimitMiddleware
 from app.core.logging import RequestContextMiddleware, configure_logging
+from app.core.metrics import LatencyMonitor
 from app.core.security import LoginThrottle
 from app.core.spa import SpaFiles, SpaHeadersMiddleware
-from app.db.session import MAX_DB_REQUESTS, SessionLocal
+from app.db.session import MAX_DB_REQUESTS, SessionLocal, limit_statement_time
+from app.db.session import engine as db_engine
 from app.routers import admin, applications, auth, health, internships, meta, recruiter, students
 from app.services.recommendation_service import RecommendationEngine
 
-API_PREFIX = "/api/v1"
 API_DESCRIPTION = ("API of the intern&INTERN website. The service covers India only: it lists internships located "
                    "in India, or remote internships that are open to applicants in India.")
 MULTIPART_OVERHEAD = 64 * 1024  # room for the multipart boundaries and headers around the file
@@ -32,10 +33,11 @@ MULTIPART_OVERHEAD = 64 * 1024  # room for the multipart boundaries and headers 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
+    limit_statement_time(db_engine)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        configure_logging()
+        configure_logging(log_format=settings.log_format)
         engine = RecommendationEngine(settings)
         with SessionLocal() as db:
             engine.start(db)
@@ -48,6 +50,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                   description=API_DESCRIPTION, lifespan=lifespan, openapi_url="/openapi.json",
                   docs_url="/docs" if docs else None, redoc_url="/redoc" if docs else None)
     app.state.login_throttle = LoginThrottle(settings.login_max_failures, settings.login_window_seconds)
+
+    app.state.latency = LatencyMonitor()
 
     install_error_handlers(app)
 

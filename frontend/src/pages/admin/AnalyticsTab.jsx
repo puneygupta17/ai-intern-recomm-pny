@@ -4,6 +4,7 @@ import ErrorState from '../../components/ErrorState.jsx'
 import LoadingState from '../../components/LoadingState.jsx'
 import { useApi } from '../../hooks/useApi.js'
 import { label } from '../../utils/format.js'
+import PerformanceCard from './PerformanceCard.jsx'
 
 function Counts({ title, counts }) {
   const entries = Object.entries(counts)
@@ -59,6 +60,7 @@ export default function AnalyticsTab() {
           </dl>
         </section>
       </div>
+      <PerformanceCard />
     </div>
   )
 }

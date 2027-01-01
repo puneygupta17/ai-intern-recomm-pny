@@ -19,6 +19,7 @@ The full brief is in `PROJECT_PROMPT.md`; this file is the working summary. Upda
 - **Free hosting:** `render.yaml` + `deploy/render/Dockerfile` (one container, `EMBEDDER=tfidf`, site served by `app/core/spa.py`; keep its headers equal to `frontend/nginx.conf`). Steps in `docs/deploy_render.md`. **Live since 24 Dec 2026:** https://intern-and-intern.onrender.com (Render service `srv-dcm1nf5bedkc7395tjbg`, created through the API with the settings of `render.yaml`, so it is not Blueprint-managed; every push to `main` deploys). The admin account exists. Pending: Brevo SMTP variables; repeat the posting import before 22 Jan 2027. The repo is linked to a Neon project (PostgreSQL 18, Singapore); its URLs are in `.env.neon`. **Never leave the Neon `DATABASE_URL` in `.env`** (`neon init`/`checkout`/`env pull` write it there): local runs and tests read `.env`. The developer's home router refuses DNS lookups for Neon hosts: use public DNS (e.g. 1.1.1.1) when a script cannot resolve them.
 - **Phones:** touch sizes are in `index.css` (`pointer: coarse`). A wide table uses `table-stack` with `data-label` on each `<td>` and ARIA roles; a small link uses `tap-area` (design §10.2). `qa/tests/test_layout.py` checks every page as a phone.
 - **Break test (1 Jan 2027):** 10 agents found 116 issues (`reports/break_test_2027-01-01.md`, gitignored); the fixes are in design §10.2, last table. Open for the developer: M8, L2, L4 (policy), L32 (changes evaluation numbers), L16 (package upgrades), L20, L53 (APK address), L56. Pinned runtime packages are in `deploy/constraints.txt`; update it with any requirement pin. Migration 0011 runs on the next deploy.
+- **Reliability (1 Jan 2027):** design §10.2. Statement limit 15 s in the web process only, 503 `SERVICE_UNAVAILABLE`, `LOG_FORMAT=json` in containers, `GET /admin/performance` (p95, Analytics tab), `.github/workflows/ci.yml`, `deploy/release.py` (deploy, check, roll back; never across a migration) and `deploy/backup_db.py` (daily, encrypted, to `/Volumes/PUNEY_1/InternBackups`; the key is only on the Mac; the repo is **public**, so never store data on GitHub). OpenTelemetry was left out on purpose. The workflow first passed on GitHub on 1 Jan 2027 (release job skipped: it runs on `main` only). The scheduled backup runs through a small app, because macOS refuses a removable drive to a plain launchd script; that route was not seen working yet (it needs the developer's click on Allow). Waiting for the developer: `backup_db.py install` (needs `postgresql@18`), and the Render key, service ID and Auto-Deploy off (`docs/deploy_render.md`).
 - **Website session (1 Jan 2027):** the JWT is in the HttpOnly cookie `irs_session`, accepted only with the header `X-Client: web` (`app/core/cookies.py`); never store a token in the browser. `localStorage` `irs.session` is only a marker for other tabs. The Android app keeps bearer tokens. Each address gets 600 API requests a minute (`RATE_LIMIT_PER_MINUTE`; this machine is not limited). In development open `localhost:5173`, not `127.0.0.1:5173`. Design §10.2.
 - **Dark mode:** `<html data-theme>` swaps the palette in `frontend/src/index.css`. Use `bg-surface`, not `bg-white`, for cards and panels, and `accent-hover`/`danger-hover` for filled-button hovers.
 - **Loading screens:** use `LoadingState` with the `variant` that matches the content (placeholder cards); never a spinner.
@@ -111,7 +112,7 @@ python3.11 -m venv .venv && source .venv/bin/activate
 #   python scripts/seed.py --students 100 --internships 300      # SYNTHETIC demo data; DEMO_PASSWORD or prompt
 #   HF_HUB_OFFLINE=1 uvicorn app.main:app --reload             # http://localhost:8000/docs
 #   python scripts/ingest_greenhouse.py --boards-file greenhouse_boards.txt [--dry-run]   # REAL postings from a public Greenhouse board (source='greenhouse')
-#   pytest -q                                   # 350 tests on intern_rec_test (~60 s; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
+#   pytest -q                                   # 570 tests on intern_rec_test (~80 s; never two runs at once on one database: set TEST_DATABASE_URL; IRS_SKIP_MODEL_TESTS=1 skips the real-model test)
 #   pytest --cov=app                            # 99 % line coverage (slow: coverage traces the torch import)
 #   Forgot password: with no SMTP_HOST the reset e-mail is saved in backend/outbox/ (gitignored); set SMTP_* in .env to send real mail
 # Phase 6 frontend (from frontend/, Node ≥ 22.22; reads VITE_API_BASE_URL from the repo-root .env):
@@ -137,7 +138,8 @@ python3.11 -m venv .venv && source .venv/bin/activate
 # Performance (repo root, venv active; SYNTHETIC 500 students / 1,000 internships in its own DB intern_rec_perf):
 #   DEMO_PASSWORD=… python tests/perf/perf_check.py --prepare   # drop/create (createdb), migrate, seed, perf admin
 #   DEMO_PASSWORD=… python tests/perf/perf_check.py             # starts its own server on :8011 → reports/perf/perf.json
-# Lint: ruff check ml backend tests qa  (ruff 0.12.0 pinned in dev requirements); cd frontend && npm run lint
+# Deploy scripts (repo root): python -m pytest -q -p no:cacheprovider deploy/tests   # 15 tests
+# Lint: ruff check ml backend tests qa deploy  (ruff 0.12.0 pinned in dev requirements); cd frontend && npm run lint
 # Phase 8: docker compose up --build
 ```
 

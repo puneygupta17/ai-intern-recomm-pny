@@ -15,7 +15,7 @@ from collections.abc import Callable
 from starlette.requests import Request
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.core.errors import FileTooLarge, RateLimited, json_error
+from app.core.errors import FileTooLarge, RateLimited, json_error, unavailable
 
 MAX_JSON_BODY = 256 * 1024  # far above the largest real form (a posting with a 5,000 character description)
 _SPOOL_IN_MEMORY = 1024 * 1024  # a larger body waits in a temporary file, not in memory
@@ -23,6 +23,7 @@ _CHUNK = 64 * 1024
 
 
 RATE_WINDOW = 60  # seconds
+MAX_QUEUE_WAIT = 10  # seconds a request may wait for its turn
 
 
 class RateLimitMiddleware:
@@ -121,7 +122,7 @@ class BodyLimitMiddleware:
 
 class InFlightLimitMiddleware:
     """Lets at most `limit` API requests run at once; the rest wait here, holding neither a thread nor a
-    database connection.
+    database connection. A request that waits longer than `max_wait` seconds is answered with 503.
 
     Without this, a burst of requests deadlocks: every worker thread waits for a database connection, while
     the requests that hold the connections wait for a free thread to finish and give them back.
@@ -130,15 +131,19 @@ class InFlightLimitMiddleware:
     background task (sending an e-mail) runs without holding a place.
     """
 
-    def __init__(self, app: ASGIApp, limit: int, prefix: str) -> None:
-        self.app, self.prefix = app, prefix
+    def __init__(self, app: ASGIApp, limit: int, prefix: str, max_wait: float = MAX_QUEUE_WAIT) -> None:
+        self.app, self.prefix, self.max_wait = app, prefix, max_wait
         self._places = asyncio.Semaphore(limit)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http" or not scope["path"].startswith(self.prefix):
             await self.app(scope, receive, send)
             return
-        await self._places.acquire()
+        try:
+            await asyncio.wait_for(self._places.acquire(), self.max_wait)
+        except TimeoutError:
+            await unavailable()(scope, receive, send)
+            return
         held = True
 
         def release() -> None:

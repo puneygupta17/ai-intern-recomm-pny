@@ -4,17 +4,23 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+API_PREFIX = "/api/v1"
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=REPO_ROOT / ".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://intern_rec:change-me@localhost:5432/intern_rec"
+    # The website's process only (not scripts or migrations): PostgreSQL stops a statement that runs longer, and the
+    # request is answered with 503. Kept below the website's own limit of 30 s (frontend/src/api/client.js).
+    db_statement_timeout_seconds: int = Field(default=15, ge=1)
+    log_format: Literal["text", "json"] = "text"  # json: one object per line, for a host that can search logs
     jwt_secret_key: str = Field(min_length=16)
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60

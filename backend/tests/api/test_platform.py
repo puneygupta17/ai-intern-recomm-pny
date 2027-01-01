@@ -9,7 +9,7 @@ from tests.helpers import API, PASSWORD, ok
 
 
 def test_health_reports_db_and_fallback_model(client):
-    assert ok(client.get(f"{API}/health")) == {"status": "ok", "db": "ok", "model": "tfidf-fallback"}
+    assert ok(client.get(f"{API}/health")) == {"status": "ok", "db": "ok", "model": "tfidf-fallback", "version": None}
 
 
 def test_meta_options_are_public(client):

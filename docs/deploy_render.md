@@ -63,5 +63,40 @@ If this fails with "failed to resolve host", your network's DNS cannot find Neon
 ## Good to know
 
 - Every push to `main` goes live. Database migrations run at start-up.
-- Back up regularly: `pg_dump "<Neon string>" -Fc -f backup.dump`. `pg_dump` must be at least as new as the server (18 for the linked project). The file contains personal data, so keep it private.
+- Backups, releases and logs: see the next sections.
 - To return to the full MiniLM version, use a server with 2 GB+ RAM and `docker-compose.yml`.
+
+## Daily backup to the PUNEY_1 drive
+
+1. Install the tools once: `brew install postgresql@18` (`pg_dump` must be at least as new as the server, which is 18). It does not replace PostgreSQL 15 and does not need to be started.
+2. From the repo root, with the drive plugged in: `python3 deploy/backup_db.py install`. It makes the first backup at once, then one a day: at 13:00, or when the drive is next plugged in. macOS asks once whether **Intern Backup** may use files on a removable volume: click **Allow**. macOS may ask again after a repeated `install`.
+3. `python3 deploy/backup_db.py status` must show a new backup. If it does not, read `backup.log` in the settings folder named below.
+4. `python3 deploy/backup_db.py key` shows the encryption key. **Save it in a password manager.** It exists only on this Mac; without it no backup can be read.
+
+Backups are in `/Volumes/PUNEY_1/InternBackups` and are deleted after 14 days. They are encrypted, because the drive itself is not. The key, the connection string and the log are in `~/Library/Application Support/InternBackups`; run `install` again after changing the Neon password or the script. A notification appears when a backup fails, or when the drive has been missing for more than 2 days. `python3 deploy/backup_db.py status` shows the newest one.
+
+**To restore**, never write over the live database. Create a new, empty database or project in Neon, then:
+
+```bash
+python3 deploy/backup_db.py decrypt /Volumes/PUNEY_1/InternBackups/intern_rec_….dump.enc
+cd ~/Library/Application\ Support/InternBackups
+/opt/homebrew/opt/postgresql@18/bin/pg_restore --no-owner --exit-on-error --dbname "<string of the NEW database>" restore.dump
+rm restore.dump
+```
+
+Check it, set `DATABASE_URL` in Render to the new string, and delete again any account that was deleted after the backup was made.
+
+## Tests before each release, and automatic rollback
+
+GitHub Actions runs the test suites on every push (`.github/workflows/ci.yml`). By default Render still deploys by itself, without waiting for them. To let the tests decide, after the workflow has passed once on `main`:
+
+1. Render → the service → **Settings → Auto-Deploy → Off**.
+2. Render → **Account Settings → API Keys**: create a key. It gives access to the whole Render account.
+3. GitHub → the repository → **Settings → Secrets and variables → Actions**: add the **secret** `RENDER_API_KEY` and the **variable** `RENDER_SERVICE_ID` (`srv-…`, in the address of the service's page).
+
+From then on a push to `main` is tested, deployed and checked on the live site. If the check fails, the previous version returns and the run turns red; GitHub e-mails you. A release that contains a database migration is not rolled back: fix it with a new commit. To undo this, delete the variable and turn Auto-Deploy on.
+
+## Logs and response times
+
+- Render's log shows one JSON object per request. Search for `"slow": true`, `"status": 500` or a `request_id` (the one in an error message or the `X-Request-ID` header). `db_ms` is the part spent in the database.
+- **Admin → Analytics → Response times** shows the p95 of each endpoint since the server last started. It starts again after a sleep or a release.

@@ -53,7 +53,7 @@ def call(client, method, path, headers=None):
 
 def test_every_endpoint_is_in_the_matrix(app):
     routes = all_routes(app)
-    assert len(routes) == 60  # design §6 + §10.2; update both if an endpoint is added
+    assert len(routes) == 61  # design §6 + §10.2; update both if an endpoint is added
     for method, path in routes:
         if (method, path) not in PUBLIC | ANY_ROLE:
             owner_role(path)  # raises for an unclassified endpoint
@@ -67,7 +67,7 @@ def test_protected_endpoints_need_a_token(app, client):
         r = call(client, method, path)
         assert r.status_code == 401 and error_code(r) == "UNAUTHENTICATED", (method, path, r.status_code)
         checked += 1
-    assert checked == 52
+    assert checked == 53
 
 
 def test_each_role_reaches_only_its_own_endpoints(app, client, actors):
@@ -83,4 +83,4 @@ def test_each_role_reaches_only_its_own_endpoints(app, client, actors):
             else:
                 assert r.status_code == 403 and error_code(r) == "FORBIDDEN", (role, method, path, r.status_code)
             checked += 1
-    assert checked == 52 * 3
+    assert checked == 53 * 3
