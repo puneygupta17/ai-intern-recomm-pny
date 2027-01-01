@@ -74,6 +74,8 @@ def move_to(page, applicant, status: str) -> None:
     """Change an applicant's status with the menu and wait until it is saved and shown."""
     with page.expect_response(lambda r: r.request.method == "PATCH") as response:
         applicant.get_by_label("Change status of").select_option(label=status)
+        if status != "Under review":  # the other steps cannot be undone, so the page asks first
+            page.get_by_role("button", name=f"Move to {status}").click()
     assert response.value.status == 200
     expect(applicant.get_by_text(status, exact=True)).to_be_visible()
 

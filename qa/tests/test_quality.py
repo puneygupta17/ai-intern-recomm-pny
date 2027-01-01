@@ -95,7 +95,7 @@ def test_no_key_like_text_in_files():
 
 # ----------------------------------------------------------------------------- design rules of ml/recsys
 def test_recsys_imports_no_backend_database_or_web_code():
-    allowed = {"recsys", "numpy", "scipy", "sklearn", "pandas", "yaml", "pdfplumber", "sentence_transformers"}
+    allowed = {"recsys", "numpy", "scipy", "sklearn", "pandas", "yaml", "pdfplumber", "pdfminer", "sentence_transformers"}
     bad = []
     for path in RECSYS.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):

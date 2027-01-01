@@ -36,15 +36,20 @@ Live at https://intern-and-intern.onrender.com. Build and start took 109 s. Chec
    | `MAIL_FROM` | `intern&INTERN <the address you verified>` |
 
    Do not add a payment card: without one, Render suspends a service that reaches a free limit instead of charging.
-4. **Real postings:** once the site is live, run this on your computer from `backend/`. It reads the Neon string from `.env.neon`.
+4. **Real postings:** once the site is live, run the imports on your computer from `backend/`, in this order. They read the Neon string from `.env.neon`.
 
    ```bash
    export DATABASE_URL="$(grep '^DATABASE_URL_UNPOOLED=' ../.env.neon | cut -d= -f2- | tr -d "\"'")"
    ../.venv/bin/python scripts/ingest_greenhouse.py --boards-file greenhouse_boards.txt
+   ../.venv/bin/python scripts/ingest_lever.py --sites-file lever_sites.txt
+   ../.venv/bin/python scripts/ingest_small_boards.py --boards-file small_boards.txt
+   ../.venv/bin/python scripts/ingest_himalayas.py          # run this one last
    unset DATABASE_URL
    ```
 
-   Then use **Manual Deploy → Restart service** in Render, because the recommender reads postings at start-up. Repeat the import at least every 30 days: imported postings expire 30 days after the last run that saw them.
+   Then use **Manual Deploy → Restart service** in Render, because the recommender reads postings at start-up. Repeat the imports at least every 30 days: imported postings expire 30 days after the last run that saw them.
+
+   **A database filled before 24 December 2026** may hold postings from outside India or without a category. Before the imports above, run these once, each script with `--dry-run` first and read what it would change. `remove_non_india.py` deletes permanently: it names the database and asks before it does. The order is `python -m alembic upgrade head`, `scripts/remove_non_india.py`, `scripts/backfill_imports.py`.
 
 If this fails with "failed to resolve host", your network's DNS cannot find Neon (seen on one home router). Set the computer's DNS server to `1.1.1.1` and try again. Render is not affected.
 

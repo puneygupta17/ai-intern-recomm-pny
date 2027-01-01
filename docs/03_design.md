@@ -2084,6 +2084,25 @@ Additions only: the website does not use them, and no existing field or endpoint
 
 To run the API for the Android emulator, use a separate database with SYNTHETIC data. From `backend/`, with `DATABASE_URL` set to a local `intern_rec_mobile` that is migrated and seeded (`scripts/seed.py`), run `SHOW_SYNTHETIC_POSTINGS=1 EMBEDDER=tfidf python -m uvicorn app.main:app --port 8020`. Then run `adb reverse tcp:8020 tcp:8020`, and the emulator reaches it at `http://localhost:8020/api/v1`. (`10.0.2.2` does not work from an app on Android 17, which blocks local-network addresses without a permission.)
 
+#### Break test fixes (1 Jan 2027)
+
+| Area | Change |
+|---|---|
+| Request limits (§9) | At most 12 API requests run at once (pool 5 + 10); the rest wait. Body limits count received bytes: 256 KB, resume upload 5 MB + 64 KB. A 422 lists at most 20 errors; eligibility lists are capped (degrees and branches 50, years 5). |
+| Text input | Control and invisible characters are removed (ZWJ and ZWNJ kept); blank required text is a 422, blank optional text is null. Registration refuses `? & # %` before the `@`. A constraint violation from concurrent writes is 409 `CONFLICT`. |
+| Passwords (§9.1) | argon2id with 19 MiB, t=2, p=1 instead of the library defaults, at most 2 hashes at once; older hashes still verify and are rehashed at login. |
+| Throttling (§9.1, NFR-09) | An attempt is counted before the password is checked: 5 failures per (e-mail, address) and 50 per e-mail in 15 minutes; per address 30 failed logins, 30 registrations and 10 forgot-password requests. Delete-account allows 5 wrong passwords. The address comes from `CLIENT_IP_HEADER`. |
+| Sessions (§9.1) | A retry within the refresh grace period retires the lost token. Deactivation ends access tokens, refresh sessions and reset links for good. Forgot-password does its work after the 202. |
+| Concurrency (§9.4, §9.6) | Status changes and admin decisions lock the row; student writes lock the user row; skill dictionary writes take an advisory lock. |
+| Resume parsing (§7.7) | In a separate killable process: 20 s, 200 MB, 40 MB per unpacked stream, 60,000 characters per reading. One at a time, 3 may wait 5 s, then 429. No database connection is held while parsing. Skill matching ignores initials, letter lists, hobbies lines and similar ordinary text. |
+| Schema data (§5) | Migration 0011 adds the skill Database Management Systems (DBMS, RDBMS). Downgrading 0002 empties the reference tables and the data using them. |
+| Moderation (§6.4) | Unpublish always stores a reason; such a posting is 404 for students who had not applied and imports never reopen it. Postings of a deactivated recruiter are hidden and refuse applications. Approving a past deadline is 409 `DEADLINE_PASSED`. Changing company website or description needs an approved recruiter; rejecting a company's first registrant clears them. |
+| Admin skills (§6.3) | `case_sensitive` on create, change and response; names and aliases need a letter or digit. |
+| Imports (§5.3) | An unreadable job is skipped and its board closes nothing; each board is saved on its own. Closing 5 or more and over half of the open postings needs `--force`. Only http(s) links up to 500 characters; deadlines are India dates, at most 365 days ahead. |
+| Recommender (§7) | The candidate is left out of its own collaborative divisor. The detail page drops the collaborative weight only when the list would, so both show the same match %. Withdrawn applications are not behaviour history. The TF-IDF fallback is refitted with the collaborative model; vector cache keys include the model name. |
+| Web app | Tabs follow each other's login state; only a 401 or a deactivated account ends a session. Shortlisted, Selected and Rejected ask for confirmation. The search URL also holds `skill_name`. |
+| Deployment (§8) | `deploy/constraints.txt` pins all runtime packages. One-container hosting sends the security headers on API responses, serves no `/docs` unless `API_DOCS=1` and writes no access log. Compose seeds demo data with `--allow-real-database` into its private database. |
+
 ### 10.3 Requirement → design coverage
 
 | Requirement group | Design sections |

@@ -201,7 +201,7 @@ flowchart TB
         SV --> RS["recsys package:<br/>filter, score, explain"]
         SV --> RP["Resume text and<br/>skill extraction"]
     end
-    SV -->|SQLAlchemy| DB[("PostgreSQL<br/>28 tables")]
+    SV -->|SQLAlchemy| DB[("PostgreSQL<br/>29 tables")]
     RS --> EM["MiniLM model,<br/>or TF-IDF fallback"]
     EV["Offline evaluation"] -.->|"same code"| RS
 ```
@@ -212,11 +212,11 @@ The recommender, `recsys`, is a separate Python package with no database or web 
 
 ### 5.2 Database
 
-The schema has 28 tables in third normal form. Skills, cities, degrees and eligibility rules are separate tables, so they can be checked by foreign keys. The company of a posting is found through its recruiter and is not stored twice. Deleting a student removes the profile, resume, applications and history through cascading deletes. A posting expires by a date condition in the query, so no scheduled job is needed.
+The schema has 29 tables in third normal form. Skills, cities, degrees and eligibility rules are separate tables, so they can be checked by foreign keys. The company of a posting is found through its recruiter and is not stored twice. Deleting a student removes the profile, resume, applications and history through cascading deletes. A posting expires by a date condition in the query, so no scheduled job is needed.
 
 ### 5.3 API
 
-The REST API has 58 endpoints under `/api/v1`. All errors use one format with a stable code. A wrong role gets 403. Another person's resource gets 404, so the reply does not reveal that it exists.
+The REST API has 60 endpoints under `/api/v1`. All errors use one format with a stable code. A wrong role gets 403. Another person's resource gets 404, so the reply does not reveal that it exists.
 
 ### 5.4 Recommendation algorithm
 

@@ -8,6 +8,8 @@ This manual explains how to use the application (the website is called **intern&
 
 ---
 
+**India only.** The site lists internships located in India, or remote internships that are open to applicants in India.
+
 ## 1. Getting started
 
 ### 1.1 Opening the app
@@ -28,9 +30,18 @@ Students go straight to their dashboard. Recruiters must wait for an admin to ap
 
 ### 1.3 Logging in and out
 
-Use **Log in** with your email and password. If the details are wrong, the message is the same whether the email or the password was wrong; this is deliberate, for security. After **5 failed attempts** for one email, logging in is blocked for 15 minutes.
+Use **Log in** with your email and password. If the details are wrong, the message is the same whether the email or the password was wrong; this is deliberate, for security. After **5 failed attempts** for one email from your network, logging in to that account is blocked there for 15 minutes. There are also wider limits on failed logins, registrations and reset requests, to stop automated misuse.
 
 Your session lasts **60 minutes**, after which you are asked to log in again. **Log out** is in the top bar.
+
+### 1.4 Forgot your password
+
+1. On the log-in page, click **Forgot password?**.
+2. Enter your email and click **Send reset link**. The answer is the same whether or not the email has an account.
+3. Open the link in the email (look in spam too). It works **once** and expires after **30 minutes**; asking again cancels earlier links.
+4. Enter the new password twice (at least 8 characters) and click **Change password**. You are logged out everywhere else, and a login block on your email is lifted.
+
+At most 3 links an hour are sent for one account. If no email arrives, ask the administrator: on a development copy without a mail server the message is saved as a file on the server instead.
 
 ---
 
@@ -78,7 +89,7 @@ How the score is built (also shown on the page under **How matching works**):
 | Preference | City, work mode, stipend and duration against your preferences |
 | Collaborative | What students with similar activity saved and applied to |
 
-Each part's weight is set in a configuration file. In this version the preference weight is 0, so preferences are shown but do not change the score. If you have fewer than 5 interactions (views, saves, applications, dismissals), the collaborative part is left out and the page says so. No company appears more than twice in your top 10, unless there are not enough other postings.
+Each part's weight is set in a configuration file. In this version the weights are: semantic **0.32**, skill **0.08**, preference **0.20** and collaborative **0.40**. If you have viewed, saved, applied to or dismissed fewer than 5 internships, the collaborative part is left out, the other weights are scaled up to add to 1, and the page says so. No company appears more than twice in your top 10, unless there are not enough other postings.
 
 Actions on each card:
 
@@ -91,7 +102,7 @@ If you see "complete your profile", add skills or interests. If nothing is eligi
 
 ### 2.4 Searching
 
-**Search** (*Search internships*) shows every open, approved posting whose deadline has not passed. Filters: keyword, category, city, work mode, minimum stipend, maximum duration, skill, and **eligible only**. Sort by **Newest**, **Deadline soonest** or **Highest stipend**. The filters are kept in the page address, so you can bookmark or share a search.
+**Search** (*Search internships*) shows every open, approved posting in India whose deadline has not passed. Filters: keyword, category, city, work mode, minimum stipend, maximum duration, skill, and **eligible only**. Sort by **Newest**, **Deadline soonest** or **Highest stipend**. The filters are kept in the page address, so you can bookmark or share a search.
 
 Postings you are **not eligible** for are still shown, with a "Not eligible" label and the reasons, so you can see what you would need.
 
@@ -139,12 +150,12 @@ A new recruiter account is **pending** until an admin approves it. Until then, *
 
 ### 3.2 Company profile
 
-Edit your job title and the company's website and description in **Company profile**. Changes appear on all your postings. You cannot change the company name yourself; only an admin can.
+Edit your job title and, once your account is approved, the company's website and description in **Company profile**. Changes appear on all your postings. You cannot change the company name yourself; only an admin can.
 
 ### 3.3 Creating and editing postings
 
 1. On **My postings**, click **Create a posting**.
-2. Fill in the title, description, category, **required skills** (at least one), optional **preferred skills** (each skill in only one of the two lists), city (not needed for remote work), work mode, monthly stipend, duration, openings, start date and application deadline. Under eligibility you can limit degrees, branches, years of study and set a minimum CGPA.
+2. Fill in the title, description, category, **required skills** (at least one), optional **preferred skills** (each skill in only one of the two lists), city (an Indian city; not needed for remote work, which means remote within India), work mode, monthly stipend, duration, openings, start date and application deadline. Under eligibility you can limit degrees, branches, years of study and set a minimum CGPA.
 3. The form lists every problem before anything is sent. For example: the deadline must be on or before the start date and not in the past.
 4. A new posting is **pending approval**. Once an admin approves it, it is **open** and students can see it.
 
@@ -173,8 +184,8 @@ Admin accounts are created by the system administrator (`create_admin.py`, or `A
 | Tab | What you can do |
 |---|---|
 | **Recruiters** | Review pending recruiters; **Approve** or **Reject** (a reason is required to reject). |
-| **Postings** | Review pending postings; **Approve**, or **Reject** with a reason, which the recruiter sees. **Unpublish** closes any open posting at once. |
-| **Users** | Search by name or email; filter by role and status; **Deactivate** or reactivate accounts. A deactivated user is logged out on their next action and cannot log in. You cannot deactivate yourself. |
+| **Postings** | Review pending postings; **Approve**, or **Reject** with a reason, which the recruiter sees. A posting whose deadline has passed cannot be approved. **Unpublish** closes any open posting at once; students can no longer open it unless they had applied, and a later import does not publish it again. |
+| **Users** | Search by name or email; filter by role and status; **Deactivate** or reactivate accounts. A deactivated user is logged out on their next action and cannot log in; reactivating does not restore old sessions or reset links. A deactivated recruiter's postings are hidden until the account is reactivated. You cannot deactivate yourself. |
 | **Skills** | **Add skill** with aliases (other spellings); add or remove aliases; **Rename**; **Merge into…** another skill (every profile and posting then points to the surviving skill, with no duplicates); **Deactivate** a skill, which hides it from new choices (students who already have it keep it). |
 | **Analytics** | Users by role and status, postings by status, applications by status, the most-demanded skills on open postings, and the share of recommended postings that were applied to. |
 
@@ -185,7 +196,8 @@ Admin accounts are created by the system administrator (`create_admin.py`, or `A
 | Problem | What to do |
 |---|---|
 | "Please log in" after a while | Your session expired (60 minutes). Log in again. |
-| Login blocked | 5 failed attempts lock that email for 15 minutes. |
+| Login blocked | 5 failed attempts block that email from your network for 15 minutes. Wait, or reset the password (§1.4). |
+| Forgot your password | Use **Forgot password?** on the log-in page (§1.4). |
 | No recommendations | Add skills or interests to your profile. If the page says nothing is eligible, check your education details and use **Search** to see the reasons. |
 | Resume refused | It must be a PDF of at most 5 MB with selectable text, not a scan. |
 | Cannot apply | Read the reasons next to **Apply**: eligibility, deadline, or already applied. |
