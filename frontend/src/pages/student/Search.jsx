@@ -14,20 +14,25 @@ import { useApi } from '../../hooks/useApi.js'
 import { useMetaOptions } from '../../hooks/useMetaOptions.js'
 import { label } from '../../utils/format.js'
 import { setSaved } from '../../utils/internships.js'
+import { scrollToTop } from '../../utils/scroll.js'
+import { searchPage, searchQuery } from '../../utils/searchParams.js'
 
-const FILTERS = ['q', 'category_id', 'city_id', 'work_mode', 'min_stipend', 'max_duration', 'skill_id', 'eligible_only', 'sort']
 const NOT_IN_PANEL = ['q', 'sort'] // these two have their own controls on the page
 
 export default function Search() {
   const [params, setParams] = useSearchParams()
   const options = useMetaOptions()
-  const [draft, setDraft] = useState(params.get('q') || '')
-  const [skill, setSkill] = useState(null)
+  // The box follows the URL (Back, menu links); what is typed counts until the URL's search text changes.
+  const urlQ = params.get('q') || ''
+  const [typed, setTyped] = useState({ from: urlQ, text: urlQ })
+  const draft = typed.from === urlQ ? typed.text : urlQ
   const [filtersOpen, setFiltersOpen] = useState(false) // only matters below 1024 px; the panel always shows above
   const [actionError, setActionError] = useState(null)
-  const query = Object.fromEntries(FILTERS.filter((k) => params.get(k)).map((k) => [k, params.get(k)]))
+  const query = searchQuery(params)
   const activeFilters = Object.keys(query).filter((k) => !NOT_IN_PANEL.includes(k)).length
-  const page = Number(params.get('page') || 1)
+  const page = searchPage(params)
+  // The skill's name is kept in the URL too (the API is not sent it), so the chip survives a reload.
+  const skill = query.skill_id ? { id: Number(query.skill_id), name: params.get('skill_name') || 'Selected skill' } : null
   const key = params.toString()
 
   const { data, error, loading, reload, setData } = useApi(
@@ -35,19 +40,32 @@ export default function Search() {
     [key],
   )
 
-  function setFilter(name, value) {
+  function setFilters(changes) {
+    // Nothing changed (a box that only lost focus): stay on the same page of results.
+    if (Object.entries(changes).every(([name, value]) => (params.get(name) || '') === String(value))) return
     const next = new URLSearchParams(params)
-    if (value === '' || value == null || value === false) next.delete(name)
-    else next.set(name, value)
+    for (const [name, value] of Object.entries(changes)) {
+      if (value === '') next.delete(name)
+      else next.set(name, value)
+    }
     next.delete('page')
     setParams(next)
+  }
+  const setFilter = (name, value) => setFilters({ [name]: value })
+
+  function goToPage(number) {
+    const next = new URLSearchParams(params)
+    next.set('page', number)
+    setParams(next)
+    scrollToTop()
   }
 
   async function onToggleSave(listing) {
     setActionError(null)
+    const saved = !listing.saved
     try {
-      await setSaved(listing.id, !listing.saved, 'search')
-      setData((d) => ({ ...d, items: d.items.map((x) => (x.id === listing.id ? { ...x, saved: !x.saved } : x)) }))
+      await setSaved(listing.id, saved, 'search')
+      setData((d) => ({ ...d, items: d.items.map((x) => (x.id === listing.id ? { ...x, saved } : x)) }))
     } catch (err) {
       setActionError(err)
     }
@@ -62,7 +80,7 @@ export default function Search() {
       </div>
       <form role="search" className="flex gap-2" onSubmit={(e) => { e.preventDefault(); setFilter('q', draft.trim()) }}>
         <label htmlFor="q" className="sr-only">Search title, description or company</label>
-        <input id="q" className="input text-ellipsis" placeholder="Search title, description or company…" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={100} />
+        <input id="q" className="input text-ellipsis" placeholder="Search title, description or company…" value={draft} onChange={(e) => setTyped({ from: urlQ, text: e.target.value })} maxLength={100} />
         <button type="submit" className="btn-primary">Search</button>
       </form>
 
@@ -105,12 +123,13 @@ export default function Search() {
                 </div>
               </>
             )}
-            <div>
+            {/* A form, so that Enter applies the amount */}
+            <form noValidate onSubmit={(e) => { e.preventDefault(); setFilter('min_stipend', e.currentTarget.elements.min_stipend.value) }}>
               <label htmlFor="f-stipend" className="label">Stipend at least (₹)</label>
               {/* The key resets the box when the filter is cleared */}
-              <input key={params.get('min_stipend')} id="f-stipend" type="number" min={0} step={1000} className="input" defaultValue={params.get('min_stipend') || ''}
-                onBlur={(e) => setFilter('min_stipend', e.target.value)} />
-            </div>
+              <input key={params.get('min_stipend')} id="f-stipend" name="min_stipend" type="number" min={0} step={1000} className="input"
+                defaultValue={params.get('min_stipend') || ''} onBlur={(e) => setFilter('min_stipend', e.target.value)} />
+            </form>
             <div>
               <label htmlFor="f-duration" className="label">Duration at most</label>
               <select id="f-duration" className="input" value={params.get('max_duration') || ''} onChange={(e) => setFilter('max_duration', e.target.value)}>
@@ -122,14 +141,14 @@ export default function Search() {
               We don’t have stipend or duration for imported postings, so these two filters always include them.
             </p>
             <SkillPicker label="Requires skill" selected={skill ? [skill] : []}
-              onAdd={(s) => { setSkill(s); setFilter('skill_id', s.id) }}
-              onRemove={() => { setSkill(null); setFilter('skill_id', '') }} />
+              onAdd={(s) => setFilters({ skill_id: s.id, skill_name: s.name })}
+              onRemove={() => setFilters({ skill_id: '', skill_name: '' })} />
             <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
               <input type="checkbox" className="h-4 w-4 shrink-0 accent-indigo-600" checked={params.get('eligible_only') === 'true'}
                 onChange={(e) => setFilter('eligible_only', e.target.checked ? 'true' : '')} />
               Only internships I'm eligible for
             </label>
-            <button type="button" className="btn-secondary w-full" onClick={() => { setDraft(''); setSkill(null); setParams({}) }}>
+            <button type="button" className="btn-secondary w-full" onClick={() => { setTyped({ from: '', text: '' }); setParams({}) }}>
               Clear filters
             </button>
           </div>
@@ -149,10 +168,14 @@ export default function Search() {
               </select>
             </div>
           </div>
-          {actionError && <div className="mb-3"><Alert kind="error">{actionError.message}</Alert></div>}
+          {/* Sticky: the card that was tapped can be far below the top of the page */}
+          {actionError && <div className="sticky top-16 z-10 mb-3 lg:top-4"><Alert kind="error">{actionError.message}</Alert></div>}
           {loading && !data && <LoadingState />}
           {error && <ErrorState error={error} onRetry={reload} />}
-          {data && !error && (data.items.length === 0 ? (
+          {data && !error && (data.items.length === 0 && data.total > 0 ? (
+            <EmptyState title="There are no results on this page"
+              action={<button type="button" className="btn-primary" onClick={() => goToPage(1)}>Go to the first page</button>} />
+          ) : data.items.length === 0 ? (
             <EmptyState title="No internships match these filters" message="Try removing a filter or searching for something broader." />
           ) : (
             <>
@@ -161,8 +184,7 @@ export default function Search() {
                   <li key={l.id}><ListingCard listing={l} source="search" onToggleSave={onToggleSave} /></li>
                 ))}
               </ul>
-              <Pagination page={data.page} size={data.size} total={data.total}
-                onChange={(p) => { const next = new URLSearchParams(params); next.set('page', p); setParams(next) }} />
+              <Pagination page={data.page} size={data.size} total={data.total} onChange={goToPage} />
             </>
           ))}
         </section>

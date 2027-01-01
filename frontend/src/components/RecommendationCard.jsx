@@ -2,6 +2,7 @@
 import { Link } from 'react-router'
 
 import InternshipMeta from './InternshipMeta.jsx'
+import SaveButton from './SaveButton.jsx'
 import ScoreBreakdown from './ScoreBreakdown.jsx'
 import SkillChips from './SkillChips.jsx'
 
@@ -64,9 +65,7 @@ export default function RecommendationCard({ item, onToggleSave, onDismiss, busy
       </div>
 
       <div className="mt-4 flex flex-wrap justify-end gap-2">
-        <button type="button" className="btn-secondary max-sm:grow" disabled={busy} onClick={() => onToggleSave(item)} aria-pressed={item.saved}>
-          {item.saved ? '★ Saved' : '☆ Save'}
-        </button>
+        <SaveButton className="max-sm:grow" saved={item.saved} disabled={busy} onToggle={() => onToggleSave(item)} />
         <button type="button" className="btn-secondary max-sm:grow" disabled={busy} onClick={() => onDismiss(item)}>
           Not interested
         </button>

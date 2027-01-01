@@ -23,9 +23,9 @@ from app.models import (Internship, InternshipEmbedding, RecommendationLog,
                         RecommendationLogItem, Skill, StudentProfile)
 from recsys.collaborative import ItemItemModel
 from recsys.config import RecommenderConfig
-from recsys.eligibility import is_eligible
+from recsys.eligibility import filter_eligible, is_eligible
 from recsys.embedders import MiniLMEmbedder, TfidfEmbedder
-from recsys.features import InternshipFeatures, StudentFeatures, TextBuilder
+from recsys.features import InternshipFeatures, StudentFeatures, TextBuilder, Vocabulary
 from recsys.hybrid import HybridRecommender, RecommendationResult
 from recsys.skills import SkillMatcher
 
@@ -59,9 +59,8 @@ class RecommendationEngine:
             except Exception as exc:  # NFR-19: never fail to start because of the model
                 log.warning("embedding model unavailable (%s); using TF-IDF fallback", exc)
         if embedder is None:
-            tb = TextBuilder(vocab)
-            corpus = [tb.internship_text(i) for i in all_internships] or list(vocab.skills.values()) or ["internship"]
-            embedder = TfidfEmbedder(corpus)
+            self._tfidf_corpus = self._corpus(vocab, all_internships)
+            embedder = TfidfEmbedder(self._tfidf_corpus)
             self.embedder_label, self._persist_vectors = "tfidf-fallback", False
         self.recommender = HybridRecommender(self.config, embedder, vocab)
         self.matcher = SkillMatcher(skill_entries(db))
@@ -70,14 +69,35 @@ class RecommendationEngine:
         log.info("recommender ready embedder=%s version=%s internships=%d", self.embedder_label,
                  self.model_version, len(all_internships))
 
+    @staticmethod
+    def _corpus(vocab: Vocabulary, internships: list[InternshipFeatures]) -> list[str]:
+        """The texts the TF-IDF fallback learns its words from."""
+        tb = TextBuilder(vocab)
+        return [tb.internship_text(i) for i in internships] or list(vocab.skills.values()) or ["internship"]
+
+    def _refit_tfidf(self, db: Session) -> None:
+        """TF-IDF only knows the words it was fitted on, so fit again when posting texts have changed.
+        The whole recommender is replaced in one step: a request never mixes old and new vectors."""
+        old = self.recommender
+        if not isinstance(old.embedder, TfidfEmbedder):
+            return
+        corpus = self._corpus(old.vocab, load_internship_features(db))
+        with self._lock:
+            if corpus != self._tfidf_corpus:
+                self._tfidf_corpus = corpus
+                self.recommender = HybridRecommender(self.config, TfidfEmbedder(corpus), old.vocab,
+                                                     collaborative=old.collaborative, titles=old.titles)
+
     @property
     def model_version(self) -> str:
         return self.recommender.model_version if self.recommender else "not-loaded"
 
     # ------------------------------------------------------------------ internship vectors
-    @staticmethod
-    def _hash(text: str) -> str:
-        return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    def _hash(self, text: str) -> str:
+        """Fingerprint of a stored vector: the model that made it and the text it was made from."""
+        embedder = self.recommender.embedder
+        model = getattr(embedder, "model_name", embedder.name)
+        return hashlib.sha256(f"{model}\n{text}".encode("utf-8")).hexdigest()
 
     def _load_vectors(self, db: Session, internships: list[InternshipFeatures]) -> None:
         """Reuse stored vectors whose text is unchanged; embed (and store) the rest."""
@@ -138,6 +158,7 @@ class RecommendationEngine:
         cf = self.recommender.collaborative
         if cf is None or cf.built_at is None or time.time() - cf.built_at > self.config.cf_rebuild_after_seconds:
             self.rebuild_collaborative(db)
+            self._refit_tfidf(db)  # same timetable as the collaborative model
 
     # ------------------------------------------------------------------ student-facing
     def student(self, db: Session, profile: StudentProfile) -> StudentFeatures:
@@ -177,12 +198,26 @@ class RecommendationEngine:
     def explain_one(self, db: Session, s: StudentFeatures, internship: InternshipFeatures, today: date):
         """Explanation for a single internship (detail page), computed exactly as in a recommendation list.
         A dismissal only hides the internship from that list, so it does not remove the explanation here."""
+        listed = s  # with dismissals: what the list itself is scored from
         s = replace(s, dismissed_ids=frozenset())
         if not s.is_scorable or not is_eligible(s, internship, today):
             return None, None
+        self._maybe_rebuild_collaborative(db)
         self.sync_vectors(db, [internship])
-        result = self.recommender.recommend(s, [internship], today, n=1)
+        pool = self._signal_pool(db, listed, internship, today)
+        result = self.recommender.recommend(s, [internship], today, n=1, signal_pool=pool)
         return (result.items[0], result.weights) if result.items else (None, None)
+
+    def _signal_pool(self, db: Session, s: StudentFeatures, internship: InternshipFeatures,
+                     today: date) -> list[int]:
+        """Ids of the other internships the list would score. The list keeps the collaborative weight if
+        ANY of them has a signal. They are only loaded when this internship has no signal of its own."""
+        rec = self.recommender
+        cf = rec.collaborative
+        if cf is None or rec.is_cold_start(s) or cf.score(s.history, [internship.internship_id]).any():
+            return []
+        candidates = load_internship_features(db, where=visible_condition(today))
+        return [i.internship_id for i in filter_eligible(s, candidates, today)]
 
     # ------------------------------------------------------------------ recruiter-facing
     def applicant_matches(self, db: Session, internship: InternshipFeatures,

@@ -31,6 +31,11 @@ export default function Register() {
       const user = await register(payload)
       navigate(homeFor(user.role), { replace: true })
     } catch (err) {
+      // The account was made; trying again here would only say that the e-mail is taken.
+      if (err.registered) {
+        navigate('/login', { replace: true, state: { registered: payload.email } })
+        return
+      }
       setError(err)
       setBusy(false)
     }

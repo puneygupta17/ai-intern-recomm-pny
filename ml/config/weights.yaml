@@ -1,8 +1,9 @@
 # Recommender configuration (FR-E-06). Read by recsys.config.RecommenderConfig.
-# Phase 4 tuning on the SYNTHETIC validation split picks preference = 0 (docs/04_evaluation.md §2.4).
-# Version 3 overrides that on purpose: students expect their stated preferences to count, so
-# preference is fixed at 0.2 and the tuned semantic/skill/collaborative ratio (0.4/0.1/0.5) is kept
-# in the remaining 0.8. This is a product decision, not a tuning result (docs/04_evaluation.md §10).
+# Version 3 fixes preference at 0.2 on purpose: students expect their stated preferences to count. The
+# other three keep the 0.4/0.1/0.5 ratio of the version 2 tuning (semantic/skill/collaborative) in the
+# remaining 0.8. This is a product decision, not a tuning result (docs/04_evaluation.md §10).
+# The version 3 re-run of the tuning on the SYNTHETIC validation split now picks 0.0/0.2/0.1/0.7
+# (semantic/skill/preference/collaborative, §1); production does not use it.
 version: 3
 weights:               # must sum to 1.0
   semantic: 0.32

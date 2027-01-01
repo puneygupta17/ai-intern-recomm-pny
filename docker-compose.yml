@@ -1,4 +1,4 @@
-# Starts the whole system:  cp .env.example .env  (fill in the values), then  docker compose up --build
+# Starts the whole system:  cp .env.example .env  (fill in the empty values), then  docker compose up --build
 # App: http://localhost:8080 (APP_PORT). As in design §2.3, only the frontend is published: the backend and
 # the database are reachable only inside the Compose network, and nginx forwards /api to the backend.
 name: intern-rec
@@ -28,23 +28,54 @@ services:
       # The password must be URL-safe (letters, digits, - and _), because it is placed inside this URL.
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-intern_rec}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-intern_rec}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:?set JWT_SECRET_KEY in .env (at least 16 characters)}
+      # Requests arrive from the nginx container; without this every visitor would share one rate limit.
+      CLIENT_IP_HEADER: x-forwarded-for
+      JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-60}
+      MIN_ANDROID_BUILD: ${MIN_ANDROID_BUILD:-1}
+      # nginx also limits the request size (client_max_body_size in frontend/nginx.conf)
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-5}
+      # EMBEDDING_MODEL is not passed on: the image holds only the default model and runs offline.
+      RECOMMENDER_CONFIG: ${RECOMMENDER_CONFIG:-ml/config/weights.yaml}
       EMBEDDER: ${EMBEDDER:-minilm}
       APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Kolkata}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       SEED_DEMO: ${SEED_DEMO:-0}
+      SEED_STUDENTS: ${SEED_STUDENTS:-100}
+      SEED_INTERNSHIPS: ${SEED_INTERNSHIPS:-300}
       DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      SHOW_SYNTHETIC_POSTINGS: ${SHOW_SYNTHETIC_POSTINGS:-0}
+      # The page and the API share one origin here, so CORS only matters for other web origins.
+      CORS_ORIGINS: '${CORS_ORIGINS:-[]}'
       # Forgot password: the link in the e-mail points here. With no SMTP_HOST the e-mail is saved in the outbox volume.
       FRONTEND_BASE_URL: ${FRONTEND_BASE_URL:-http://localhost:8080}
+      PASSWORD_RESET_MINUTES: ${PASSWORD_RESET_MINUTES:-30}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
       MAIL_FROM: ${MAIL_FROM:-intern&INTERN <no-reply@localhost>}
       MAIL_OUTBOX_DIR: /data/outbox
     volumes:
       - outbox:/data/outbox
+    # seed.py refuses a database on another machine, and "db" is one to it. The database of this file is a
+    # private volume and SEED_DEMO=1 asks for the demo data, so it is loaded here with the override flag,
+    # before start.sh runs (with SEED_DEMO=0, so that it does not try again).
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if [ "$$SEED_DEMO" = "1" ]; then
+          cd /app/backend
+          alembic upgrade head
+          python scripts/seed.py --students "$$SEED_STUDENTS" --internships "$$SEED_INTERNSHIPS" \
+            --if-empty --allow-real-database
+        fi
+        SEED_DEMO=0 exec /app/backend/docker/start.sh
     depends_on:
       db:
         condition: service_healthy

@@ -9,7 +9,8 @@ Raw skill names in postings are resolved through the same SkillMatcher the API u
 and typos are dropped, as they would be for real input. The generator's hidden_* columns are never read.
 
 All demo accounts share one password: DEMO_PASSWORD from the environment, or asked for interactively.
-Refuses to run if the database already has internships (with --if-empty it exits successfully instead).
+Refuses to run if the database already has internships or accounts other than admins (with --if-empty it exits
+successfully instead), so demo accounts never appear beside real users.
 Also refuses the real development database (intern_rec) and any database that is not on this machine, because
 demo data must not reach the real site; --allow-real-database overrides this. Use a database of its own:
     DATABASE_URL=postgresql+psycopg://…@localhost:5432/intern_rec_demo python scripts/seed.py
@@ -21,15 +22,18 @@ from __future__ import annotations
 import argparse
 import csv
 import getpass
+import json
 import os
 import sys
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
 
+import app.ingest.cli  # noqa: F401  (first: plain messages for configuration mistakes)
 from app.core.config import REPO_ROOT, get_settings
 from app.core.security import hash_password
 from app.db.session import SessionLocal
@@ -43,6 +47,18 @@ DATA = REPO_ROOT / "data" / "processed" / "synthetic"
 DOMAIN = "demo.example"
 LOCAL_HOSTS = ("localhost", "127.0.0.1", "::1")
 REAL_DATABASE = "intern_rec"  # the development database (real postings); its backups are intern_rec_backup_*
+
+
+def date_shift(today: date) -> timedelta:
+    """How far to move the synthetic dates so that postings are still open after the generator's reference date."""
+    manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))
+    reference = date.fromisoformat(manifest["generator_config"]["reference_date"])
+    return max(today - reference, timedelta(0))
+
+
+def later(day: str, shift: timedelta) -> date:
+    """An ISO date from the dataset, moved forward by `shift`."""
+    return date.fromisoformat(day) + shift
 
 
 def ids(field: str) -> list[int]:
@@ -59,28 +75,49 @@ def refusal(database_url: str) -> str | None:
     url = make_url(database_url)
     if url.host not in LOCAL_HOSTS or "host" in url.query or "hostaddr" in url.query:
         return "the database is not on this machine"
+    if "dbname" in url.query or "service" in url.query:  # either would connect to another database than named
+        return "the database address names the database in its query part"
     if url.database == REAL_DATABASE or (url.database or "").startswith(f"{REAL_DATABASE}_backup"):
         return f"'{url.database}' holds real data"
     return None
 
 
+def count(text: str) -> int:
+    """A command-line number of records: 0 or more."""
+    number = int(text)
+    if number < 0:
+        raise argparse.ArgumentTypeError("must not be negative")
+    return number
+
+
+def in_use(db: Session) -> str | None:
+    """Why this database is not empty enough for demo data, or None if it is."""
+    if db.scalar(select(Internship.id).limit(1)) is not None:
+        return "the database already has internships"
+    if db.scalar(select(User.id).where(User.role != "admin").limit(1)) is not None:
+        return "the database already has student or recruiter accounts"
+    return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Load synthetic demo data")
-    parser.add_argument("--students", type=int, default=100)
-    parser.add_argument("--internships", type=int, default=300)
+    parser.add_argument("--students", type=count, default=100)
+    parser.add_argument("--internships", type=count, default=300)
     parser.add_argument("--if-empty", action="store_true",
-                        help="exit successfully, changing nothing, if the database already has internships (container start-up)")
+                        help="exit successfully, changing nothing, if the database is already in use (container start-up)")
     parser.add_argument("--allow-real-database", action="store_true",
                         help="load the demo data even into the development database or one on another machine")
     args = parser.parse_args()
     reason = None if args.allow_real_database else refusal(get_settings().database_url)
     if reason:
-        print(f"refused: {reason}; synthetic data was not loaded (see --allow-real-database)", file=sys.stderr)
+        print(f"refused: {reason}; synthetic data was not loaded. Use a database of its own, for example "
+              "intern_rec_demo, and start the server with SHOW_SYNTHETIC_POSTINGS=1 (see --allow-real-database)",
+              file=sys.stderr)
         return 0 if args.if_empty else 1  # 0: a container start-up must go on without the demo data
     if args.if_empty:
         with SessionLocal() as db:
-            if db.scalar(select(Internship.id).limit(1)) is not None:
-                print("the database already has internships; not seeding")
+            if why := in_use(db):
+                print(f"{why}; not seeding")
                 return 0
     if not (DATA / "manifest.json").exists():
         print(f"error: {DATA} not found; run `python -m datagen.generate` in ml/ first", file=sys.stderr)
@@ -89,15 +126,19 @@ def main() -> int:
     if len(password) < 8:
         print("error: the password must have at least 8 characters", file=sys.stderr)
         return 1
+    if password.startswith("change-me"):
+        print("error: the password is still the placeholder from .env.example", file=sys.stderr)
+        return 1
     pw_hash = hash_password(password)  # one hash, shared: hashing hundreds of times would take minutes
 
     with SessionLocal() as db:
-        if db.scalar(select(Internship.id).limit(1)) is not None:
-            print("error: the database already has internships; seed only an empty database", file=sys.stderr)
+        if why := in_use(db):
+            print(f"error: {why}; seed only an empty database", file=sys.stderr)
             return 1
         matcher = SkillMatcher(skill_entries(db))
         valid = {m: set(db.scalars(select(m.id))) for m in (Degree, Branch, Category, City)}
         now = datetime.now(timezone.utc)
+        shift = date_shift(now.date())
 
         internships = read("internships")[: args.internships]
         used_companies = {int(r["company_id"]) for r in internships}
@@ -128,7 +169,7 @@ def main() -> int:
                 posted_by_id=recruiter_of[int(r["company_id"])], title=r["title"], description=r["description"],
                 category_id=int(r["category_id"]), work_mode=r["work_mode"], city_id=city,
                 stipend_monthly=int(r["stipend_monthly"]), duration_months=int(r["duration_months"]),
-                openings=int(r["openings"]), start_date=r["start_date"], deadline=r["deadline"],
+                openings=int(r["openings"]), start_date=later(r["start_date"], shift), deadline=later(r["deadline"], shift),
                 min_cgpa=Decimal(r["min_cgpa"]) if r["min_cgpa"] else None, status="open", approved_at=now,
                 source="synthetic")
             i.skills = ([InternshipSkill(skill_id=s, importance="required") for s in sorted(required)]
@@ -167,7 +208,7 @@ def main() -> int:
             sid, iid = student_id.get(int(r["student_id"])), posting_id.get(int(r["internship_id"]))
             if sid is None or iid is None:
                 continue
-            when = datetime.fromisoformat(r["timestamp"]).replace(tzinfo=timezone.utc)
+            when = datetime.fromisoformat(r["timestamp"]).replace(tzinfo=timezone.utc) + shift
             # "direct": these events were simulated, not served by this system, so they must not count
             # as recommendation conversions in the admin analytics
             db.add(Interaction(student_id=sid, internship_id=iid, type=r["type"], source="direct",
@@ -188,6 +229,8 @@ def main() -> int:
           f"({dropped} dropped: no resolvable required skill), {len(student_id)} students, "
           f"interactions {dict(counts)}, {len(applied)} applications, {len(saved)} saved")
     print(f"log in as student001@{DOMAIN} or recruiter01@{DOMAIN} with the demo password")
+    if not get_settings().show_synthetic_postings:
+        print("students see these postings only if the server runs with SHOW_SYNTHETIC_POSTINGS=1")
     return 0
 
 

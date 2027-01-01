@@ -10,6 +10,7 @@ import LoadingState from '../../components/LoadingState.jsx'
 import Pagination from '../../components/Pagination.jsx'
 import ReasonDialog from '../../components/ReasonDialog.jsx'
 import SkillChips from '../../components/SkillChips.jsx'
+import { useSingleFlight } from '../../components/useSingleFlight.js'
 import { useApi } from '../../hooks/useApi.js'
 import { label } from '../../utils/format.js'
 
@@ -22,16 +23,19 @@ export default function PostingsTab() {
   const { data, error, loading, reload } = useApi(
     (signal) => api.get('/admin/internships', { params: { status, page, size: 10 }, signal }).then((r) => r.data), [status, page])
 
-  async function act(path, body) {
-    setActionError(null)
-    try {
-      await api.post(path, body)
-      if (page > 1 && data.items.length === 1) setPage(page - 1) // that was the last one on this page
-      else reload()
-    } catch (err) {
-      setActionError(err)
-    }
-  }
+  const [busy, once] = useSingleFlight()
+
+  const act = (path, body) =>
+    once(async () => {
+      setActionError(null)
+      try {
+        await api.post(path, body)
+        if (page > 1 && data.items.length === 1) setPage(page - 1) // that was the last one on this page
+        else reload()
+      } catch (err) {
+        setActionError(err)
+      }
+    })
 
   return (
     <section className="space-y-3" aria-label="Postings">
@@ -61,12 +65,12 @@ export default function PostingsTab() {
                     </button>
                     {p.status === 'pending_approval' && (
                       <>
-                        <button type="button" className="btn-primary" onClick={() => act(`/admin/internships/${p.id}/approve`)}>Approve</button>
-                        <button type="button" className="btn-secondary" onClick={() => setDialog({ posting: p, action: 'reject' })}>Reject</button>
+                        <button type="button" className="btn-primary" disabled={busy || loading} onClick={() => act(`/admin/internships/${p.id}/approve`)}>Approve</button>
+                        <button type="button" className="btn-secondary" disabled={busy || loading} onClick={() => setDialog({ posting: p, action: 'reject' })}>Reject</button>
                       </>
                     )}
                     {p.status === 'open' && (
-                      <button type="button" className="btn-secondary" onClick={() => setDialog({ posting: p, action: 'unpublish' })}>Unpublish</button>
+                      <button type="button" className="btn-secondary" disabled={busy || loading} onClick={() => setDialog({ posting: p, action: 'unpublish' })}>Unpublish</button>
                     )}
                   </div>
                 </div>

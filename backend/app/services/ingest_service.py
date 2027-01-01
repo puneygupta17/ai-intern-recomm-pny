@@ -7,6 +7,8 @@ name, and a posting that is already open from another source is skipped as a dup
 Re-running is safe: a posting is matched on (source, external_id) and updated; one that disappears from
 the source is closed; one that comes back is reopened. Only postings available in India are kept
 (app/ingest/india.py), and a company without any gets no row or account.
+A posting an admin unpublished (it has a rejection_reason) is never reopened or changed. An import that would close
+most of a source's open postings is refused, as that usually means the source answered wrongly (`guarded`).
 
 Imported postings have no stipend, duration, start date or application deadline of their own. The columns are
 NOT NULL, so placeholders are stored (stipend 0, 3 months, start = deadline) and are never shown: the
@@ -19,14 +21,18 @@ from __future__ import annotations
 import re
 import secrets
 from collections import Counter
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
+from typing import TypeVar
+from urllib.parse import urlsplit
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.security import hash_password
-from app.ingest.greenhouse import Posting, graduate_degrees, is_high_school, match_city, parse_job
+from app.ingest.greenhouse import (Posting, graduate_degrees, is_high_school, is_programme_staff,
+                                   match_city, parse_job)
 from app.ingest.india import india_part, is_available_in_india
 from app.ingest.skill_text import role_text
 from app.ingest.sources import IMPORT_COMPANY_DESCRIPTIONS, IMPORT_SOURCES, import_email
@@ -36,6 +42,16 @@ from recsys.skills import SkillMatcher
 MAX_COMPANY_NAME = 150  # the size of companies.name
 PLACEHOLDER_STIPEND = 0
 PLACEHOLDER_MONTHS = 3
+MAX_EXTERNAL_ID_CHARS = 100  # the size of internships.external_id
+MAX_URL_CHARS = 500  # the size of internships.external_url; a longer link is not cut, as it would not work
+MAX_DEADLINE_DAYS = 365  # a source date further ahead than this is brought back to it
+# An import is refused (without --force) if it closes this many open postings and more than this share of them.
+MASS_CLOSE_MIN = 5
+MASS_CLOSE_SHARE = 0.5
+# The database cannot store a NUL character, and half a surrogate pair cannot be encoded.
+_UNSTORABLE = re.compile("[\x00\ud800-\udfff]")
+
+T = TypeVar("T")
 
 
 @dataclass
@@ -109,6 +125,71 @@ def _normalised(title: str) -> str:
     return " ".join(re.findall(r"\w+", title.lower()))
 
 
+def parse_all(jobs: list, parse: Callable[[dict], Posting | None]) -> tuple[list[Posting], int]:
+    """The postings among `jobs`, and how many jobs could not be read at all (one bad record stops nothing)."""
+    postings, unreadable = [], 0
+    for job in jobs:
+        try:
+            posting = parse(job)
+        except Exception:  # whatever the source sent: a wrong type, a date out of range, ...
+            unreadable += 1
+            continue
+        if posting is not None:
+            postings.append(posting)
+    return postings, unreadable
+
+
+def _open_ids(db: Session, source: str, today: date, token: str | None) -> set[int]:
+    """The source's open, unexpired postings; only one board's if `token` is given."""
+    stmt = select(Internship.id).where(Internship.source == source, Internship.status == "open",
+                                       Internship.deadline >= today)
+    if token is not None:
+        stmt = stmt.join(User, User.id == Internship.posted_by_id).where(User.email == import_email(source, token))
+    return set(db.scalars(stmt))
+
+
+def guarded(db: Session, source: str, today: date, force: bool, work: Callable[[], T],
+            token: str | None = None) -> tuple[T, str | None]:
+    """Run `work` in a savepoint. Returns its result and, if its changes were undone, why.
+
+    They are undone if they close most of the open postings of the source (or of one board), unless `force` is set:
+    a source that changed its format or answered with an empty list would otherwise empty the site. An error in
+    `work` also undoes them and is passed on. Does not commit.
+    """
+    before = _open_ids(db, source, today, token)
+    savepoint = db.begin_nested()
+    try:
+        result = work()
+        db.flush()
+        closed = len(before - _open_ids(db, source, today, token))
+    except Exception:
+        savepoint.rollback()
+        raise
+    if not force and closed >= MASS_CLOSE_MIN and closed > len(before) * MASS_CLOSE_SHARE:
+        savepoint.rollback()
+        return result, (f"would close {closed} of {len(before)} open postings, so nothing was changed "
+                        f"(check the source, then use --force)")
+    savepoint.commit()
+    return result, None
+
+
+def _clean(p: Posting) -> Posting:
+    """The posting without characters the database cannot store."""
+    return replace(p, **{name: _UNSTORABLE.sub("", getattr(p, name))
+                         for name in ("external_id", "title", "description", "url", "location_text")})
+
+
+def _link_problem(url: str) -> str | None:
+    """Why the apply link cannot be used, or None. Only web addresses are shown to students."""
+    if len(url) > MAX_URL_CHARS:
+        return "apply link too long"
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return "unsafe apply link"
+    return None if parts.scheme in ("http", "https") and parts.netloc else "unsafe apply link"
+
+
 def _titles_elsewhere(db: Session, source: str, company_name: str, today: date) -> set[str]:
     """Normalised titles of this company's open postings that came from any other source."""
     return {_normalised(t) for t in db.scalars(
@@ -120,12 +201,14 @@ def _titles_elsewhere(db: Session, source: str, company_name: str, today: date) 
 
 
 def import_postings(db: Session, source: str, token: str, company_name: str, postings: list[Posting],
-                    matcher: SkillMatcher, today: date, ttl_days: int) -> ImportReport:
+                    matcher: SkillMatcher, today: date, ttl_days: int, close_missing: bool = True) -> ImportReport:
     """Upsert `postings`, all of one company's internships on one source, and close its postings that are not in
-    the list. `token` identifies the company on the source. Does not commit."""
+    the list (unless `close_missing` is off, because the list may be incomplete). `token` identifies the company on
+    the source. Does not commit."""
     if source not in IMPORT_SOURCES:
         raise ValueError(f"unknown import source: {source}")
-    company_name = company_name.strip()[:MAX_COMPANY_NAME]
+    company_name = _UNSTORABLE.sub("", company_name).strip()[:MAX_COMPANY_NAME]
+    postings = [_clean(p) for p in postings]
     report = ImportReport(board=token, company=company_name)
     categories = {c.name: c.id for c in db.scalars(select(Category))}
     cities = {c.name.lower(): c.id for c in db.scalars(select(City))}
@@ -146,6 +229,19 @@ def import_postings(db: Session, source: str, token: str, company_name: str, pos
     for p in postings:
         report.seen += 1
         # An already-imported posting that is skipped here is closed below, as it is not in seen_ids.
+        stored = known.get(p.external_id)
+        if stored is not None and stored.rejection_reason is not None:
+            report.skipped["unpublished by an admin"] += 1
+            continue
+        if not p.external_id or len(p.external_id) > MAX_EXTERNAL_ID_CHARS:
+            report.skipped["unusable id"] += 1
+            continue
+        if problem := _link_problem(p.url):
+            report.skipped[problem] += 1
+            continue
+        if is_programme_staff(p.title):
+            report.skipped["runs an internship programme"] += 1
+            continue
         if not is_available_in_india(p.location_text):
             report.skipped["not in India"] += 1
             continue
@@ -163,6 +259,7 @@ def import_postings(db: Session, source: str, token: str, company_name: str, pos
             report.skipped["no recognised skills"] += 1
             continue
         deadline = p.deadline or today + timedelta(days=ttl_days)
+        deadline = min(deadline, today + timedelta(days=MAX_DEADLINE_DAYS))
         if deadline < today:
             report.skipped["deadline passed"] += 1
             continue
@@ -187,7 +284,7 @@ def import_postings(db: Session, source: str, token: str, company_name: str, pos
         _apply(row, p, categories[p.category_name], city_id, skills, wanted, deadline)
 
     for external_id, row in existing.items():
-        if external_id not in seen_ids and row.status == "open":
+        if close_missing and external_id not in seen_ids and row.status == "open":
             row.status = "closed"
             report.closed += 1
     db.flush()
@@ -212,5 +309,9 @@ def close_absent_accounts(db: Session, source: str, seen_tokens: set[str]) -> in
 def import_board(db: Session, token: str, company_name: str, jobs: list[dict], matcher: SkillMatcher,
                  today: date, ttl_days: int) -> ImportReport:
     """Import the internships among the raw jobs of one Greenhouse board. Does not commit."""
-    postings = [p for job in jobs if (p := parse_job(job)) is not None]
-    return import_postings(db, "greenhouse", token, company_name, postings, matcher, today, ttl_days)
+    postings, unreadable = parse_all(jobs, parse_job)
+    report = import_postings(db, "greenhouse", token, company_name, postings, matcher, today, ttl_days,
+                             close_missing=not unreadable)
+    if unreadable:
+        report.skipped["unreadable (nothing closed)"] += unreadable
+    return report

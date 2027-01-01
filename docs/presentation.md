@@ -53,7 +53,7 @@ Numbers come from [`04_evaluation.md`](04_evaluation.md), [`05_testing.md`](05_t
 
 ### Slide 6. Architecture
 - Figure: architecture (report, Figure 2)
-- React, FastAPI, PostgreSQL (28 tables, 58 endpoints)
+- React, FastAPI, PostgreSQL (29 tables, 60 endpoints)
 - The recommender is a separate package with no database or web code
 
 **Say:** The offline evaluation calls the same recommender code as the website, so I measure what actually runs.
@@ -275,7 +275,7 @@ Only for this test. The 60 resumes were generated from the same dictionary that 
 One process is simpler to run and avoids network calls. The package has no database or web code, so it is tested alone and the evaluation uses the same code. It could become a service later.
 
 **22. Why PostgreSQL, and is the schema normalised?**
-The data is relational: students, skills, postings and applications. The 28 tables are in third normal form. For example, a posting's company is found through its recruiter and is not stored twice.
+The data is relational: students, skills, postings and applications. The 29 tables are in third normal form. For example, a posting's company is found through its recruiter and is not stored twice.
 
 **23. How do postings expire without a scheduled job?**
 Every query for open postings also checks that the deadline has not passed. There is no job that could fail or run late.

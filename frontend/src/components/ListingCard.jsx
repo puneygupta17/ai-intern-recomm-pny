@@ -2,6 +2,7 @@
 import { Link } from 'react-router'
 
 import InternshipMeta from './InternshipMeta.jsx'
+import SaveButton from './SaveButton.jsx'
 import SkillChips from './SkillChips.jsx'
 
 export default function ListingCard({ listing, source, onToggleSave, busy }) {
@@ -21,9 +22,7 @@ export default function ListingCard({ listing, source, onToggleSave, busy }) {
           <InternshipMeta internship={listing} />
         </div>
         <div className="flex gap-2">
-          <button type="button" className="btn-secondary" disabled={busy} aria-pressed={listing.saved} onClick={() => onToggleSave(listing)}>
-            {listing.saved ? '★ Saved' : '☆ Save'}
-          </button>
+          <SaveButton saved={listing.saved} disabled={busy} onToggle={() => onToggleSave(listing)} />
           <Link to={`/student/internships/${listing.id}?source=${source}`} className="btn-primary">
             View
           </Link>

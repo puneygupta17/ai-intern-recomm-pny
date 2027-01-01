@@ -1,10 +1,8 @@
 # Run the web app
 
-Run both commands from the project folder:
+First-time setup (Python environment, databases, `.env`) is in [README.md](README.md#native-setup-development).
 
-```bash
-cd /Volumes/PUNEY_1/ai-intern-recomm-pny
-```
+Run both commands from the project folder (the one that holds this file).
 
 **Open everything** (database, backend, frontend, browser):
 
@@ -22,3 +20,11 @@ bash web.sh stop
 - API docs: http://localhost:8000/docs
 - Logs: `reports/run/backend.log` and `reports/run/frontend.log`
 - `stop` also stops PostgreSQL 15, including for any other project that uses it.
+
+## With the synthetic demo data
+
+`web.sh` uses the database in `.env`. To show the demo instead, first load the demo database once (README, native setup, steps 4 and 5), then start like this (stop a running app first):
+
+```bash
+DATABASE_URL=postgresql+psycopg://intern_rec:YOUR_PASSWORD@localhost:5432/intern_rec_demo SHOW_SYNTHETIC_POSTINGS=1 bash web.sh start
+```

@@ -2,7 +2,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router'
 
 import Layout from './components/Layout.jsx'
-import { homeFor, useAuth } from './hooks/useAuth.js'
+import { returnPath, useAuth } from './hooks/useAuth.js'
 import AdminPanel from './pages/admin/AdminPanel.jsx'
 import Landing from './pages/Landing.jsx'
 import About from './pages/public/About.jsx'
@@ -32,7 +32,7 @@ function PublicOnly({ children }) {
   const { user } = useAuth()
   const location = useLocation()
   // After a login, go back to the page ProtectedRoute sent the visitor from; it checks the role again.
-  return user ? <Navigate to={location.state?.from || homeFor(user.role)} replace /> : children
+  return user ? <Navigate to={returnPath(location.state, user)} replace /> : children
 }
 
 export default function App() {

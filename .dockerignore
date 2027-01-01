@@ -1,7 +1,15 @@
 # Keep secrets, local environments and generated files out of the images.
-.env
-.env.*
-!.env.example
+# A plain ".env" matches only the top folder; "**/" matches every folder.
+**/.env
+**/.env.*
+!**/.env.example
+**/local-credentials.txt
+**/.neon
+**/.gradle-home
+**/outbox
+**/uploads
+mobile
+qa
 .git
 .venv
 **/__pycache__
@@ -11,7 +19,6 @@
 **/node_modules
 frontend/dist
 frontend/coverage
-backend/uploads
 data/raw
 data/processed
 ml/cache

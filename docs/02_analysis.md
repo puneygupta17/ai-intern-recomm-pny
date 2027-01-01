@@ -931,3 +931,5 @@ The full TC-001 to TC-078 write-ups (steps, expected, actual, status) are in `do
 | Functional (FR) | 44 | 44 |
 | Non-functional (NFR) | 25 | 25 |
 | Business rules (BR) | 9 | 9 |
+
+Break test fixes (1 January 2027, design §10.2) added tests in `backend/tests/` (`test_auth_hardening`, `test_request_limits`, `test_resume_safety`, `test_moderation_races`, `test_moderation_rules`, `test_import_hardening`, `test_script_hardening`, `test_match_score`, `test_deploy_files`), `ml/tests/` (`test_pdf_limits`, `test_skill_false_positives`, `test_break_fixes`) and `frontend/src/test/` (`sessionFixes`, `staffFixes`). They extend the coverage of the requirements above; no requirement changed.

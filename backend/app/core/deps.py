@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import ipaddress
+import os
 from datetime import date
 from typing import Annotated
 
@@ -24,6 +26,34 @@ _bearer = HTTPBearer(auto_error=False)
 DB = Annotated[Session, Depends(get_db, scope="function")]
 
 
+# Which header holds the visitor's address. Only a header that a proxy in front of us sets itself may be named:
+# on Render, Cloudflare overwrites CF-Connecting-IP (a client's own value never arrives; X-Forwarded-For keeps
+# whatever the client sent). Behind our nginx, set CLIENT_IP_HEADER=x-forwarded-for: nginx appends the address.
+CLIENT_IP_HEADER = os.environ.get(
+    "CLIENT_IP_HEADER", "cf-connecting-ip" if os.environ.get("RENDER") == "true" else "")
+
+
+def client_ip(request: Request) -> str:
+    """The visitor's address for rate limits; an IPv6 address counts as its /64 network. Empty for this machine
+    or an unreadable address, which are not limited by address."""
+    candidates = []
+    if CLIENT_IP_HEADER:
+        candidates.append(request.headers.get(CLIENT_IP_HEADER, "").split(",")[-1])  # the last entry is the proxy's
+    if request.client is not None:
+        candidates.append(request.client.host)
+    for value in candidates:
+        try:
+            address = ipaddress.ip_address(value.strip())
+        except ValueError:
+            continue
+        if address.is_loopback:
+            return ""
+        if address.version == 6:
+            return str(ipaddress.ip_network(f"{address}/64", strict=False))
+        return str(address)
+    return ""
+
+
 def get_today() -> date:
     """'Today' in APP_TIMEZONE; tests override this dependency to fix the date."""
     return today()
@@ -44,9 +74,9 @@ def get_current_user(db: DB, creds: Annotated[HTTPAuthorizationCredentials | Non
         raise Unauthenticated("Your session is invalid or has expired. Please log in again.")
     if not user.is_active:
         raise Forbidden("This account has been deactivated.", code="ACCOUNT_DEACTIVATED")
-    # A password reset ends every session that was opened before it ("iat" is in seconds, with a fraction)
+    # A password reset or a deactivation ends every session opened before it ("iat" is in seconds, with a fraction)
     if user.password_changed_at is not None and claims.get("iat", 0) < user.password_changed_at.timestamp():
-        raise Unauthenticated("Your password was changed. Please log in again.")
+        raise Unauthenticated("Your session has ended. Please log in again.")
     return user
 
 
@@ -82,6 +112,7 @@ def get_login_throttle(request: Request):
     return request.app.state.login_throttle
 
 
+ClientIP = Annotated[str, Depends(client_ip)]
 Today = Annotated[date, Depends(get_today)]
 Engine = Annotated[RecommendationEngine, Depends(get_engine)]
 Throttle = Annotated[LoginThrottle, Depends(get_login_throttle)]

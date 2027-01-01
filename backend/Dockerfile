@@ -14,8 +14,9 @@ WORKDIR /app
 #    (the default Linux x86_64 wheel pulls in CUDA libraries, gigabytes this app never uses).
 COPY ml/requirements.txt ml/requirements.txt
 COPY backend/requirements.txt backend/requirements.txt
+COPY deploy/constraints.txt deploy/constraints.txt
 RUN pip install --index-url https://download.pytorch.org/whl/cpu torch==2.15.0+cpu \
- && pip install -r ml/requirements.txt -r backend/requirements.txt
+ && pip install -r ml/requirements.txt -r backend/requirements.txt -c deploy/constraints.txt
 
 # 2. The embedding model, downloaded once at build time; the container then runs offline (NFR-23).
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2', device='cpu')"

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
@@ -38,6 +39,12 @@ class RecommenderConfig:
     def __post_init__(self) -> None:
         if set(self.weights) != set(COMPONENTS):
             raise ValueError(f"weights must have exactly the keys {COMPONENTS}")
+        # NaN and infinity pass every range check below (all comparisons with NaN are False)
+        numbers = [*self.weights.values(), *self.interaction_weights.values(), self.required_skill_weight,
+                   self.preferred_skill_weight, self.hybrid_partial_credit, self.unknown_preference_value,
+                   self.duration_penalty_per_month]
+        if not all(math.isfinite(x) for x in numbers):
+            raise ValueError("weights and other numbers must be finite (no NaN or infinity)")
         if any(w < 0 for w in self.weights.values()):
             raise ValueError("weights must be non-negative")
         if abs(sum(self.weights.values()) - 1.0) > 1e-6:

@@ -18,8 +18,10 @@ from collections import Counter
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+import app.ingest.cli  # noqa: F401  (first: plain messages for configuration mistakes)
 from app.db.session import SessionLocal
-from app.ingest.greenhouse import categorise, excluded_from, graduate_degrees, match_city, work_mode_from_location
+from app.ingest.greenhouse import (categorise, excluded_from, graduate_degrees, is_programme_staff, match_city,
+                                   work_mode_from_location)
 from app.ingest.india import india_part, is_available_in_india
 from app.ingest.sources import IMPORT_SOURCES
 from app.models import Category, City, Degree, Internship
@@ -42,6 +44,11 @@ def backfill(db: Session, matcher: SkillMatcher) -> Counter:
                 i.status = "closed"
                 changed["closed (not in India)"] += 1
             continue
+        if is_programme_staff(i.title):
+            if i.status == "open":
+                i.status = "closed"
+                changed["closed (runs an internship programme)"] += 1
+            continue
         place = india_part(i.location_text)
         wanted = [degrees[n] for n in graduate_degrees(i.title) if n in degrees]
         if {d.id for d in wanted} != {d.id for d in i.eligible_degrees}:
@@ -51,8 +58,10 @@ def backfill(db: Session, matcher: SkillMatcher) -> Counter:
         if city_id is not None and city_id != i.city_id:
             i.city_id = city_id
             changed["city"] += 1
+        # Only for Greenhouse, where the importer reads the mode from the location too. The other boards state it
+        # themselves, which is not stored apart, so a change here would be undone by the next import.
         mode = work_mode_from_location(place)
-        if i.work_mode == "onsite" and mode != "onsite":
+        if i.source == "greenhouse" and i.work_mode == "onsite" and mode != "onsite":
             i.work_mode = mode
             changed["work mode"] += 1
         if excluded_from(names[i.category_id], i.title):

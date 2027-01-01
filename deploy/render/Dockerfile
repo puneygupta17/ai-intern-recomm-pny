@@ -18,8 +18,9 @@ WORKDIR /app
 # Dependencies first, so code changes do not reinstall them; the two heavy ML packages are skipped
 COPY ml/requirements.txt ml/requirements.txt
 COPY backend/requirements.txt backend/requirements.txt
+COPY deploy/constraints.txt deploy/constraints.txt
 RUN grep -vE '^(torch|sentence-transformers)==' ml/requirements.txt > ml/requirements.light.txt \
- && pip install -r ml/requirements.light.txt -r backend/requirements.txt
+ && pip install -r ml/requirements.light.txt -r backend/requirements.txt -c deploy/constraints.txt
 
 COPY data/reference data/reference
 COPY ml ml

@@ -12,6 +12,7 @@ import Modal from '../../components/Modal.jsx'
 import Pagination from '../../components/Pagination.jsx'
 import { useApi } from '../../hooks/useApi.js'
 import { label } from '../../utils/format.js'
+import { scrollToTop } from '../../utils/scroll.js'
 
 const STATUSES = ['applied', 'under_review', 'shortlisted', 'selected', 'rejected', 'withdrawn']
 
@@ -24,6 +25,11 @@ export default function Applications() {
   const { data, error, loading, reload, setData } = useApi(
     (signal) => api.get('/students/me/applications', { params: { status: status || undefined, page, size: 20 }, signal }).then((r) => r.data),
     [status, page])
+
+  function goToPage(number) {
+    setPage(number)
+    scrollToTop()
+  }
 
   async function withdraw() {
     const app = withdrawing
@@ -49,7 +55,7 @@ export default function Applications() {
           </select>
         </div>
       </div>
-      {actionError && <Alert kind="error">{actionError.message}</Alert>}
+      {actionError && <div className="sticky top-16 z-10 lg:top-4"><Alert kind="error">{actionError.message}</Alert></div>}
       {loading && !data && <LoadingState variant="table" />}
       {error && <ErrorState error={error} onRetry={reload} />}
       {data && !error && (data.total === 0 ? (
@@ -76,7 +82,7 @@ export default function Applications() {
               </tbody>
             </table>
           </div>
-          <Pagination page={data.page} size={data.size} total={data.total} onChange={setPage} />
+          <Pagination page={data.page} size={data.size} total={data.total} onChange={goToPage} />
         </>
       ))}
       {withdrawing && (

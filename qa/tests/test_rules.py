@@ -158,7 +158,9 @@ def test_br02_expired_posting_is_hidden_and_refused(api, student, recruiter, mak
     posting = make_posting(recruiter, deadline=str(now))
     assert [i["id"] for i in search(api, student, posting)] == [posting["id"]]
 
-    with Session(db) as session:
+    # apply() locks the student's row, which a read-only transaction refuses; nothing is committed here.
+    writable = create_engine(qa_env.db_url())
+    with Session(writable) as session:
         def found(on: date) -> list[int]:
             query = internship_service.search_query(on, posting["title"], None, None, None, None, None, None, "newest")
             return list(session.scalars(query))
@@ -173,6 +175,8 @@ def test_br02_expired_posting_is_hidden_and_refused(api, student, recruiter, mak
         with pytest.raises(Conflict) as refusal:
             application_service.apply(session, None, user, posting["id"], None, "direct", tomorrow)
         assert refusal.value.code == "INTERNSHIP_CLOSED"
+        session.rollback()
+    writable.dispose()
     apply(api, student, posting)  # the deadline day itself is allowed
 
 

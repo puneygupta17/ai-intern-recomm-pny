@@ -13,6 +13,8 @@ import html
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
+from html.parser import HTMLParser
+from zoneinfo import ZoneInfo
 
 import httpx
 
@@ -25,8 +27,18 @@ MAX_LOCATION_CHARS = 200  # the size of internships.location_text
 
 _INTERN = re.compile(r"\bintern(ship)?s?\b", re.IGNORECASE)
 _HIGH_SCHOOL = re.compile(r"\bhigh[\s-]?school\b", re.IGNORECASE)
-_TAGS = re.compile(r"<[^>]+>")
-_BLOCKS = re.compile(r"</?(p|div|br|li|ul|ol|h[1-6]|tr)\b[^>]*>", re.IGNORECASE)
+_BLOCK_TAGS = {"p", "div", "br", "li", "ul", "ol", "h1", "h2", "h3", "h4", "h5", "h6", "tr"}
+_HIDDEN_TAGS = {"script", "style"}  # their content is code, not text
+# Titles of people who run internship programmes: "Director of Internship Programs" is a job, not an internship.
+_PROGRAMME_STAFF = re.compile(
+    r"\b(internships? (program(me)?s? )?|interns? program(me)?s? )(director|manager|coordinator|recruiter|supervisor)\b"
+    r"(?!.*\bintern(ship)?\b)|"
+    r"\b((director|head|coordinator|recruiter|supervisor|vp|vice president)\b(\s+(of|for)\s+|\s*[,–-]\s*|\s+)|"
+    r"manager\b(\s+(of|for)\s+|\s*,\s*))(the )?((university|campus|global) )?"
+    r"(internships\b|intern(ship)? program(me)?s?\b)", re.IGNORECASE)
+# "Not remote", "No hybrid working": the opposite of what the word alone says.
+NOT_THIS_MODE = re.compile(r"\b(no|not|non)[\s-]+(an? )?(fully )?(remote(ly)?|hybrid)( work(ing)?)?\b", re.IGNORECASE)
+_SOURCE_TIME = ZoneInfo("Asia/Kolkata")  # a deadline with a time zone is the date it is in India
 
 # First match wins, so the specific areas come before the broad ones. Matched on title and department names.
 CATEGORY_RULES: list[tuple[str, str]] = [
@@ -72,7 +84,7 @@ TITLE_RULES: list[tuple[str, str, str]] = [
 # Physical-engineering and plant roles. The broad keyword rules ("engineer", "operations", ...) would otherwise file
 # "Mechanical Engineering Intern" under Backend Development, so for the broad categories these titles are skipped.
 BROAD_CATEGORIES = {"Backend Development", "Business and Finance Analysis", "Product and Project Management",
-                    "Operations and Customer Success"}
+                    "Operations and Customer Success", "UI/UX Design"}
 NON_SOFTWARE_TITLE = re.compile(
     r"\b(mechanical|electrical|electronics?|manufacturing|propulsion|aerospace|avionics|structur\w*|thermal|civil|"
     r"chemical|materials?|industrial|mechatronics|machinist|technician|welding|fabrication|quality engineer\w*|"
@@ -85,7 +97,7 @@ CATEGORY_EXCLUSIONS: dict[str, re.Pattern] = {
                                           r"ai visibility)\b", re.IGNORECASE),
     "Business and Finance Analysis": re.compile(r"\b(it intern|tech support)\b", re.IGNORECASE),
     "UI/UX Design": re.compile(r"\b(rf|radio frequency|systems? engineer\w*|game|level design\w*|circuit|analog|asic|"
-                               r"sales|support|product manag\w*)\b", re.IGNORECASE),
+                               r"sales|support|product manag\w*|vlsi|interior|fashion|instructional)\b", re.IGNORECASE),
     "Backend Development": re.compile(r"\b(rf|radio frequency|radiation|game design\w*|level design\w*|sales|"
                                       r"(technical|customer|product) support|support engineer\w*|product manag\w*|ai visibility)\b",
                                       re.IGNORECASE),
@@ -121,11 +133,21 @@ def fetch_board(token: str, client: httpx.Client) -> tuple[str, list[dict]]:
     name.raise_for_status()
     jobs = client.get(f"{API}/{token}/jobs", params={"content": "true"}, timeout=TIMEOUT_SECONDS)
     jobs.raise_for_status()
-    return name.json().get("name") or token, jobs.json().get("jobs", [])
+    board, listing = name.json(), jobs.json()
+    # An error answered with status 200 must not be read as "no jobs left", which would close every posting.
+    if not isinstance(board, dict) or not isinstance(listing, dict) or not isinstance(listing.get("jobs"), list):
+        raise ValueError("the answer holds no list of jobs")
+    company = board.get("name")
+    return company if isinstance(company, str) and company.strip() else token, listing["jobs"]
 
 
 def is_internship(title: str) -> bool:
     return bool(_INTERN.search(title))
+
+
+def is_programme_staff(title: str) -> bool:
+    """True for a job that runs internships ("Internship Coordinator") rather than being one."""
+    return bool(_PROGRAMME_STAFF.search(title))
 
 
 def is_high_school(title: str) -> bool:
@@ -133,11 +155,41 @@ def is_high_school(title: str) -> bool:
     return bool(_HIGH_SCHOOL.search(title))
 
 
+class _TextExtractor(HTMLParser):
+    """Collects the text of an HTML fragment. A "<" that starts no tag ("CGPA < 7") stays text."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self._hidden = 0
+
+    def handle_starttag(self, tag: str, attrs: list) -> None:
+        if tag in _HIDDEN_TAGS:
+            self._hidden += 1
+        elif tag in _BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_startendtag(self, tag: str, attrs: list) -> None:
+        if tag in _BLOCK_TAGS:  # <br/> is one line break
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in _HIDDEN_TAGS:
+            self._hidden = max(self._hidden - 1, 0)
+        elif tag in _BLOCK_TAGS:
+            self.parts.append("\n")
+
+    def handle_data(self, data: str) -> None:
+        if not self._hidden:
+            self.parts.append(data)
+
+
 def html_to_text(escaped: str) -> str:
-    """Greenhouse sends escaped HTML: unescape, turn block tags into line breaks, drop the rest."""
-    markup = html.unescape(escaped or "")
-    text = html.unescape(_TAGS.sub("", _BLOCKS.sub("\n", markup)))
-    lines = (re.sub(r"[ \t ]+", " ", line).strip() for line in text.splitlines())
+    """Greenhouse sends escaped HTML: unescape, turn block tags into line breaks, drop the other tags."""
+    parser = _TextExtractor()
+    parser.feed(html.unescape(escaped or ""))
+    parser.close()
+    lines = (re.sub(r"[ \t\xa0]+", " ", line).strip() for line in "".join(parser.parts).splitlines())
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
 
 
@@ -186,7 +238,7 @@ def match_city(location: str, cities: dict[str, int]) -> int | None:
 
 
 def work_mode_from_location(location: str) -> str:
-    text = location.lower()
+    text = NOT_THIS_MODE.sub(" ", location).lower()
     if "hybrid" in text:
         return "hybrid"
     return "remote" if "remote" in text else "onsite"
@@ -208,8 +260,11 @@ def _deadline(raw) -> date | None:
     if not raw:
         return None
     try:
-        return datetime.fromisoformat(str(raw).replace("Z", "+00:00")).date()
-    except ValueError:
+        moment = datetime.fromisoformat(str(raw).replace("Z", "+00:00").replace(" UTC", "+00:00"))
+        if moment.tzinfo is not None:
+            moment = moment.astimezone(_SOURCE_TIME)
+        return moment.date()
+    except (ValueError, OverflowError):
         return None
 
 
@@ -231,5 +286,5 @@ def parse_job(job: dict) -> Posting | None:
     departments = [d.get("name", "") for d in job.get("departments") or []]
     return Posting(
         external_id=str(job["id"]), title=title[:150], description=html_to_text(job.get("content", ""))[:MAX_DESCRIPTION_CHARS],
-        url=job["absolute_url"][:500], location_text=location, work_mode=mode,
+        url=job["absolute_url"], location_text=location, work_mode=mode,
         category_name=categorise(title, departments), deadline=_deadline(job.get("application_deadline")))

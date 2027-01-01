@@ -22,4 +22,6 @@ if [ "${SEED_DEMO:-0}" = "1" ]; then
 fi
 
 # 4. The API. One process: the embedding model and vector index are loaded once, at start-up.
-exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"
+# No access log: uvicorn would write the query string, which holds the password-reset token. The app logs each
+# request itself, without the query (app/core/logging.py).
+exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}" --no-access-log

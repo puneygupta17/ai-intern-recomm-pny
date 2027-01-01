@@ -43,7 +43,8 @@ def request_reset(db: Session, settings: Settings, email: str) -> tuple[str, str
     """Create a reset token for the account and return (to, link) to be mailed, or None when nothing is sent
     (unknown e-mail, deactivated account, or too many requests in the last hour). The caller answers the same
     way in every case."""
-    user = db.scalar(select(User).where(User.email == email.lower()))
+    # Locking the user row makes parallel requests take turns, so the hourly cap holds and one link stays live.
+    user = db.scalar(select(User).where(User.email == email.lower()).with_for_update(key_share=True))
     if user is None or not user.is_active:
         return None
     now = _now()
@@ -60,15 +61,27 @@ def request_reset(db: Session, settings: Settings, email: str) -> tuple[str, str
     return user.email, f"{settings.frontend_base_url.rstrip('/')}/reset-password?token={token}"
 
 
-def reset_password(db: Session, throttle: LoginThrottle, token: str, new_password: str) -> None:
-    now = _now()
-    row = db.scalar(select(PasswordResetToken).where(PasswordResetToken.token_hash == _hash(token)).with_for_update())
-    if row is None or row.used_at is not None or row.expires_at <= now:
+def _usable_token(db: Session, token: str, lock: bool = False) -> PasswordResetToken:
+    query = select(PasswordResetToken).where(PasswordResetToken.token_hash == _hash(token))
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    row = db.scalar(query)
+    if row is None or row.used_at is not None or row.expires_at <= _now():
         raise InvalidResetToken()
-    user = db.get(User, row.user_id)
+    return row
+
+
+def reset_password(db: Session, throttle: LoginThrottle, token: str, new_password: str) -> None:
+    user_id = _usable_token(db, token).user_id
+    db.commit()  # give the database connection back while the password is hashed (it may have to queue)
+    new_hash = hash_password(new_password)
+    # Lock the user first and the token second (the order of request_reset), then look at both again.
+    user = session_service.lock_user(db, user_id)
+    _usable_token(db, token, lock=True)
     if user is None or not user.is_active:
         raise InvalidResetToken()
-    user.password_hash = hash_password(new_password)
+    now = _now()  # taken under the lock: every token a login issued before this moment is rejected
+    user.password_hash = new_hash
     user.password_changed_at = now
     db.execute(update(PasswordResetToken).where(PasswordResetToken.user_id == user.id,
                                                 PasswordResetToken.used_at.is_(None)).values(used_at=now))

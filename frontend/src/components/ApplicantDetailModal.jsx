@@ -12,6 +12,9 @@ import StatusBadge from './StatusBadge.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { formatDate, label } from '../utils/format.js'
 
+/** An address may hold "?" or "&", which would add fields (bcc, body) to a mailto: link unless encoded. */
+const mailtoHref = (email) => `mailto:${encodeURIComponent(email).replaceAll('%40', '@')}`
+
 export default function ApplicantDetailModal({ applicationId, onClose }) {
   const [downloadError, setDownloadError] = useState(null)
   const { data, error, loading, reload } = useApi(
@@ -31,7 +34,7 @@ export default function ApplicantDetailModal({ applicationId, onClose }) {
             </p>
             <StatusBadge status={data.status} />
           </div>
-          <p className="wrap-anywhere">Contact: <a className="text-indigo-700 underline" href={`mailto:${data.student.email}`}>{data.student.email}</a></p>
+          <p className="wrap-anywhere">Contact: <a className="text-indigo-700 underline" href={mailtoHref(data.student.email)}>{data.student.email}</a></p>
           <div>
             <p className="mb-1 font-medium">Match {data.match.score_percent}%</p>
             <ScoreBreakdown score={data.match.score} contributions={data.match.contributions} />

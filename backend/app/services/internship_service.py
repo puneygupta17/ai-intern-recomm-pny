@@ -6,6 +6,9 @@ Visibility rules:
 - A student can open the detail page of any PUBLISHED posting (status open or closed), so links from
   "My applications" and "Saved" keep working after a posting closes; eligibility then shows CLOSED/DEADLINE.
   Pending and rejected postings are never visible to students (404).
+- A posting an admin unpublished (closed, with a reason) is visible only to students who had applied to it.
+- The postings of a deactivated recruiter are hidden from search and recommendations and show CLOSED, until
+  the account is reactivated. Import accounts are inactive by design and are not affected.
 - SYNTHETIC demo postings (source 'synthetic') are treated as missing everywhere on the student side, unless
   the setting SHOW_SYNTHETIC_POSTINGS is on.
 """
@@ -15,7 +18,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ColumnElement, Select, and_, delete, func, or_, select, true
+from sqlalchemy import ColumnElement, Select, and_, delete, func, not_, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -28,7 +31,7 @@ from app.schemas.internship import InternshipCreate, InternshipPatch, check_post
 from app.services import presenters
 from app.services.features import load_internship_features, open_condition
 from app.services.lookups import like_pattern, require_row, require_rows, require_skills, two_decimals
-from app.services.profile_service import load_profile
+from app.services.profile_service import load_profile, lock_student
 from recsys.eligibility import Rule, eligibility_failures
 from recsys.features import InternshipFeatures, StudentFeatures
 
@@ -45,19 +48,33 @@ def real_posting() -> ColumnElement[bool]:
     return true() if get_settings().show_synthetic_postings else Internship.source != "synthetic"
 
 
+def owner_active() -> ColumnElement[bool]:
+    """Query condition that leaves out the postings of a deactivated recruiter (not of the import accounts)."""
+    inactive = select(User.id).where(User.is_active.is_(False))
+    return or_(Internship.source.in_(IMPORT_SOURCES), Internship.posted_by_id.not_in(inactive))
+
+
+def suspended_ids(db: Session, ids: list[int]) -> set[int]:
+    """Those of `ids` whose recruiter is deactivated."""
+    return set(db.scalars(select(Internship.id).where(Internship.id.in_(ids), not_(owner_active()))))
+
+
+def readable_by(student_id: int) -> ColumnElement[bool]:
+    """Query condition for one student: an unpublished posting (closed with a reason) stays readable only for
+    those who had applied to it."""
+    taken_down = and_(Internship.status == "closed", Internship.rejection_reason.is_not(None))
+    applied = select(Application.internship_id).where(Application.student_id == student_id)
+    return or_(not_(taken_down), Internship.id.in_(applied))
+
+
 def visible_condition(today: date) -> ColumnElement[bool]:
-    """The postings a student can be offered in search and recommendations: open, not expired and real."""
-    return and_(open_condition(today), real_posting())
+    """The postings a student can be offered in search and recommendations: open, not expired, real and from an
+    active recruiter."""
+    return and_(open_condition(today), real_posting(), owner_active())
 
 
 def record_interaction(db: Session, student_id: int, internship_id: int, kind: str, source: str) -> None:
     db.add(Interaction(student_id=student_id, internship_id=internship_id, type=kind, source=source))
-
-
-def _lock_pair(db: Session, student_id: int, internship_id: int) -> None:
-    """Serialise check-then-write on one student and internship until the transaction ends, so parallel
-    requests cannot insert the same row twice (a PostgreSQL advisory lock; no schema change)."""
-    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(f"{student_id}:{internship_id}", 0))))
 
 
 def student_failures(s: StudentFeatures, i: InternshipFeatures, today: date) -> list[Rule]:
@@ -86,17 +103,24 @@ def listings(db: Session, s: StudentFeatures, ids: list[int], today: date) -> li
     """StudentListing dicts (summary + eligibility + saved + applied) for `ids`, in order."""
     feats = {f.internship_id: f for f in load_internship_features(db, ids=ids)}
     saved = saved_ids(db, s.student_id, ids)
+    suspended = suspended_ids(db, ids)
     out = []
     for i in load_internships(db, ids):
         failures = student_failures(s, feats[i.id], today) if i.id in feats else [Rule.CLOSED]
+        if i.id in suspended and Rule.CLOSED not in failures:
+            failures = [Rule.CLOSED, *failures]
         out.append({**presenters.internship_summary(i), "eligibility": presenters.eligibility(failures),
                     "saved": i.id in saved, "applied": i.id in s.applied_ids})
     return out
 
 
-def published_internship(db: Session, internship_id: int) -> Internship:
-    i = db.scalar(select(Internship).options(*presenters.INTERNSHIP_LOAD)
-                  .where(Internship.id == internship_id, Internship.status.in_(PUBLISHED), real_posting()))
+def published_internship(db: Session, internship_id: int, student_id: int | None = None) -> Internship:
+    """The posting, or 404. With a student_id, an unpublished posting is also 404 unless they had applied."""
+    stmt = (select(Internship).options(*presenters.INTERNSHIP_LOAD)
+            .where(Internship.id == internship_id, Internship.status.in_(PUBLISHED), real_posting()))
+    if student_id is not None:
+        stmt = stmt.where(readable_by(student_id))
+    i = db.scalar(stmt)
     if i is None:
         raise NotFound("Internship")
     return i
@@ -158,11 +182,13 @@ def detail(db: Session, engine: RecommendationEngine, user: User, internship_id:
            today: date) -> dict:
     """Detail with eligibility, saved/applied state and (when eligible) the same explanation the
     recommendation list would give. Records a view, at most one per hour (FR-E-08)."""
-    i = published_internship(db, internship_id)
+    i = published_internship(db, internship_id, user.id)
     profile = load_profile(db, user)
     s = engine.student(db, profile)
     feat = load_internship_features(db, ids=[i.id])[0]
     failures = student_failures(s, feat, today)
+    if suspended_ids(db, [i.id]) and Rule.CLOSED not in failures:
+        failures = [Rule.CLOSED, *failures]
     application_id = db.scalar(select(Application.id).where(Application.student_id == user.id,
                                                             Application.internship_id == i.id))
     explanation = None
@@ -171,7 +197,7 @@ def detail(db: Session, engine: RecommendationEngine, user: User, internship_id:
         if item is not None and item.explanation is not None:
             explanation = engine.explanation_out(db, item.explanation)
 
-    _lock_pair(db, user.id, i.id)
+    lock_student(db, user.id)
     recent_view = db.scalar(select(Interaction.id).where(
         Interaction.student_id == user.id, Interaction.internship_id == i.id, Interaction.type == "view",
         Interaction.created_at > func.now() - VIEW_INTERVAL).limit(1))
@@ -185,7 +211,7 @@ def detail(db: Session, engine: RecommendationEngine, user: User, internship_id:
 
 def skill_gap(db: Session, user: User, internship_id: int) -> dict:
     """FR-S-09: exact set differences between the internship's skills and the student's skills."""
-    i = published_internship(db, internship_id)
+    i = published_internship(db, internship_id, user.id)
     have = {s.skill_id for s in load_profile(db, user).skills}
     req = [x.skill for x in i.skills if x.importance == "required"]
     pref = [x.skill for x in i.skills if x.importance == "preferred"]
@@ -199,16 +225,16 @@ def skill_gap(db: Session, user: User, internship_id: int) -> dict:
 
 def save(db: Session, user: User, internship_id: int, source: str) -> None:
     """Idempotent (FR-S-12): saving twice leaves one row, and only the first save is an interaction."""
-    published_internship(db, internship_id)
-    _lock_pair(db, user.id, internship_id)
+    lock_student(db, user.id)
+    published_internship(db, internship_id, user.id)
     if db.get(SavedInternship, (user.id, internship_id)) is None:
         db.add(SavedInternship(student_id=user.id, internship_id=internship_id))
         record_interaction(db, user.id, internship_id, "save", source)
 
 
 def unsave(db: Session, user: User, internship_id: int) -> None:
+    lock_student(db, user.id)
     published_internship(db, internship_id)
-    _lock_pair(db, user.id, internship_id)
     row = db.get(SavedInternship, (user.id, internship_id))
     if row is not None:
         db.delete(row)
@@ -219,7 +245,8 @@ def saved_list(db: Session, engine: RecommendationEngine, user: User, paging: Pa
     s = engine.student(db, load_profile(db, user))
     stmt = (select(SavedInternship.internship_id)
             .join(Internship, Internship.id == SavedInternship.internship_id)
-            .where(SavedInternship.student_id == user.id, Internship.status.in_(PUBLISHED), real_posting()))
+            .where(SavedInternship.student_id == user.id, Internship.status.in_(PUBLISHED), real_posting(),
+                   readable_by(user.id)))
     total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     ids = list(db.scalars(stmt.order_by(SavedInternship.saved_at.desc(), SavedInternship.internship_id.desc())
                           .offset(paging.offset).limit(paging.size)))
@@ -229,8 +256,8 @@ def saved_list(db: Session, engine: RecommendationEngine, user: User, paging: Pa
 def dismiss(db: Session, user: User, internship_id: int, source: str) -> None:
     """FR-S-13. One dismiss interaction per internship; repeating it changes nothing. The optional reason
     in the request is not stored in v1: the schema has no column for it (design §10.2, Phase 5)."""
-    published_internship(db, internship_id)
-    _lock_pair(db, user.id, internship_id)
+    lock_student(db, user.id)
+    published_internship(db, internship_id, user.id)
     exists = db.scalar(select(Interaction.id).where(
         Interaction.student_id == user.id, Interaction.internship_id == internship_id,
         Interaction.type == "dismiss").limit(1))
@@ -240,8 +267,8 @@ def dismiss(db: Session, user: User, internship_id: int, source: str) -> None:
 
 def undo_dismiss(db: Session, user: User, internship_id: int) -> None:
     """Puts a dismissed internship back into recommendations. Idempotent."""
+    lock_student(db, user.id)
     published_internship(db, internship_id)
-    _lock_pair(db, user.id, internship_id)
     db.execute(delete(Interaction).where(Interaction.student_id == user.id,
                                          Interaction.internship_id == internship_id, Interaction.type == "dismiss"))
 
@@ -254,6 +281,13 @@ def own_posting(db: Session, user: User, internship_id: int) -> Internship:
     if i is None:
         raise NotFound("Internship")
     return i
+
+
+def _lock_own_posting(db: Session, user: User, internship_id: int) -> Internship:
+    """own_posting for a change: locks the row first, so parallel changes to it happen one after another."""
+    db.execute(select(Internship.id).where(Internship.id == internship_id, Internship.posted_by_id == user.id)
+               .with_for_update(key_share=True))
+    return own_posting(db, user, internship_id)
 
 
 def is_expired(i: Internship, today: date) -> bool:
@@ -343,7 +377,7 @@ NOT_NULL = ("title", "description", "category_id", "work_mode", "stipend_monthly
 def update_posting(db: Session, engine: RecommendationEngine, user: User, internship_id: int,
                    data: InternshipPatch, today: date) -> dict:
     """FR-R-05. A rejected posting is resubmitted (→ pending_approval); an open one stays open (OI-3)."""
-    i = own_posting(db, user, internship_id)
+    i = _lock_own_posting(db, user, internship_id)
     if i.status == "closed":
         raise Conflict("A closed posting cannot be edited.", code="INVALID_TRANSITION", details={"allowed": []})
     changes = data.model_dump(exclude_unset=True)
@@ -362,7 +396,7 @@ def update_posting(db: Session, engine: RecommendationEngine, user: User, intern
 
 def close_posting(db: Session, user: User, internship_id: int) -> dict:
     """FR-R-06. Applications keep their status and can still be updated (BR-09)."""
-    i = own_posting(db, user, internship_id)
+    i = _lock_own_posting(db, user, internship_id)
     if i.status != "open":
         raise Conflict("Only an open posting can be closed.", code="INVALID_TRANSITION",
                        details={"allowed": []})

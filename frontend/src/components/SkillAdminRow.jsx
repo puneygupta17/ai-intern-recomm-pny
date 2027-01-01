@@ -4,6 +4,7 @@ import { useState } from 'react'
 import api from '../api/client.js'
 import Modal from './Modal.jsx'
 import SkillPicker from './SkillPicker.jsx'
+import { useSingleFlight } from './useSingleFlight.js'
 
 // Phones: the three buttons share one line
 const ACTION = 'btn-secondary grow whitespace-nowrap px-2 py-1 sm:grow-0 sm:px-4.5'
@@ -14,15 +15,18 @@ export default function SkillAdminRow({ skill, onChanged, onError }) {
   const [merging, setMerging] = useState(false)
   const [target, setTarget] = useState(null)
 
-  async function run(request) {
-    onError(null)
-    try {
-      await request()
-      onChanged()
-    } catch (err) {
-      onError(err)
-    }
-  }
+  const [busy, once] = useSingleFlight()
+
+  const run = (request) =>
+    once(async () => {
+      onError(null)
+      try {
+        await request()
+        onChanged()
+      } catch (err) {
+        onError(err)
+      }
+    })
 
   return (
     <li className="card py-3">
@@ -30,16 +34,17 @@ export default function SkillAdminRow({ skill, onChanged, onError }) {
         <div>
           <p className="font-medium">
             {skill.name} <span className="text-xs font-normal text-slate-500">{skill.skill_type}</span>
+            {skill.case_sensitive && <span className="ml-2 rounded bg-slate-200 px-1.5 text-xs">case-sensitive</span>}
             {!skill.is_active && <span className="ml-2 rounded bg-slate-200 px-1.5 text-xs">inactive</span>}
           </p>
           <p className="text-xs text-slate-600">Used by {skill.usage.students} students and {skill.usage.internships} internships</p>
         </div>
         <div className="flex w-full gap-1.5 sm:w-auto sm:gap-2">
           <button type="button" className={ACTION} onClick={() => setNewName(skill.name)}>Rename</button>
-          <button type="button" className={ACTION} onClick={() => run(() => api.patch(`/admin/skills/${skill.id}`, { is_active: !skill.is_active }))}>
+          <button type="button" className={ACTION} disabled={busy} onClick={() => run(() => api.patch(`/admin/skills/${skill.id}`, { is_active: !skill.is_active }))}>
             {skill.is_active ? 'Deactivate' : 'Activate'}
           </button>
-          <button type="button" className={ACTION} onClick={() => setMerging(true)}>Merge into…</button>
+          <button type="button" className={ACTION} disabled={busy} onClick={() => setMerging(true)}>Merge into…</button>
         </div>
       </div>
       {newName !== null && (
@@ -50,7 +55,7 @@ export default function SkillAdminRow({ skill, onChanged, onError }) {
         }}>
           <label htmlFor={`rename-${skill.id}`} className="text-sm text-slate-600">New name for {skill.name}</label>
           <input id={`rename-${skill.id}`} className="input w-full py-1 sm:w-48" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} autoFocus />
-          <button type="submit" className="btn-primary py-1" disabled={!newName.trim() || newName.trim() === skill.name}>Save name</button>
+          <button type="submit" className="btn-primary py-1" disabled={busy || !newName.trim() || newName.trim() === skill.name}>Save name</button>
           <button type="button" className="btn-secondary py-1" onClick={() => setNewName(null)}>Cancel</button>
         </form>
       )}

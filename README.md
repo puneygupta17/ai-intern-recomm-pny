@@ -28,39 +28,42 @@ Browser ──► nginx (React SPA, /api proxy) ──► FastAPI backend ──
 | Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 8, Axios |
 | Backend | Python 3.11, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic; JWT + argon2id; role-based access |
 | ML / NLP | sentence-transformers `all-MiniLM-L6-v2`, scikit-learn, NumPy, pandas; pdfplumber for resumes |
-| Database | PostgreSQL 15 (28 tables, 3NF; resumes included) |
+| Database | PostgreSQL 15 (29 tables, 3NF; resumes included) |
 | Tests | pytest + coverage, Vitest + Testing Library |
 | Deployment | Docker Compose (nginx, backend, PostgreSQL) |
 
-Design details (diagrams, schema, the 58 endpoints, algorithm pseudocode and 16 recorded decisions) are in [`docs/03_design.md`](docs/03_design.md).
+Design details (diagrams, schema, the 60 endpoints, algorithm pseudocode and 16 recorded decisions) are in [`docs/03_design.md`](docs/03_design.md).
 
 ## Quick start with Docker
 
 Needs Docker with Compose v2. The first build downloads Python, Node and nginx images, the Python packages and the 87 MB embedding model; after that the system runs offline.
 
 ```bash
-git clone <this repo> && cd ai-internship-recommendation-system
+git clone <repository URL> intern-and-intern && cd intern-and-intern
 cp .env.example .env
 ```
 
-Edit `.env` and set at least these:
+The passwords and secrets in `.env.example` are empty. Edit `.env` and set at least these:
 
 | Variable | Set it to |
 |---|---|
 | `POSTGRES_PASSWORD` | a URL-safe password (letters, digits, `-`, `_`) |
 | `JWT_SECRET_KEY` | 16+ random characters: `python3 -c "import secrets; print(secrets.token_urlsafe(48))"` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | the admin account created on first start (password 8+ characters) |
-| `SEED_DEMO`, `DEMO_PASSWORD` | `1` loads the synthetic demo data on first start; all demo accounts use `DEMO_PASSWORD` |
+| `SEED_DEMO`, `SHOW_SYNTHETIC_POSTINGS` | both `1` for a demo: the first loads the synthetic data, the second lets students see it. Leave both `0` on a real site |
+| `DEMO_PASSWORD` | the password of every demo account (8+ characters), needed with `SEED_DEMO=1` |
 
 ```bash
 docker compose up --build
 ```
 
-Open **http://localhost:8080** (change the port with `APP_PORT`). On first start the backend creates the schema, the admin and the demo data. Restarts keep all data, because the database, resumes included, lives in a Docker volume. `docker compose down -v` deletes everything.
+Open **http://localhost:8080** (change the port with `APP_PORT`). On first start the backend creates the schema, the admin and, with `SEED_DEMO=1`, the demo data. Restarts keep all data, because the database, resumes included, lives in a Docker volume. `docker compose down -v` deletes everything.
 
 > **Status:** the Docker setup was written in Phase 8 on a machine without Docker. Its start-up steps, frontend build and configuration were checked without Docker (see `docs/05_testing.md`, TC-067), but `docker compose up` itself has **not been run yet**.
 
 ### Demo accounts (synthetic, with `SEED_DEMO=1`)
+
+The generated dates are relative to 15 January 2027. When seeding later than that, `seed.py` moves them forward so the demo postings are still open.
 
 | Role | Email | Password |
 |---|---|---|
@@ -78,12 +81,13 @@ Needs Python 3.11, Node ≥ 22.22 and PostgreSQL 15. Commands run from the repo 
 
 ```bash
 # 1. Database role and databases (as the local PostgreSQL superuser)
-createuser -P intern_rec                       # use the password you put in .env
-createdb -O intern_rec intern_rec
+createuser -P intern_rec                       # choose the password you will put in .env
+createdb -O intern_rec intern_rec              # your own data
 createdb -O intern_rec intern_rec_test         # for the backend tests
+createdb -O intern_rec intern_rec_demo         # synthetic demo data, kept apart
 
 # 2. Configuration
-cp .env.example .env                           # set POSTGRES_PASSWORD (also inside DATABASE_URL) and JWT_SECRET_KEY
+cp .env.example .env                           # set POSTGRES_PASSWORD, DATABASE_URL (with that password) and JWT_SECRET_KEY
 
 # 3. Python environment, recommender and backend
 python3.11 -m venv .venv && source .venv/bin/activate
@@ -92,17 +96,24 @@ pip install -r backend/requirements-dev.txt && pip install -e backend
 python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-MiniLM-L6-v2')"   # once, online
 export HF_HUB_OFFLINE=1                        # from now on the cached model is used offline
 
-# 4. Schema, admin and synthetic demo data
+# 4. Demo: point this terminal at the demo database and let students see synthetic postings.
+#    (Skip these two lines to run with your own data in intern_rec, and skip datagen and seed.py below.)
+export DATABASE_URL=postgresql+psycopg://intern_rec:YOUR_PASSWORD@localhost:5432/intern_rec_demo
+export SHOW_SYNTHETIC_POSTINGS=1
+
+# 5. Schema, admin, synthetic data and the API
 (cd ml && python -m datagen.generate)          # SYNTHETIC dataset → data/processed/synthetic (seed 42)
 cd backend
-alembic upgrade head
+python -m alembic upgrade head
 python scripts/create_admin.py --email admin@example.com          # password: ADMIN_PASSWORD or a prompt
 python scripts/seed.py --students 100 --internships 300           # password: DEMO_PASSWORD or a prompt
 uvicorn app.main:app --reload                  # API on http://localhost:8000 (docs at /docs)
 
-# 5. Frontend (second terminal)
+# 6. Frontend (second terminal, from the repo root)
 cd frontend && npm ci && npm run dev           # http://localhost:5173
 ```
+
+`seed.py` refuses the development database `intern_rec`, any database on another machine and one that already has students, recruiters or postings, so demo data cannot reach real data by mistake.
 
 ## Tests
 

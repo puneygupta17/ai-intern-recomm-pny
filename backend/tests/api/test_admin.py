@@ -59,7 +59,8 @@ def test_list_search_and_deactivate_users(f):
     assert out["is_active"] is False
     assert ok(admin.get("/admin/users", params={"is_active": False}))["total"] == 1
     ok(admin.patch(f"/admin/users/{s.id}", json={"is_active": True}))
-    ok(s.get("/auth/me"))
+    assert s.get("/auth/me").status_code == 401  # reactivating does not bring the old token back
+    ok(f.login("meera@test.example").get("/auth/me"))
     assert admin.patch(f"/admin/users/{admin.id}", json={"is_active": False}).status_code == 409
     assert admin.patch("/admin/users/9999", json={"is_active": False}).status_code == 404
 

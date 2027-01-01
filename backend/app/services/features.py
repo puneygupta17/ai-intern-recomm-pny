@@ -50,17 +50,23 @@ def skill_entries(db: Session) -> list[SkillEntry]:
 # ----------------------------------------------------------------------------- students
 def activity_events(db: Session, student_id: int | None = None) -> tuple[list[tuple[int, int, str]], set[tuple[int, int]]]:
     """(events, dismissed): the interactions that still count as interest, and the dismissed (student, internship)
-    pairs. Nothing counts for a dismissed internship, and a save counts only while the internship is still saved."""
+    pairs. Nothing counts for a dismissed internship, a save counts only while the internship is still saved, and
+    an application does not count once it is withdrawn."""
     log_q = select(Interaction.student_id, Interaction.internship_id, Interaction.type)
     saved_q = select(SavedInternship.student_id, SavedInternship.internship_id)
+    withdrawn_q = (select(Application.student_id, Application.internship_id)
+                   .where(Application.status == "withdrawn"))
     if student_id is not None:
+        withdrawn_q = withdrawn_q.where(Application.student_id == student_id)
         log_q = log_q.where(Interaction.student_id == student_id)
         saved_q = saved_q.where(SavedInternship.student_id == student_id)
     rows = db.execute(log_q).all()
     saved = {(sid, iid) for sid, iid in db.execute(saved_q)}
     dismissed = {(sid, iid) for sid, iid, kind in rows if kind == "dismiss"}
+    withdrawn = {(sid, iid) for sid, iid in db.execute(withdrawn_q)}
     events = [(sid, iid, kind) for sid, iid, kind in rows
-              if (sid, iid) not in dismissed and kind != "dismiss" and (kind != "save" or (sid, iid) in saved)]
+              if (sid, iid) not in dismissed and kind != "dismiss" and (kind != "save" or (sid, iid) in saved)
+              and (kind != "apply" or (sid, iid) not in withdrawn)]
     return events, dismissed
 
 

@@ -8,11 +8,15 @@ import ApplicantDetailModal from '../../components/ApplicantDetailModal.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import ErrorState from '../../components/ErrorState.jsx'
 import LoadingState from '../../components/LoadingState.jsx'
+import Modal from '../../components/Modal.jsx'
 import Pagination from '../../components/Pagination.jsx'
 import StatusBadge from '../../components/StatusBadge.jsx'
 import { useApi } from '../../hooks/useApi.js'
 import { nextStatuses } from '../../utils/applications.js'
 import { formatDate, label } from '../../utils/format.js'
+
+// A change cannot be taken back. From "shortlisted" on, the student can no longer withdraw (OI-4).
+const CONFIRM = ['shortlisted', 'selected', 'rejected']
 
 export default function Applicants() {
   const { id } = useParams()
@@ -22,6 +26,7 @@ export default function Applicants() {
   const [viewing, setViewing] = useState(null)
   const [actionError, setActionError] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  const [confirming, setConfirming] = useState(null) // { applicant, next } waiting for a yes
 
   const posting = useApi((signal) => api.get(`/recruiter/internships/${id}`, { signal }).then((r) => r.data), [id])
   const list = useApi(
@@ -29,13 +34,20 @@ export default function Applicants() {
       { params: { sort, status: status || undefined, page, size: 20 }, signal }).then((r) => r.data),
     [id, sort, status, page])
 
+  function chooseStatus(applicant, next) {
+    if (CONFIRM.includes(next)) setConfirming({ applicant, next })
+    else if (next) changeStatus(applicant, next)
+  }
+
   async function changeStatus(applicant, next) {
-    if (!next) return
+    setConfirming(null)
     setBusyId(applicant.application_id)
     setActionError(null)
     try {
       const { data } = await api.patch(`/recruiter/applications/${applicant.application_id}/status`, { status: next })
-      list.setData((d) => ({ ...d, items: d.items.map((a) => (a.application_id === data.application_id ? data : a)) }))
+      // With a status filter the applicant no longer belongs in the list, and the total changes: load it again
+      if (status) list.reload()
+      else list.setData((d) => ({ ...d, items: d.items.map((a) => (a.application_id === data.application_id ? data : a)) }))
     } catch (err) {
       setActionError(err)
     } finally {
@@ -133,7 +145,7 @@ export default function Applicants() {
                           <label className="flex-1 text-xs text-slate-600 md:flex-none">
                             <span className="sr-only">Change status of {a.student.full_name}</span>
                             <select className="input w-full py-1 md:w-40" value="" disabled={busyId === a.application_id}
-                              onChange={(e) => changeStatus(a, e.target.value)}>
+                              onChange={(e) => chooseStatus(a, e.target.value)}>
                               <option value="">Move to…</option>
                               {nextStatuses(a.status).map((s) => <option key={s} value={s}>{label(s)}</option>)}
                             </select>
@@ -149,6 +161,20 @@ export default function Applicants() {
           <Pagination page={data.page} size={data.size} total={data.total} onChange={setPage} />
         </>
       ))}
+      {confirming && (
+        <Modal title={`Move to ${label(confirming.next)}?`} onClose={() => setConfirming(null)}>
+          <p className="text-sm text-slate-700">
+            <strong>{confirming.applicant.student.full_name}</strong> sees the new status, and you cannot move them back.
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
+            <button type="button" className="btn-secondary" onClick={() => setConfirming(null)}>Cancel</button>
+            <button type="button" className={confirming.next === 'rejected' ? 'btn-danger' : 'btn-primary'}
+              onClick={() => changeStatus(confirming.applicant, confirming.next)}>
+              Move to {label(confirming.next)}
+            </button>
+          </div>
+        </Modal>
+      )}
       {viewing && <ApplicantDetailModal applicationId={viewing} onClose={() => { setViewing(null); list.reload() }} />}
     </div>
   )

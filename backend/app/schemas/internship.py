@@ -5,7 +5,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from .common import CityOut, CompanyRef, RefItem, SkillOut
+from .common import Block, CityOut, CompanyRef, Line, OptionalBlock, RefItem, SkillOut
+
+# Far more than there are degrees or branches to choose from; years are 1 to 5
+MAX_ELIGIBLE = 50
+MAX_ELIGIBLE_YEARS = 5
 
 Source = Literal["recommendation", "search", "saved", "direct"]
 
@@ -122,12 +126,12 @@ class AggregateSkillGap(BaseModel):
 
 
 class DismissIn(BaseModel):
-    reason: str | None = Field(default=None, max_length=200)
+    reason: OptionalBlock = Field(default=None, max_length=200)
 
 
 class InternshipBase(BaseModel):
-    title: str = Field(min_length=3, max_length=150)
-    description: str = Field(min_length=50, max_length=5000)
+    title: Line = Field(min_length=3, max_length=150)
+    description: Block = Field(min_length=50, max_length=5000)
     category_id: int
     work_mode: Literal["onsite", "remote", "hybrid"] = Field(description=WORK_MODE_HELP)
     city_id: int | None = Field(default=None, description=CITY_HELP)
@@ -139,9 +143,9 @@ class InternshipBase(BaseModel):
     min_cgpa: float | None = Field(default=None, ge=0, le=10)
     required_skill_ids: list[int] = Field(min_length=1, max_length=30)
     preferred_skill_ids: list[int] = Field(default_factory=list, max_length=30)
-    eligible_degree_ids: list[int] = Field(default_factory=list)
-    eligible_branch_ids: list[int] = Field(default_factory=list)
-    eligible_years: list[int] = Field(default_factory=list)
+    eligible_degree_ids: list[int] = Field(default_factory=list, max_length=MAX_ELIGIBLE)
+    eligible_branch_ids: list[int] = Field(default_factory=list, max_length=MAX_ELIGIBLE)
+    eligible_years: list[int] = Field(default_factory=list, max_length=MAX_ELIGIBLE_YEARS)
 
 
 class InternshipCreate(InternshipBase):
@@ -155,8 +159,8 @@ class InternshipCreate(InternshipBase):
 class InternshipPatch(BaseModel):
     """Any subset of the create fields; the merged result is re-validated in the service."""
 
-    title: str | None = Field(default=None, min_length=3, max_length=150)
-    description: str | None = Field(default=None, min_length=50, max_length=5000)
+    title: Line | None = Field(default=None, min_length=3, max_length=150)
+    description: Block | None = Field(default=None, min_length=50, max_length=5000)
     category_id: int | None = None
     work_mode: Literal["onsite", "remote", "hybrid"] | None = Field(default=None, description=WORK_MODE_HELP)
     city_id: int | None = Field(default=None, description=CITY_HELP)
@@ -168,9 +172,9 @@ class InternshipPatch(BaseModel):
     min_cgpa: float | None = Field(default=None, ge=0, le=10)
     required_skill_ids: list[int] | None = Field(default=None, min_length=1, max_length=30)
     preferred_skill_ids: list[int] | None = Field(default=None, max_length=30)
-    eligible_degree_ids: list[int] | None = None
-    eligible_branch_ids: list[int] | None = None
-    eligible_years: list[int] | None = None
+    eligible_degree_ids: list[int] | None = Field(default=None, max_length=MAX_ELIGIBLE)
+    eligible_branch_ids: list[int] | None = Field(default=None, max_length=MAX_ELIGIBLE)
+    eligible_years: list[int] | None = Field(default=None, max_length=MAX_ELIGIBLE_YEARS)
 
 
 def check_posting_rules(work_mode, city_id, start_date, deadline, required, preferred, years) -> None:

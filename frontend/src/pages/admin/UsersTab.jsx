@@ -7,6 +7,7 @@ import EmptyState from '../../components/EmptyState.jsx'
 import ErrorState from '../../components/ErrorState.jsx'
 import LoadingState from '../../components/LoadingState.jsx'
 import Pagination from '../../components/Pagination.jsx'
+import { useSingleFlight } from '../../components/useSingleFlight.js'
 import { useApi } from '../../hooks/useApi.js'
 import { useAuth } from '../../hooks/useAuth.js'
 import { formatDate, label } from '../../utils/format.js'
@@ -24,15 +25,20 @@ export default function UsersTab() {
 
   const update = (patch) => { setFilters((f) => ({ ...f, ...patch })); setPage(1) }
 
-  async function setActive(user, active) {
-    setActionError(null)
-    try {
-      const { data: updated } = await api.patch(`/admin/users/${user.id}`, { is_active: active })
-      setData((d) => ({ ...d, items: d.items.map((u) => (u.id === user.id ? { ...u, ...updated } : u)) }))
-    } catch (err) {
-      setActionError(err)
-    }
-  }
+  const [busy, once] = useSingleFlight()
+
+  const setActive = (user, active) =>
+    once(async () => {
+      setActionError(null)
+      try {
+        const { data: updated } = await api.patch(`/admin/users/${user.id}`, { is_active: active })
+        // With a status filter the user no longer belongs in the list, and the total changes: load it again
+        if (filters.is_active) reload()
+        else setData((d) => ({ ...d, items: d.items.map((u) => (u.id === user.id ? { ...u, ...updated } : u)) }))
+      } catch (err) {
+        setActionError(err)
+      }
+    })
 
   return (
     <section className="space-y-3" aria-label="Users">
@@ -84,7 +90,7 @@ export default function UsersTab() {
                     <td role="cell" data-label="Status" className="px-4 py-2">{u.is_active ? 'Active' : 'Deactivated'}</td>
                     <td role="cell" className="px-4 py-2 text-right">
                       {u.id !== me.id && (
-                        <button type="button" className="btn-secondary py-1" onClick={() => setActive(u, !u.is_active)}>
+                        <button type="button" className="btn-secondary py-1" disabled={busy || loading} onClick={() => setActive(u, !u.is_active)}>
                           {u.is_active ? 'Deactivate' : 'Reactivate'}
                         </button>
                       )}

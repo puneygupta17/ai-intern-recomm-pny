@@ -11,12 +11,13 @@ from typing import BinaryIO
 from sqlalchemy import delete as sql_delete, func, select
 from sqlalchemy.orm import Session
 
-from app.core.errors import FileTooLarge, Invalid, NotFound, UnsupportedMediaType
-from app.models import Resume, ResumeFile, Skill, StudentSkill, User
+from app.core.errors import FileTooLarge, Invalid, NotFound, RateLimited, UnsupportedMediaType
+from app.models import Resume, ResumeFile, Skill, StudentProfile, StudentSkill, User
+from app.schemas.common import clean_line
 from app.services import presenters
 from app.services.lookups import require_skills
 from app.services.profile_service import fresh_profile, load_profile
-from recsys.resume import UnreadablePdf, extract_pdf_text
+from recsys.resume import PdfParserBusy, UnreadablePdf, extract_pdf_text
 from recsys.skills import SkillMatcher
 
 CHUNK = 64 * 1024
@@ -37,8 +38,16 @@ def read_limited(stream: BinaryIO, max_bytes: int) -> bytes:
 
 
 def clean_filename(name: str | None) -> str:
-    base = PurePath((name or "resume.pdf").replace("\\", "/")).name.strip() or "resume.pdf"
+    """The file's own name, without folders or control and invisible characters."""
+    base = PurePath(clean_line(name or "").replace("\\", "/")).name.strip() or "resume.pdf"
     return base[-255:]
+
+
+def _lock_profile(db: Session, user: User) -> None:
+    """Take turns with other changes to this student's resume and skills: a double submit would otherwise insert
+    the same row twice. Read the profile only after this, so that it includes what the other request saved."""
+    db.execute(select(StudentProfile.user_id).where(StudentProfile.user_id == user.id)
+               .with_for_update(key_share=True))  # FOR NO KEY UPDATE: rows that refer to the profile are not blocked
 
 
 def upload(db: Session, user: User, matcher: SkillMatcher, filename: str | None, content_type: str | None,
@@ -49,14 +58,18 @@ def upload(db: Session, user: User, matcher: SkillMatcher, filename: str | None,
     data = read_limited(stream, max_bytes)
     if not data.startswith(b"%PDF-"):
         raise UnsupportedMediaType("Only PDF files are accepted.")
+    db.commit()  # nothing has changed yet; this returns the connection to the pool while the PDF is read
     try:
         pdf = extract_pdf_text(data)
+    except PdfParserBusy:
+        raise RateLimited("Other resumes are being read. Please try again in a moment.") from None
     except UnreadablePdf:
         raise Invalid("We could not read text from this PDF. Scanned or image-only PDFs are not supported.",
                       code="UNREADABLE_PDF") from None
     skill_ids, page_count = matcher.extract(pdf.text), pdf.page_count
     del pdf  # the text goes no further
 
+    _lock_profile(db, user)
     profile = load_profile(db, user)
     resume = profile.resume
     if resume is None:
@@ -78,6 +91,7 @@ def upload(db: Session, user: User, matcher: SkillMatcher, filename: str | None,
 
 def confirm(db: Session, user: User, skill_ids: list[int]) -> dict:
     """BR-06: confirmed skills are ADDED with source = resume; existing skills are kept (design §10.2)."""
+    _lock_profile(db, user)
     profile = load_profile(db, user)
     require_skills(db, skill_ids, "skill_ids")
     have = {s.skill_id for s in profile.skills}

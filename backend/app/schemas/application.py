@@ -5,12 +5,12 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from .common import RefItem, SkillOut
+from .common import OptionalBlock, RefItem, SkillOut
 from .internship import InternshipSummary
 
 
 class ApplyIn(BaseModel):
-    cover_note: str | None = Field(default=None, max_length=1000)
+    cover_note: OptionalBlock = Field(default=None, max_length=1000)
 
 
 class HistoryOut(BaseModel):
@@ -31,7 +31,7 @@ class ApplicationOut(BaseModel):
 
 class StatusIn(BaseModel):
     status: Literal["under_review", "shortlisted", "selected", "rejected"]
-    note: str | None = Field(default=None, max_length=500)
+    note: OptionalBlock = Field(default=None, max_length=500)
 
 
 class ApplicantStudent(BaseModel):

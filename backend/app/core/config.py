@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     app_timezone: str = "Asia/Kolkata"
     # Folder of the built React app, if this process should serve it too (one-container hosting)
     frontend_dist: Path | None = None
+    # The interactive API pages (/docs, /redoc). Unset: on, except where this process also serves the website
+    # (the public one-container site).
+    api_docs: bool | None = None
     cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
     # Password reset (design §10.2). The link in the e-mail points at the frontend.
@@ -66,6 +69,10 @@ class Settings(BaseSettings):
             if url.startswith(prefix):
                 return "postgresql+psycopg://" + url[len(prefix):]
         return url
+
+    @property
+    def docs_enabled(self) -> bool:
+        return self.frontend_dist is None if self.api_docs is None else self.api_docs
 
     def resolve(self, p: Path) -> Path:
         """Relative paths in .env are relative to the repo root."""

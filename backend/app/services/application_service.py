@@ -15,8 +15,8 @@ from app.models import (Application, ApplicationStatusHistory, Internship, Resum
 from app.schemas.common import PageParams
 from app.services import presenters, resume_service
 from app.services.features import load_internship_features
-from app.services.internship_service import own_posting, published_internship, record_interaction
-from app.services.profile_service import load_profile
+from app.services.internship_service import own_posting, published_internship, record_interaction, suspended_ids
+from app.services.profile_service import load_profile, lock_student
 from app.services.recommendation_service import RecommendationEngine
 from recsys.eligibility import Rule, eligibility_failures
 
@@ -63,11 +63,12 @@ def _load(db: Session, application_id: int) -> Application:
 # ============================================================================ student
 def apply(db: Session, engine: RecommendationEngine, user: User, internship_id: int, cover_note: str | None,
           source: str, today: date) -> dict:
-    i = published_internship(db, internship_id)
+    lock_student(db, user.id)
+    i = published_internship(db, internship_id, user.id)
     if i.is_imported:
         raise Conflict("This internship is listed from another site. Apply on the company's page.",
                        code="EXTERNAL_POSTING")
-    if i.status != "open" or i.deadline < today:
+    if i.status != "open" or i.deadline < today or suspended_ids(db, [i.id]):
         raise Conflict("This internship is no longer accepting applications.", code="INTERNSHIP_CLOSED")
     if db.scalar(select(Application.id).where(Application.student_id == user.id,
                                               Application.internship_id == i.id)) is not None:
@@ -108,8 +109,10 @@ def my_applications(db: Session, user: User, paging: PageParams, status: str | N
 
 
 def withdraw(db: Session, user: User, application_id: int) -> dict:
-    app = db.scalar(select(Application).where(Application.id == application_id,
-                                              Application.student_id == user.id))
+    lock_student(db, user.id)
+    # The row lock makes a parallel status change wait, and then see the new status (same in change_status)
+    app = db.scalar(select(Application).where(Application.id == application_id, Application.student_id == user.id)
+                    .with_for_update(key_share=True))
     if app is None:
         raise NotFound("Application")
     transition(db, app, "withdrawn", "student", user.id)
@@ -196,6 +199,10 @@ def applicant_resume(db: Session, user: User, application_id: int) -> tuple[byte
 def change_status(db: Session, engine: RecommendationEngine, user: User, application_id: int, new_status: str,
                   note: str | None) -> dict:
     """FR-R-10. Works on closed postings too (BR-09)."""
+    # Lock the row before reading its status; own_application below does the ownership check (404).
+    db.execute(select(Application.id).join(Internship, Internship.id == Application.internship_id)
+               .where(Application.id == application_id, Internship.posted_by_id == user.id)
+               .with_for_update(of=Application, key_share=True))
     app = own_application(db, user, application_id)
     transition(db, app, new_status, "recruiter", user.id, note.strip() if note and note.strip() else None)
     db.flush()

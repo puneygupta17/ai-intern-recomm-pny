@@ -17,7 +17,8 @@ from datetime import date
 import httpx
 
 from app.ingest.greenhouse import (MAX_DESCRIPTION_CHARS, MAX_LOCATION_CHARS, TIMEOUT_SECONDS, Posting, categorise,
-                                   html_to_text, is_internship, work_mode_from_location)
+                                   _deadline, html_to_text,
+                                   is_internship, work_mode_from_location)
 from app.ingest.india import location_text
 
 URLS = {
@@ -52,7 +53,7 @@ def _posting(external_id: object, title: str | None, markup: str, url: str | Non
     return Posting(
         external_id=str(external_id)[:100], title=title[:150],
         # The HTML is escaped once, but html_to_text expects Greenhouse's double escaping.
-        description=html_to_text(html.escape(markup))[:MAX_DESCRIPTION_CHARS], url=url[:500], location_text=location,
+        description=html_to_text(html.escape(markup))[:MAX_DESCRIPTION_CHARS], url=url, location_text=location,
         work_mode=mode or work_mode_from_location(location),
         category_name=categorise(title, [department] if department else []), deadline=deadline)
 
@@ -90,10 +91,9 @@ def parse_recruitee(job: dict) -> Posting | None:
     places = [_join(p.get("city") or p.get("name"), p.get("state"), p.get("country")) for p in job.get("locations") or []]
     places = places or [job.get("location") or ""]
     mode = "hybrid" if job.get("hybrid") else "remote" if job.get("remote") else "onsite"
-    closes = (job.get("close_at") or "")[:10]
     return _posting(job.get("id"), job.get("title"), f"{job.get('description') or ''}\n{job.get('requirements') or ''}",
                     job.get("careers_url") or job.get("careers_apply_url"), places, mode, job.get("department"),
-                    date.fromisoformat(closes) if closes else None)
+                    _deadline(job.get("close_at")))
 
 
 PARSERS: dict[str, Callable[[dict], Posting | None]] = {

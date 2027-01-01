@@ -33,6 +33,12 @@ def _refresh_engine_after_commit(db: Session, engine: RecommendationEngine) -> N
     after_commit(db, refresh)
 
 
+def _lock_dictionary(db: Session) -> None:
+    """One change to the dictionary at a time: "is this name free?" is checked before the insert, and two
+    parallel requests would both pass it. A PostgreSQL advisory lock, held until the transaction ends."""
+    db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended("skill-dictionary", 0))))
+
+
 def _key_owner(db: Session, key: str) -> int | None:
     owner = db.scalar(select(Skill.id).where(Skill.name_normalised == key))
     if owner is None:
@@ -42,7 +48,7 @@ def _key_owner(db: Session, key: str) -> int | None:
 
 def _check_key_free(db: Session, text: str, skill_id: int | None) -> str:
     key = normalise(text)
-    if not key:
+    if not any(c.isalnum() for c in key):
         raise _conflict(f"'{text}' has no letters or digits.")
     owner = _key_owner(db, key)
     if owner is not None and owner != skill_id:
@@ -88,7 +94,7 @@ def _usage(db: Session, ids: list[int]) -> dict[int, dict]:
 def admin_skill_out(db: Session, skill: Skill, usage: dict | None = None) -> dict:
     usage = usage or _usage(db, [skill.id])[skill.id]
     return {**presenters.skill(skill), "aliases": [{"id": a.id, "alias": a.alias} for a in skill.aliases],
-            "is_active": skill.is_active, "usage": usage}
+            "is_active": skill.is_active, "case_sensitive": skill.case_sensitive, "usage": usage}
 
 
 def _get(db: Session, skill_id: int) -> Skill:
@@ -114,11 +120,12 @@ def admin_list(db: Session, paging: PageParams, q: str | None, is_active: bool |
 
 
 def create(db: Session, engine: RecommendationEngine, data: SkillCreate) -> dict:
+    _lock_dictionary(db)
     name = data.name.strip()
     key = _check_key_free(db, name, None)
     if db.scalar(select(Skill.id).where(func.lower(Skill.name) == name.lower())) is not None:
         raise _conflict(f"'{name}' already exists.")
-    skill = Skill(name=name, name_normalised=key, skill_type=data.skill_type)
+    skill = Skill(name=name, name_normalised=key, skill_type=data.skill_type, case_sensitive=data.case_sensitive)
     db.add(skill)
     db.flush()
     seen = {name.lower()}
@@ -135,6 +142,7 @@ def create(db: Session, engine: RecommendationEngine, data: SkillCreate) -> dict
 
 
 def patch(db: Session, engine: RecommendationEngine, skill_id: int, data: SkillPatch) -> dict:
+    _lock_dictionary(db)
     skill = _get(db, skill_id)
     if data.name is not None and data.name.strip() != skill.name:
         name = data.name.strip()
@@ -146,12 +154,15 @@ def patch(db: Session, engine: RecommendationEngine, skill_id: int, data: SkillP
         skill.skill_type = data.skill_type
     if data.is_active is not None:
         skill.is_active = data.is_active
+    if data.case_sensitive is not None:
+        skill.case_sensitive = data.case_sensitive
     db.flush()
     _refresh_engine_after_commit(db, engine)
     return admin_skill_out(db, skill)
 
 
 def add_alias(db: Session, engine: RecommendationEngine, skill_id: int, alias: str) -> dict:
+    _lock_dictionary(db)
     skill = _get(db, skill_id)
     row = SkillAlias(skill_id=skill.id, alias=alias.strip(), alias_normalised=_check_alias(db, skill, alias))
     db.add(row)
@@ -161,6 +172,7 @@ def add_alias(db: Session, engine: RecommendationEngine, skill_id: int, alias: s
 
 
 def delete_alias(db: Session, engine: RecommendationEngine, skill_id: int, alias_id: int) -> None:
+    _lock_dictionary(db)
     row = db.scalar(select(SkillAlias).where(SkillAlias.id == alias_id, SkillAlias.skill_id == skill_id))
     if row is None:
         raise NotFound("Alias")
@@ -174,6 +186,7 @@ def merge(db: Session, engine: RecommendationEngine, source_id: int, target_id: 
     source is deleted. One transaction (design §9.6)."""
     if source_id == target_id:
         raise _conflict("A skill cannot be merged into itself.")
+    _lock_dictionary(db)
     source, target = _get(db, source_id), _get(db, target_id)
     s, t = source.id, target.id
 

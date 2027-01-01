@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import re
+from bisect import bisect_left, insort
+from collections import deque
 from dataclasses import dataclass, field
 from typing import Iterable
 
@@ -20,7 +22,31 @@ _RIGHT_CONTEXT = re.compile(
     r"developer|experience|scripts?|services|streaming)\b)",
     re.IGNORECASE)
 # "Section C", "Grade: C", "Vitamin C" are labels, not the language, whatever punctuation is around them.
-_LABEL_BEFORE = re.compile(r"\b(?:section|grade|vitamin|block|class|wing|category|type|hepatitis|plan)[\s:\-]*\Z", re.IGNORECASE)
+_LABEL_BEFORE = re.compile(
+    r"\b(?:section|grade|marks|signed|vitamin|block|class|wing|category|type|hepatitis|plan)[\s:\-]*"
+    r"(?:(?:[IVX]+|\d+)[ \t]*)?[(]?\Z", re.IGNORECASE)
+_ADDRESS_BEFORE = re.compile(r"\b(?:flat|house|plot|door|room)[ \t]*(?:no\.?)?[ \t]*[\w\-/]*[ \t,]+\Z", re.IGNORECASE)
+_HOBBIES_BEFORE = re.compile(r"\bhobbies\b[ \t]*:?[ \t]*(?:\n[ \t]*)?[^\n]*\Z", re.IGNORECASE)
+# A single letter next to other single letters is an option or grade list ("A, B, C", "Plan B and C").
+_LETTERS_BEFORE = re.compile(r"(?<![\w+#])[ABD-QS-Z][ \t]*(?:[,/&]|\band\b|\bor\b)[ \t]*\Z")
+_INITIAL_BEFORE = re.compile(r"(?:\A|\n)[ \t]*\Z")
+_NAME_AFTER = re.compile(r"\.[ \t]*[A-Z][a-z]")
+# "react" as a verb and "ml" as millilitres. Only these ordinary readings are rejected.
+_VERB_BEFORE = re.compile(r"\b(?:i|we|they|you|to|can|will|would|should|must)[ \t]+\Z", re.IGNORECASE)
+_VERB_AFTER = re.compile(r"[ \t]+(?:to|quickly|well|fast|promptly|calmly|swiftly|positively)\b", re.IGNORECASE)
+_NUMBER_BEFORE = re.compile(r"\d[ \t]*\Z")
+_LIQUID_AFTER = re.compile(r"[ \t]+of[ \t]+(?:water|solution|blood|sample|liquid|milk|juice)\b", re.IGNORECASE)
+
+
+def _ordinary_word(text: str, start: int, end: int) -> bool:
+    """Whether a match that looks like a skill is plainly an ordinary word or a unit."""
+    word = text[start:end]
+    before, after = text[max(0, start - 20):start], text[end:end + 20]
+    if word == "react":  # a capital R is taken to be the library
+        return bool(_VERB_BEFORE.search(before) or _VERB_AFTER.match(after))
+    if word.lower() == "ml":
+        return word == "mL" or bool(_NUMBER_BEFORE.search(before) or _LIQUID_AFTER.match(after))
+    return False
 
 
 def normalise(text: str) -> str:
@@ -49,14 +75,23 @@ class SkillEntry:
 
 
 def _used_as_skill(text: str, start: int, end: int, skill_spans: list[tuple[int, int]]) -> bool:
-    """Whether an ambiguous word at text[start:end] is written the way a skill is (see above)."""
+    """Whether an ambiguous word at text[start:end] is written the way a skill is (see above).
+
+    `skill_spans` is sorted and its spans do not overlap, so only the two nearest can be neighbours.
+    """
     before, after = text[max(0, start - 40):start], text[end:end + 20]
-    if _LABEL_BEFORE.search(before):
+    if _LABEL_BEFORE.search(before) or _HOBBIES_BEFORE.search(text[max(0, start - 80):start]):
         return False
-    for s, e in skill_spans:  # "Python R SQL", "Dart, Vue": a neighbouring skill on the same line is enough
+    single = end - start == 1
+    if single and (_LETTERS_BEFORE.search(before) or _ADDRESS_BEFORE.search(before)):
+        return False
+    at = bisect_left(skill_spans, (start, end))
+    for s, e in skill_spans[max(0, at - 1):at + 1]:  # "Python R SQL", "Dart, Vue": a neighbouring skill is enough
         gap = text[e:start] if e <= start else text[end:s]
         if gap and gap.strip(" \t").lower() in ("", ",", "/", "|", "&", "and"):
             return True
+    if single and _INITIAL_BEFORE.search(before) and _NAME_AFTER.match(after):  # "R. Sharma"
+        return False
     return bool(_LEFT_CONTEXT.search(before) and _RIGHT_CONTEXT.match(after))
 
 
@@ -116,6 +151,7 @@ class SkillMatcher:
         masked = text
         for pattern, skill_id, ambiguous in self._patterns:
             spans = [m.span() for m in pattern.finditer(masked)]
+            spans = [(start, end) for start, end in spans if not _ordinary_word(text, start, end)]
             if not spans:
                 continue
             if ambiguous:
@@ -123,17 +159,27 @@ class SkillMatcher:
             else:
                 found.add(skill_id)
                 skill_spans.extend(spans)
-            chars = list(masked)
+            pieces, done = [], 0
             for start, end in spans:
-                chars[start:end] = " " * (end - start)
-            masked = "".join(chars)
-        # Judged last, so that every unambiguous skill is known. Accepted words then support their neighbours.
-        pending = sorted(unsure)
-        while True:
-            accepted = [u for u in pending if _used_as_skill(text, u[0], u[1], skill_spans)]
-            if not accepted:
-                return found
-            for start, end, skill_id in accepted:
+                pieces.append(masked[done:start])
+                pieces.append(" " * (end - start))
+                done = end
+            pieces.append(masked[done:])
+            masked = "".join(pieces)
+        # Judged last, so that every unambiguous skill is known. An accepted word then supports the words beside
+        # it, so only those two are looked at again: the work grows with the number of words, not its square.
+        skill_spans.sort()
+        unsure.sort()
+        queue = deque(range(len(unsure)))
+        accepted: set[int] = set()
+        while queue:
+            i = queue.popleft()
+            if i in accepted:
+                continue
+            start, end, skill_id = unsure[i]
+            if _used_as_skill(text, start, end, skill_spans):
+                accepted.add(i)
                 found.add(skill_id)
-                skill_spans.append((start, end))
-            pending = [u for u in pending if u not in accepted]
+                insort(skill_spans, (start, end))
+                queue.extend(j for j in (i - 1, i + 1) if 0 <= j < len(unsure) and j not in accepted)
+        return found
