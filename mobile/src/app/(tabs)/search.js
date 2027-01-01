@@ -1,6 +1,6 @@
 /** Search with filters (FR-S-11). Internships the student is not eligible for are shown and labelled (OI-1). */
 import { useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 
 import { ListingCard } from '../../components/internships'
@@ -16,6 +16,10 @@ import { setSaved } from '../../utils/internships'
 const NOT_IN_PANEL = ['q', 'sort'] // these two have their own controls on the page
 const SORTS = [{ value: 'newest', label: 'Newest' }, { value: 'deadline', label: 'Deadline soonest' }, { value: 'stipend', label: 'Highest stipend' }]
 const DURATIONS = [1, 2, 3, 4, 6, 9, 12].map((m) => ({ value: m, label: months(m) }))
+/** Set or (with an empty value) remove filters. */
+const patched = (filters, patch) =>
+  Object.fromEntries(Object.entries({ ...filters, ...patch }).filter(([, v]) => v !== '' && v != null && v !== false))
+
 const named = (items) => items.map((x) => ({ value: x.id, label: x.name }))
 
 export default function Search() {
@@ -29,10 +33,14 @@ export default function Search() {
   const { data, error, loading, reload, setData, hasMore, loadMore, loadingMore, moreError } = usePagedApi('/internships', filters, 10)
   useReloadOnFocus(reload)
 
-  /** Set or (with an empty value) remove filters. */
-  const update = (patch) => setFilters((f) =>
-    Object.fromEntries(Object.entries({ ...f, ...patch }).filter(([, v]) => v !== '' && v != null && v !== false)))
+  const update = (patch) => setFilters((f) => patched(f, patch))
   const active = Object.keys(filters).filter((k) => !NOT_IN_PANEL.includes(k)).length
+
+  // The number pad can be left without the field ever ending its editing, so a pause in typing applies the stipend too.
+  useEffect(() => {
+    const timer = setTimeout(() => setFilters((f) => patched(f, { min_stipend: stipend })), 700)
+    return () => clearTimeout(timer)
+  }, [stipend])
 
   function clear() {
     setDraft('')

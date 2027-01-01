@@ -14,6 +14,9 @@ import { formatDate, listedLocation } from '../../utils/format'
 import { setSaved, SOURCES } from '../../utils/internships'
 import { boardUrl, isImported, sourceName } from '../../utils/sources'
 
+// A link from outside the app may carry anything, and the id becomes part of the API address.
+const isId = (id) => /^[1-9]\d{0,8}$/.test(id)
+
 const names = (items) => (items.length ? items.map((x) => x.name).join(', ') : 'any')
 
 export default function InternshipDetail() {
@@ -26,8 +29,10 @@ export default function InternshipDetail() {
   const [applied, setApplied] = useState(false)
   const [actionError, setActionError] = useState(null)
   const sending = useRef(false) // a second tap can arrive before the button is drawn as disabled
+  const [refused, setRefused] = useState(null) // the details on screen when the server refused an application
 
   const { data: i, error, loading, reload, setData } = useApi(async (signal) => {
+    if (!isId(id)) throw { status: 404, code: 'NOT_FOUND', message: 'Internship not found.', details: null }
     const [detail, gap] = await Promise.all([
       api.get(`/internships/${id}`, { params: { source }, signal }),
       api.get(`/internships/${id}/skill-gap`, { signal }),
@@ -45,7 +50,7 @@ export default function InternshipDetail() {
   const onBoard = Boolean(boardUrl(i.source)) // listed on a separate job board, not on the company's own site
   // An imported posting with no rules does not mean "open to all": the source board just doesn't list them.
   const unlisted = imported && !i.eligible_degrees.length && !i.eligible_branches.length && !i.eligible_years.length && i.min_cgpa == null
-  const canApply = i.eligibility.eligible && !i.applied
+  const canApply = i.eligibility.eligible && !i.applied && refused !== i
 
   async function toggleSave() {
     setSaving(true)
@@ -72,6 +77,11 @@ export default function InternshipDetail() {
       setApplied(true)
     } catch (err) {
       setActionError(err)
+      // Refused, not merely unsent: stop offering Apply and ask what has changed.
+      if ([403, 404, 409].includes(err.status)) {
+        setRefused(i)
+        reload()
+      }
     } finally {
       sending.current = false
       setBusy(false)

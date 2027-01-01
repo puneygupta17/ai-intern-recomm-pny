@@ -9,3 +9,9 @@ jest.mock('expo-secure-store', () => {
 })
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default)
+
+jest.mock('expo-file-system', () => ({
+  Paths: { cache: 'file:///cache' },
+  File: jest.fn(function () { this.delete = jest.fn() }),
+  Directory: jest.fn(function () { this.exists = false }),
+}))

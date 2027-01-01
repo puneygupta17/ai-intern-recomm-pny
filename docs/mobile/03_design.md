@@ -106,6 +106,8 @@ From the website: the logo on Log in, Home and the start screen; the blue headin
 
 The tab is called "Applied" because "Applications" does not fit; the page keeps its full title.
 
+Session handling (1 January 2027): a renewal from an ended session is ignored, a deactivated account is signed out, the refresh request times out after 45 s and is retried once (inside the server's 60 s grace), and a retry retires the token whose answer was lost. Outside deep links lose their query and fragment. The cached resume copy is deleted after upload and at logout.
+
 ## 4. API and database changes (written)
 
 ### 4.1 Table `refresh_tokens` (migration 0010; the 29th table)

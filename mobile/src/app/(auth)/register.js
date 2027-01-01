@@ -7,20 +7,23 @@ import { SITE_URL } from '../../config'
 import { useAuth } from '../../context/AuthContext'
 
 export default function Register() {
-  const { register } = useAuth()
+  const { register, login } = useAuth()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [created, setCreated] = useState(false) // the account exists, only the log-in is left
   const tooShort = password.length > 0 && password.length < 8
 
   async function submit() {
     setBusy(true)
     setError(null)
     try {
-      await register({ full_name: name.trim(), email: email.trim(), password })
+      if (created) await login(email.trim(), password)
+      else await register({ full_name: name.trim(), email: email.trim(), password })
     } catch (err) {
+      if (err.code === 'REGISTERED') setCreated(true)
       setError(err)
       setBusy(false)
     }
@@ -35,7 +38,7 @@ export default function Register() {
         <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="new-password" hint="At least 8 characters." invalid={tooShort} />
         <ErrorAlert error={error} />
         <SlowNote waiting={busy} />
-        <Button title={busy ? 'Creating account…' : 'Create account'} busy={busy}
+        <Button title={created ? (busy ? 'Logging in…' : 'Log in') : busy ? 'Creating account…' : 'Create account'} busy={busy}
           disabled={name.trim().length < 2 || !email.trim() || password.length < 8} onPress={submit} />
         <Button kind="link" title="How we use your data (privacy)" accessibilityRole="link" onPress={() => Linking.openURL(`${SITE_URL}/privacy`)} />
       </Card>

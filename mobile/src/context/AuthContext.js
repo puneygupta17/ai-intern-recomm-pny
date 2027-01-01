@@ -49,7 +49,12 @@ export function AuthProvider({ children }) {
 
   const register = useCallback(async (form) => {
     await api.post('/auth/register', { ...form, role: 'student' })
-    await login(form.email, form.password)
+    try {
+      await login(form.email, form.password)
+    } catch {
+      // The account exists now, so registering again would be refused.
+      throw { status: 0, code: 'REGISTERED', message: 'Your account was created, but we could not log you in. Tap Log in to try again.', details: null }
+    }
   }, [login])
 
   /** `onServer: false` after the account was deleted: its sessions are already gone. */

@@ -2,6 +2,7 @@
 import Constants from 'expo-constants'
 import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
 import { Linking } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
@@ -13,6 +14,7 @@ import { useMetaOptions } from '../hooks/useMetaOptions'
 import { useTheme } from '../theme'
 
 const BUILD = Constants.expoConfig?.android?.versionCode ?? 1
+const RETRY_MS = 10000
 
 // A screen opened from a link has nothing to go back to, so Back then goes to the first screen.
 const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'))
@@ -25,12 +27,19 @@ const frame = ({ children, route, options }) => {
 
 function Screens() {
   const { user, status, restore } = useAuth()
-  const { data: options } = useMetaOptions() // a failed request leaves this empty, so it never blocks the app
+  // A failed request leaves this empty, so it never blocks the app. It is repeated until the minimum build is known.
+  const { data: options, error: optionsError, reload } = useMetaOptions()
+  useEffect(() => {
+    if (!optionsError) return
+    const timer = setTimeout(reload, RETRY_MS)
+    return () => clearTimeout(timer)
+  }, [optionsError, reload])
   const { c } = useTheme()
 
   if ((options?.min_android_build ?? 0) > BUILD) {
+    const download = options.android_download_url
     return <Frame><Message title="Please update the app" message="This version is too old to work with the server. Install the latest version to continue."
-      action={<Button title="Open the website" onPress={() => Linking.openURL(SITE_URL)} />} /></Frame>
+      action={<Button title={download ? 'Download the update' : 'Open the website'} onPress={() => Linking.openURL(download || SITE_URL)} />} /></Frame>
   }
   if (status === 'checking') return <Frame><Starting label="Signing you in…" /></Frame>
   if (status === 'offline') {

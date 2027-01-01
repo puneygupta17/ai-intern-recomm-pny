@@ -24,12 +24,14 @@ export function usePagedApi(path, params = {}, size = 10) {
     const wanted = Math.min(MAX_SIZE, Math.max(size, Math.ceil(count / size) * size))
     const { data } = await api.get(path, { params: { ...params, page: 1, size: wanted }, signal })
     shown.current = { key, count: data.items.length }
-    return data
+    return { ...data, filtersKey: key } // which filters these items belong to
   }, [path, key, size])
   const { data, setData } = list
+  // After a change of filters the old items stay on screen until the new ones arrive, or if that fails.
+  const current = Boolean(data) && data.filtersKey === key
 
   const loadMore = useCallback(async () => {
-    if (busy.current || !data) return
+    if (busy.current || !current) return
     busy.current = true
     setLoadingMore(true)
     setMoreError(null)
@@ -51,7 +53,7 @@ export function usePagedApi(path, params = {}, size = 10) {
       busy.current = false
       setLoadingMore(false)
     }
-  }, [data, key, path, setData, size])
+  }, [current, data, key, path, setData, size])
 
-  return { ...list, hasMore: Boolean(data) && data.items.length < data.total, loadMore, loadingMore, moreError }
+  return { ...list, hasMore: current && data.items.length < data.total, loadMore, loadingMore, moreError }
 }
