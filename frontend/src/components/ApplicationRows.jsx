@@ -13,7 +13,7 @@ export default function ApplicationRows({ app, open, onToggle, onWithdraw }) {
   return (
     <>
       <tr role="row" className="border-t border-slate-100 align-top">
-        <td role="cell" className="px-4 py-3">
+        <td role="cell" className="px-4 py-3 wrap-anywhere">
           <Link to={`/student/internships/${app.internship.id}?source=direct`} className="tap-area font-medium hover:underline">{app.internship.title}</Link>
           <p className="text-slate-600">{app.internship.company.name}</p>
         </td>

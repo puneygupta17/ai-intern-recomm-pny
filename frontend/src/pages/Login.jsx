@@ -4,13 +4,14 @@ import { Link, useLocation, useNavigate } from 'react-router'
 
 import Alert from '../components/Alert.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
-import { homeFor, useAuth } from '../hooks/useAuth.js'
+import { returnPath, useAuth } from '../hooks/useAuth.js'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { login, notice } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
-  const [email, setEmail] = useState('')
+  const registered = location.state?.registered // set by Register when only the login after it failed
+  const [email, setEmail] = useState(registered || '')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -21,7 +22,7 @@ export default function Login() {
     setError(null)
     try {
       const user = await login(email, password)
-      navigate(location.state?.from || homeFor(user.role), { replace: true })
+      navigate(returnPath(location.state, user), { replace: true })
     } catch (err) {
       setError(err)
       setBusy(false)
@@ -44,7 +45,8 @@ export default function Login() {
           </div>
           <PasswordInput id="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
-        <Alert kind="error">{error?.message}</Alert>
+        {registered && !error && <Alert kind="success">Your account was created. Please log in to continue.</Alert>}
+        <Alert kind="error">{error?.message || notice}</Alert>
         <button type="submit" className="btn-primary w-full" disabled={busy || !email || !password}>
           {busy ? 'Logging in…' : 'Log in'}
         </button>

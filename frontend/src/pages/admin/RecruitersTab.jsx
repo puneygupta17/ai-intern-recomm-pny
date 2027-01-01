@@ -8,6 +8,7 @@ import ErrorState from '../../components/ErrorState.jsx'
 import LoadingState from '../../components/LoadingState.jsx'
 import Pagination from '../../components/Pagination.jsx'
 import ReasonDialog from '../../components/ReasonDialog.jsx'
+import { useSingleFlight } from '../../components/useSingleFlight.js'
 import { useApi } from '../../hooks/useApi.js'
 import { formatDate, label } from '../../utils/format.js'
 
@@ -19,16 +20,19 @@ export default function RecruitersTab() {
   const { data, error, loading, reload } = useApi(
     (signal) => api.get('/admin/recruiters', { params: { status, page, size: 20 }, signal }).then((r) => r.data), [status, page])
 
-  async function act(path, body) {
-    setActionError(null)
-    try {
-      await api.post(path, body)
-      if (page > 1 && data.items.length === 1) setPage(page - 1) // that was the last one on this page
-      else reload()
-    } catch (err) {
-      setActionError(err)
-    }
-  }
+  const [busy, once] = useSingleFlight()
+
+  const act = (path, body) =>
+    once(async () => {
+      setActionError(null)
+      try {
+        await api.post(path, body)
+        if (page > 1 && data.items.length === 1) setPage(page - 1) // that was the last one on this page
+        else reload()
+      } catch (err) {
+        setActionError(err)
+      }
+    })
 
   return (
     <section className="space-y-3" aria-label="Recruiters">
@@ -55,8 +59,8 @@ export default function RecruitersTab() {
                 </div>
                 {r.approval_status === 'pending' && (
                   <div className="flex gap-2">
-                    <button type="button" className="btn-primary" onClick={() => act(`/admin/recruiters/${r.user.id}/approve`)}>Approve</button>
-                    <button type="button" className="btn-secondary" onClick={() => setRejecting(r)}>Reject</button>
+                    <button type="button" className="btn-primary" disabled={busy || loading} onClick={() => act(`/admin/recruiters/${r.user.id}/approve`)}>Approve</button>
+                    <button type="button" className="btn-secondary" disabled={busy || loading} onClick={() => setRejecting(r)}>Reject</button>
                   </div>
                 )}
               </li>

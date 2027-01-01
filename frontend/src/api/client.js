@@ -19,6 +19,13 @@ api.interceptors.request.use((config) => {
 
 let unauthorizedHandler = () => {}
 
+/** True when the server says this session is over: an expired or revoked token, or a deactivated account. */
+export function endsSession(error) {
+  if (error.code === 'ACCOUNT_DEACTIVATED') return true
+  // A wrong password (login, delete account) is also a 401, but the session is still valid.
+  return error.status === 401 && error.code !== 'INVALID_CREDENTIALS'
+}
+
 /** AuthContext registers what to do when the server says the session is no longer valid. */
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler
@@ -44,8 +51,10 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const apiError = toApiError(error)
-    // A wrong password (login, delete account) is also a 401, but the session is still valid.
-    if (apiError.status === 401 && apiError.code !== 'INVALID_CREDENTIALS') unauthorizedHandler()
+    // A late answer to a request made with an earlier token says nothing about the current session.
+    const sent = error?.config?.headers?.Authorization
+    const current = !sent || sent === `Bearer ${localStorage.getItem(TOKEN_KEY)}`
+    if (current && endsSession(apiError)) unauthorizedHandler(apiError)
     return Promise.reject(apiError)
   },
 )

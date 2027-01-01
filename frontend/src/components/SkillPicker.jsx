@@ -58,10 +58,13 @@ export default function SkillPicker({ label, selected, onAdd, onRemove, exclude 
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
       setActive((i) => Math.max(i - 1, 0))
-    } else if (event.key === 'Enter' && open && shown[active]) {
+    } else if (event.key === 'Enter') {
+      event.preventDefault() // Enter in this box never submits the form around it
+      // Only pick from the answer to what is typed now; older suggestions may still be on screen
+      if (open && results.q === query.trim() && shown[active]) pick(shown[active])
+    } else if (event.key === 'Escape' && open && (shown.length > 0 || noMatch)) {
       event.preventDefault()
-      pick(shown[active])
-    } else if (event.key === 'Escape') {
+      event.stopPropagation() // close the list only, not a dialog around the picker
       setOpen(false)
     }
   }

@@ -9,38 +9,39 @@ import ErrorState from '../../components/ErrorState.jsx'
 import LoadingState from '../../components/LoadingState.jsx'
 import RecommendationCard from '../../components/RecommendationCard.jsx'
 import { useApi } from '../../hooks/useApi.js'
+import { useBusy } from '../../hooks/useBusy.js'
 import { setSaved } from '../../utils/internships.js'
 
 export default function Recommendations() {
   const { data, error, loading, reload, setData } = useApi(
     (signal) => api.get('/students/me/recommendations', { signal }).then((r) => r.data), [])
-  const [busyId, setBusyId] = useState(null)
+  const [busy, run] = useBusy() // internship ids with a request in flight
   const [actionError, setActionError] = useState(null)
   const [dismissed, setDismissed] = useState(null) // { item, index } of the last "Not interested", for Undo
 
-  async function act(item, action) {
-    setBusyId(item.internship.id)
-    setActionError(null)
-    try {
-      await action()
-    } catch (err) {
-      setActionError(err)
-    } finally {
-      setBusyId(null)
-    }
-  }
+  const act = (item, action) =>
+    run(item.internship.id, async () => {
+      setActionError(null)
+      try {
+        await action()
+      } catch (err) {
+        setActionError(err)
+      }
+    })
 
   const onToggleSave = (item) =>
     act(item, async () => {
-      await setSaved(item.internship.id, !item.saved, 'recommendation')
-      setData((d) => ({ ...d, items: d.items.map((x) => (x === item ? { ...x, saved: !x.saved } : x)) }))
+      const id = item.internship.id
+      const saved = !item.saved
+      await setSaved(id, saved, 'recommendation')
+      setData((d) => ({ ...d, items: d.items.map((x) => (x.internship.id === id ? { ...x, saved } : x)) }))
     })
 
   const onDismiss = (item) =>
     act(item, async () => {
       await api.post(`/internships/${item.internship.id}/dismiss`, {}, { params: { source: 'recommendation' } })
       setDismissed({ item, index: data.items.indexOf(item) })
-      setData((d) => ({ ...d, items: d.items.filter((x) => x !== item) }))
+      setData((d) => ({ ...d, items: d.items.filter((x) => x.internship.id !== item.internship.id) }))
     })
 
   const onUndo = () =>
@@ -48,7 +49,7 @@ export default function Recommendations() {
       const { item, index } = dismissed
       await api.delete(`/internships/${item.internship.id}/dismiss`)
       setData((d) => ({ ...d, items: [...d.items.slice(0, index), item, ...d.items.slice(index)] }))
-      setDismissed(null)
+      setDismissed((last) => (last?.item === item ? null : last)) // a later removal keeps its own Undo
     })
 
   if (loading) return <LoadingState label="Finding your best matches…" heading />
@@ -70,13 +71,13 @@ export default function Recommendations() {
         </Alert>
       )}
       {(actionError || dismissed) && (
-        // Sticky on phones: the card that was tapped can be far below the top of the page
-        <div className="space-y-2 max-lg:sticky max-lg:top-16 max-lg:z-10">
+        // Sticky: the card that was tapped can be far below the top of the page
+        <div className="sticky top-16 z-10 space-y-2 lg:top-4">
           {actionError && <Alert kind="error">{actionError.message}</Alert>}
           {dismissed && (
             <Alert kind="info">
               Removed “{dismissed.item.internship.title}”.{' '}
-              <button type="button" className="tap-area font-medium underline" disabled={busyId != null} onClick={onUndo}>Undo</button>
+              <button type="button" className="tap-area font-medium underline" disabled={busy.has(dismissed.item.internship.id)} onClick={onUndo}>Undo</button>
             </Alert>
           )}
         </div>
@@ -96,7 +97,7 @@ export default function Recommendations() {
         <ul className="space-y-4">
           {data.items.map((item) => (
             <li key={item.internship.id}>
-              <RecommendationCard item={item} busy={busyId === item.internship.id} onToggleSave={onToggleSave} onDismiss={onDismiss} />
+              <RecommendationCard item={item} busy={busy.has(item.internship.id)} onToggleSave={onToggleSave} onDismiss={onDismiss} />
             </li>
           ))}
         </ul>

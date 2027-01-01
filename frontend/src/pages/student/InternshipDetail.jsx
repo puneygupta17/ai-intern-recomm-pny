@@ -1,6 +1,6 @@
 /** Wireframe §8.7 (FR-S-09, FR-S-14): details, eligibility, skill gap, score breakdown, apply. */
 import { useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import api from '../../api/client.js'
 import Alert from '../../components/Alert.jsx'
@@ -8,6 +8,7 @@ import BoardLink from '../../components/BoardLink.jsx'
 import ErrorState from '../../components/ErrorState.jsx'
 import InternshipMeta from '../../components/InternshipMeta.jsx'
 import LoadingState from '../../components/LoadingState.jsx'
+import SaveButton from '../../components/SaveButton.jsx'
 import ScoreBreakdown from '../../components/ScoreBreakdown.jsx'
 import SkillChips from '../../components/SkillChips.jsx'
 import { useApi } from '../../hooks/useApi.js'
@@ -20,6 +21,7 @@ export default function InternshipDetail() {
   const [params] = useSearchParams()
   const source = sourceOf(params)
   const navigate = useNavigate()
+  const location = useLocation()
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState(null)
@@ -51,12 +53,21 @@ export default function InternshipDetail() {
 
   async function toggleSave() {
     setActionError(null)
+    const saved = !i.saved
     try {
-      await setSaved(i.id, !i.saved, source)
-      setData((d) => ({ ...d, saved: !d.saved }))
+      await setSaved(i.id, saved, source)
+      setData((d) => ({ ...d, saved }))
     } catch (err) {
       setActionError(err)
     }
+  }
+
+  function goBack() {
+    // On a direct link there is no earlier page of this site: "Back" would leave it. The router numbers
+    // its history entries (`idx`); without that number, the first entry has the key 'default'.
+    const earlier = (window.history.state?.idx ?? (location.key === 'default' ? 0 : 1)) > 0
+    if (earlier) navigate(-1)
+    else navigate('/student/internships')
   }
 
   async function apply(event) {
@@ -77,7 +88,7 @@ export default function InternshipDetail() {
 
   return (
     <div className="space-y-6">
-      <button type="button" className="btn-link" onClick={() => navigate(-1)}>← Back</button>
+      <button type="button" className="btn-link" onClick={goBack}>← Back</button>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="page-title">{i.title}</h1>
@@ -183,7 +194,7 @@ export default function InternshipDetail() {
               {' '}Matching and the skill gap above still apply.
             </p>
             <div className="flex flex-wrap justify-end gap-2">
-              <button type="button" className="btn-secondary" aria-pressed={i.saved} onClick={toggleSave}>{i.saved ? '★ Saved' : '☆ Save'}</button>
+              <SaveButton saved={i.saved} onToggle={toggleSave} />
               <a href={i.external_url} target="_blank" rel="noopener noreferrer" className="btn-primary text-center">
                 Apply on {onBoard ? sourceName(i.source) : `${i.company.name}’s site`} ↗
               </a>
@@ -198,7 +209,7 @@ export default function InternshipDetail() {
             <p id="note-count" className="mt-1 text-right text-xs text-slate-500">{note.length}/1000</p>
           </div>
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn-secondary" aria-pressed={i.saved} onClick={toggleSave}>{i.saved ? '★ Saved' : '☆ Save'}</button>
+            <SaveButton saved={i.saved} onToggle={toggleSave} />
             <button type="submit" className="btn-primary" disabled={!canApply || busy}>{busy ? 'Applying…' : 'Apply'}</button>
           </div>
         </form>

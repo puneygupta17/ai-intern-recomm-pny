@@ -24,7 +24,7 @@ export default function Modal({ title, onClose, children }) {
     ;(focusables()[0] || panel.current).focus()
 
     function onKey(event) {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) { // a control inside may use Escape itself
         event.preventDefault()
         closeRef.current()
       } else if (event.key === 'Tab') {

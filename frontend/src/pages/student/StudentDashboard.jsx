@@ -10,6 +10,15 @@ import { useApi } from '../../hooks/useApi.js'
 import { useAuth } from '../../hooks/useAuth.js'
 import { completeness } from '../../utils/profile.js'
 
+/** All of the student's applications, 100 (the API's largest page) at a time, so the counts are complete. */
+async function loadApplications(signal) {
+  const get = (page) => api.get('/students/me/applications', { params: { page, size: 100 }, signal }).then((r) => r.data)
+  const first = await get(1)
+  const pages = Math.ceil(first.total / 100)
+  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => get(i + 2)))
+  return { total: first.total, items: [first, ...rest].flatMap((p) => p.items) }
+}
+
 export default function StudentDashboard() {
   const { user } = useAuth()
   const { data, error, loading, reload } = useApi(async (signal) => {
@@ -17,9 +26,9 @@ export default function StudentDashboard() {
       api.get('/students/me/profile', { signal }),
       api.get('/students/me/recommendations', { params: { n: 3 }, signal }),
       api.get('/students/me/skill-gap', { params: { n: 10 }, signal }),
-      api.get('/students/me/applications', { params: { size: 100 }, signal }),
+      loadApplications(signal),
     ])
-    return { profile: profile.data, recs: recs.data, gap: gap.data, apps: apps.data }
+    return { profile: profile.data, recs: recs.data, gap: gap.data, apps }
   }, [])
 
   if (loading) return <LoadingState variant="overview" heading />

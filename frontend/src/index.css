@@ -142,6 +142,9 @@
   html { -webkit-font-smoothing: antialiased; scroll-behavior: smooth; }
   body { background-image: var(--page-glow); background-repeat: no-repeat; background-attachment: fixed; }
   h1, h2, h3 { letter-spacing: -0.01em; text-wrap: balance; }
+  /* A title or name with no spaces must not widen the page for every reader: "anywhere" also lets flex and grid
+     items shrink below the length of the word, which "break-word" does not */
+  h1, h2, h3, p, li, dt, dd, strong { overflow-wrap: anywhere; }
   ::selection { background: var(--color-indigo-200); }
   /* Touch screens: iOS zooms the page when a field with text under 16 px gets focus */
   @media (pointer: coarse) { input, select, textarea { font-size: 1rem !important; } }
