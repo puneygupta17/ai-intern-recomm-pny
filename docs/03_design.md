@@ -1190,6 +1190,7 @@ Deleting a `users` row of a student cascades to `student_profiles` → `student_
 | 400 | `INVALID_RESET_TOKEN` | Password-reset link unknown, expired or already used (one message for all three) |
 | 422 | `VALIDATION_ERROR` | Schema validation failed; `details` lists the field errors |
 | 422 | `UNREADABLE_PDF` | Corrupt PDF or no text layer |
+| 503 | `SERVICE_UNAVAILABLE` | The database is unreachable or too slow; the client may try again (§10.2) |
 | 429 | `RATE_LIMITED` | Login throttling (NFR-09) |
 | 500 | `INTERNAL_ERROR` | Unexpected error; no stack trace in the response; logged with a request ID |
 
@@ -1235,7 +1236,7 @@ The applicant's name and email are shown to the recruiter **for contact purposes
 #### Health and reference data
 | Method | Path | Role | Request | Response | Errors |
 |---|---|---|---|---|---|
-| GET | `/health` | Public | — | 200 `{status, db, model}` (`model` = `minilm` or `tfidf-fallback`) | — |
+| GET | `/health` | Public | — | 200 `{status, db, model, version}` (`model` = `minilm` or `tfidf-fallback`) | — |
 | GET | `/meta/options` | Public | — | 200 `{degrees: [RefItem], branches: [RefItem], categories: [RefItem], cities: [CityOut], work_modes: [str]}` | — |
 | GET | `/skills` | Any | `?q=` (matches names **and** aliases), `page`, `size` | 200 `Page[SkillOut]`; only active skills | 422 |
 
@@ -1323,6 +1324,7 @@ Logout is client-side: the SPA discards the token. JWTs are stateless and short-
 | POST | `/admin/skills/{id}/aliases` | Admin | `{alias}` | 201 `{id, alias}` | 404, 409 |
 | DELETE | `/admin/skills/{id}/aliases/{alias_id}` | Admin | — | 204 | 404 |
 | POST | `/admin/skills/{id}/merge` | Admin | `{into_skill_id}`: `{id}` is merged **into** the target, then removed | 200 target skill | 404, 409 (into self) |
+| GET | `/admin/performance` | Admin | — | 200 `{since, samples_per_route, min_samples, routes: [{method, route, requests, server_errors, p50_ms, p95_ms, target_ms, within_target}]}` (added 1 Jan 2027, §10.2) | — |
 | GET | `/admin/analytics` | Admin | — | 200 `{users: {by_role, by_status}, internships: {by_status}, applications: {by_status}, top_demanded_skills: [{skill, internships}], recommendations: {lists_served, items_shown, applications_from_recommendations, conversion_rate}}` | — |
 
 **Endpoint count:** 3 health/reference + 3 auth + 10 profile/resume + 2 recommendation + 7 internship + 3 application + 11 recruiter + 16 admin = **55**.
@@ -2114,6 +2116,19 @@ Replaces decision D14 and the "Token storage in the SPA" row of §9.1. The Andro
 | Logout (§6.4) | `POST /auth/logout` takes an optional body and removes the cookie. If it cannot reach the server, the website asks again at the next visit. The JWT itself stays valid until it expires. |
 | Request limits (§9.1) | 600 API requests per minute per address (`RATE_LIMIT_PER_MINUTE`), then 429 with `Retry-After`. 20 resume uploads per student in 15 minutes. Both are counted per process. |
 | Headers | `Strict-Transport-Security` (one year) on the site, and `Cache-Control: no-store` on API responses. |
+
+#### Reliability (1 Jan 2027, requested by the developer)
+
+| Area | Change |
+|---|---|
+| Time limits (§9.2, §9.6) | The web process lets a database statement run for 15 s (`DB_STATEMENT_TIMEOUT_SECONDS`), waits 10 s for a connection or a free pool place, and lets a request queue for 10 s. Scripts and migrations have no statement limit. Running out of time, a deadlock or a lost database is 503 `SERVICE_UNAVAILABLE` with `Retry-After: 5`; the transaction is rolled back. |
+| Logs (§9.3) | `LOG_FORMAT=json` (both container set-ups) writes one JSON object per line; text stays the default for development. Each request line adds the route template, `db_ms`, `db_queries` and `slow`, and is a warning if it missed its NFR target. A crash now has a request line too (status 500). Stack traces are redacted and database errors hide their values. |
+| Response times (§6.4) | New `GET /admin/performance` (Admin): median, p95, server errors and target per endpoint, for its newest 500 requests, shown in the Analytics tab. It is kept in memory, so it starts again with the process. No verdict below 20 requests. Times include waiting in the queue and receiving an upload. |
+| Health (§6.4) | `/health` adds `version`, the commit that is running (null outside Render). |
+| Tests on every push | `.github/workflows/ci.yml` runs the backend (PostgreSQL 18), recommender, website and app suites. The QA dashboard's browser suites stay local. |
+| Release (§8) | `deploy/release.py`: after the tests pass on `main`, deploy through Render's API, check the live site, and roll back if the check fails. It never rolls back across a migration, because the older code cannot start on a newer schema. Off until the developer adds the Render key. |
+| Backups (§8) | `deploy/backup_db.py`: a daily `pg_dump` to the developer's PUNEY_1 USB drive, read back in full, kept 14 days. The drive is not encrypted, so each file is (AES-256; the key stays on the Mac). Not stored on GitHub, because the repository is public. A deleted account can therefore remain in a backup for up to 14 days (or longer if backups keep failing, because old ones are deleted only after a success). |
+| Not added: OpenTelemetry | There is one process and one database, so a trace would show no more than the request ID and `db_ms` already do, and the free host has 0.1 CPU. Worth adding if a second service appears. |
 
 ### 10.3 Requirement → design coverage
 

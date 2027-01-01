@@ -77,6 +77,24 @@ class MergeIn(BaseModel):
     into_skill_id: int
 
 
+class RouteLatency(BaseModel):
+    method: str
+    route: str
+    requests: int
+    server_errors: int
+    p50_ms: float
+    p95_ms: float
+    target_ms: int
+    within_target: bool | None
+
+
+class PerformanceOut(BaseModel):
+    since: datetime
+    samples_per_route: int
+    min_samples: int
+    routes: list[RouteLatency]
+
+
 class MetaOptions(BaseModel):
     degrees: list[RefItem]
     branches: list[RefItem]

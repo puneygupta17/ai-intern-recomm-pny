@@ -8,7 +8,8 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DataError, IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError, OperationalError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("app.errors")
@@ -67,6 +68,13 @@ def json_error(status: int, code: str, message: str, details: Any = None, reques
     return JSONResponse(_body(code, message, details), status_code=status, headers=headers)
 
 
+def unavailable(request: Request | None = None) -> JSONResponse:
+    error = json_error(503, "SERVICE_UNAVAILABLE", "The service is busy right now. Please try again in a moment.",
+                       None, request)
+    error.headers["Retry-After"] = "5"
+    return error
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def app_error(request: Request, exc: AppError):
@@ -87,6 +95,15 @@ def install_error_handlers(app: FastAPI) -> None:
                     exc_info=exc.orig)
         return json_error(422, "VALIDATION_ERROR", "A value is out of range or contains characters that are not allowed.",
                           None, request)
+
+    @app.exception_handler(OperationalError)
+    @app.exception_handler(PoolTimeout)
+    async def database_not_available(request: Request, exc: OperationalError | PoolTimeout):
+        """The database could not be reached, had no free connection, or stopped a statement that took too long
+        (app/db/session.py). The transaction is rolled back, so the client may simply try again."""
+        log.error("database not available request_id=%s", getattr(request.state, "request_id", None),
+                  exc_info=getattr(exc, "orig", None) or exc)
+        return unavailable(request)
 
     @app.exception_handler(IntegrityError)
     async def conflicting_change(request: Request, exc: IntegrityError):

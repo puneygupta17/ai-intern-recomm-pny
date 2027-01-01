@@ -39,6 +39,7 @@ ENV EMBEDDER=tfidf \
     FRONTEND_DIST=/app/site \
     MAIL_OUTBOX_DIR=/data/outbox \
     CORS_ORIGINS=[] \
+    LOG_FORMAT=json \
     MALLOC_ARENA_MAX=2 \
     OMP_NUM_THREADS=1 \
     OPENBLAS_NUM_THREADS=1

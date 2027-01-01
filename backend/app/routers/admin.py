@@ -2,11 +2,11 @@
 
 from typing import Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.core.deps import DB, Admin, Engine, Today
-from app.schemas.admin import (AdminPostingOut, AdminSkillOut, AdminUserOut, AliasIn, AliasOut, MergeIn, ReasonIn,
-                               RequiredReasonIn, SkillCreate, SkillPatch, UserPatch)
+from app.schemas.admin import (AdminPostingOut, AdminSkillOut, AdminUserOut, AliasIn, AliasOut, MergeIn,
+                               PerformanceOut, ReasonIn, RequiredReasonIn, SkillCreate, SkillPatch, UserPatch)
 from app.schemas.common import Page, Paging, UserOut
 from app.schemas.recruiter import AdminRecruiterOut, StatusOut
 from app.services import admin_service, analytics_service, skill_service
@@ -100,3 +100,9 @@ def merge_skill(skill_id: int, data: MergeIn, admin: Admin, db: DB, engine: Engi
 @router.get("/analytics")
 def analytics(admin: Admin, db: DB, today: Today) -> dict:
     return analytics_service.analytics(db, today)
+
+
+@router.get("/performance", response_model=PerformanceOut)
+def performance(admin: Admin, request: Request):
+    """Response times per endpoint since this server process started."""
+    return request.app.state.latency.report()
