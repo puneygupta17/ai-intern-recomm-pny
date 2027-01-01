@@ -59,7 +59,8 @@ def _internship(i, ds) -> str:
     return " | ".join(parts) + " | " + i.description
 
 
-def build() -> None:
+def make_rows() -> tuple[list[dict], list[dict]]:
+    """(sheet rows, key rows) for the current synthetic data and the current tuned weights."""
     from recsys.config import RecommenderConfig
 
     from .models import HybridRanker
@@ -74,7 +75,6 @@ def build() -> None:
     rng = np.random.default_rng(SEED)
     chosen = sorted(rng.choice(sorted(ev.test.targets), N_STUDENTS, replace=False).tolist())
 
-    OUT.mkdir(parents=True, exist_ok=True)
     sheet, key = [], []
     for n, sid in enumerate(chosen, start=1):
         s = students[sid]
@@ -90,12 +90,28 @@ def build() -> None:
             sheet.append({"pair_id": pair_id, "student": f"S{n:02d}", "student_profile": _profile(s, ev.ds),
                           "internship": _internship(by_id[iid], ev.ds), "relevance_0_to_3": "", "notes": ""})
             key.append({"pair_id": pair_id, "student_id": sid, "internship_id": iid, "pool_source": source})
+    return sheet, key
+
+
+def _refuse_if_labelled(path: Path) -> None:
+    """Human labels cannot be regenerated, so a sheet that holds any is never overwritten."""
+    if not path.exists():
+        return
+    with open(path, encoding="utf-8") as f:
+        if any((r.get("relevance_0_to_3") or "").strip() or (r.get("notes") or "").strip() for r in csv.DictReader(f)):
+            raise SystemExit(f"{path} already holds labels; move it elsewhere before building a new sheet")
+
+
+def build() -> None:
+    _refuse_if_labelled(OUT / "labelling_sheet.csv")
+    sheet, key = make_rows()
+    OUT.mkdir(parents=True, exist_ok=True)
     for name, rows in (("labelling_sheet.csv", sheet), ("labelling_key.csv", key)):
         with open(OUT / name, "w", newline="", encoding="utf-8") as f:
             w = csv.DictWriter(f, fieldnames=list(rows[0]))
             w.writeheader()
             w.writerows(rows)
-    print(f"wrote {len(sheet)} pairs for {len(chosen)} students to {OUT}")
+    print(f"wrote {len(sheet)} pairs for {N_STUDENTS} students to {OUT}")
 
 
 def _read_labels(path: Path) -> dict[str, int]:

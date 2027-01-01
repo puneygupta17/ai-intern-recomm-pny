@@ -168,7 +168,12 @@ class HybridRecommender:
         return {k: v / total for k, v in w.items()}
 
     # ------------------------------------------------------------------ scoring
-    def components(self, s: StudentFeatures, candidates: Sequence[InternshipFeatures]) -> ComponentScores:
+    def components(
+        self, s: StudentFeatures, candidates: Sequence[InternshipFeatures], signal_pool: Sequence[int] = (),
+    ) -> ComponentScores:
+        """`signal_pool` holds ids of other eligible internships that are not being scored. It only decides
+        whether the collaborative weight applies, so one internship scored alone (the detail page) gets
+        the same weights, and so the same score, as inside the full list."""
         candidates = list(candidates)
         profile_vec = self.embedder.encode([self.text_builder.profile_text(s)])[0]
         sem = semantic_scores(profile_vec, self.vectors.matrix(candidates)) if candidates else np.zeros(0)
@@ -178,7 +183,8 @@ class HybridRecommender:
         collab = None
         if not cold and self.collaborative is not None:
             collab = self.collaborative.score(s.history, [i.internship_id for i in candidates])
-            if not collab.any():  # no signal for any candidate: drop the weight instead of scoring all 0
+            # no signal for any eligible internship: drop the weight instead of scoring all 0
+            if not collab.any() and not self.collaborative.score(s.history, signal_pool).any():
                 collab = None
         return ComponentScores(candidates, sem, skills, prefs, collab, s.has_preferences, cold)
 
@@ -211,7 +217,7 @@ class HybridRecommender:
     # ------------------------------------------------------------------ public API
     def recommend(
         self, s: StudentFeatures, internships: Sequence[InternshipFeatures], today: date,
-        n: int | None = None, explain: bool = True,
+        n: int | None = None, explain: bool = True, signal_pool: Sequence[int] = (),
     ) -> RecommendationResult:
         n = n or self.config.top_n
         cold = self.is_cold_start(s)
@@ -221,7 +227,7 @@ class HybridRecommender:
         if not candidates:
             return RecommendationResult([], NO_ELIGIBLE_INTERNSHIPS, cold, self.model_version, 0, {})
 
-        comps = self.components(s, candidates)
+        comps = self.components(s, candidates, signal_pool)
         top, final, w = self.rank(s, comps, n)
 
         items = []

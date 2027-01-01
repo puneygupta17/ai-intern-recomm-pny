@@ -5,7 +5,8 @@ Build:  R[u, j] = strongest interaction weight of student u on internship j (vie
         zero every pair that fewer than `min_shared_students` distinct students share, so one
         student's own clicks never count as "similar students"
         zero the diagonal and keep only the top-k neighbours per internship.
-Score:  collab(j) = Σ_i r_ui · Sim[i, j] / Σ_i r_ui   (a weighted average, so it stays in [0, 1])
+Score:  collab(j) = Σ_i r_ui · Sim[i, j] / Σ_(i≠j) r_ui   (a weighted average, so it stays in [0, 1])
+The candidate j itself is left out of the divisor, so opening or saving a posting never lowers its own score.
 """
 
 from __future__ import annotations
@@ -74,11 +75,11 @@ class ItemItemModel:
         out = np.zeros(len(candidate_ids), dtype=np.float32)
         if total == 0:
             return out
-        all_scores = (h @ self.sim) / total
+        sums = h @ self.sim
         for n, iid in enumerate(candidate_ids):
             k = self.item_index.get(iid)
-            if k is not None:
-                out[n] = all_scores[k]
+            if k is not None and total > h[k]:
+                out[n] = sums[k] / (total - h[k])  # the diagonal of sim is 0, so h[k] is not in the sum
         return np.clip(out, 0.0, 1.0)
 
     def top_contributor(self, history: Mapping[int, float], candidate_id: int) -> int | None:

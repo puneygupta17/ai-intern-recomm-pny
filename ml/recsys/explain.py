@@ -46,7 +46,7 @@ def _preference_text(kind: str, value: object, vocab: Vocabulary, min_stipend: i
     if kind == "STIPEND":
         return f"Stipend {_rupees(int(value))} meets your minimum of {_rupees(int(min_stipend or 0))}"
     if kind == "DURATION":
-        return f"{value} months matches your preferred duration"
+        return f"{value} month{'' if value == 1 else 's'} matches your preferred duration"
     return str(kind)
 
 

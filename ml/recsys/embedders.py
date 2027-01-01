@@ -58,7 +58,7 @@ class TfidfEmbedder:
 
 
 class CachedEmbedder:
-    """Wraps an embedder with an on-disk cache keyed by SHA-256 of each text (used by evaluation)."""
+    """Wraps an embedder with an on-disk cache keyed by SHA-256 of model name and text (used by evaluation)."""
 
     def __init__(self, inner: Embedder, cache_path: str | Path):
         self.inner = inner
@@ -77,9 +77,9 @@ class CachedEmbedder:
             np.savez(self.path, **self._cache)
             self._dirty = False
 
-    @staticmethod
-    def _key(text: str) -> str:
-        return hashlib.sha256(text.encode()).hexdigest()
+    def _key(self, text: str) -> str:
+        model = getattr(self.inner, "model_name", self.inner.name)  # another model must never reuse a vector
+        return hashlib.sha256(f"{model}\n{text}".encode()).hexdigest()
 
     def encode(self, texts: Sequence[str]) -> np.ndarray:
         keys = [self._key(t) for t in texts]
