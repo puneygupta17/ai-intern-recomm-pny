@@ -27,14 +27,14 @@ export default function ApplicationRows({ app, open, onToggle, onWithdraw }) {
       {open && (
         <tr role="row" className="bg-slate-50">
           <td role="cell" colSpan={4} className="px-4 py-3">
-            <ol className="flex flex-wrap items-center gap-2 text-sm" aria-label={`Status history for ${app.internship.title}`}>
+            <div className="grow-in"><ol className="flex flex-wrap items-center gap-2 text-sm" aria-label={`Status history for ${app.internship.title}`}>
               {app.history.map((h, k) => (
                 <li key={k} className="flex items-center gap-2">
                   {k > 0 && <span aria-hidden="true">→</span>}
                   <span>{label(h.to_status)} <span className="text-slate-500">{formatDate(h.changed_at)}</span>{h.note ? ` — “${h.note}”` : ''}</span>
                 </li>
               ))}
-            </ol>
+            </ol></div>
           </td>
         </tr>
       )}

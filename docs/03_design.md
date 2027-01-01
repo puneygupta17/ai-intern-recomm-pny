@@ -2130,6 +2130,19 @@ Replaces decision D14 and the "Token storage in the SPA" row of §9.1. The Andro
 | Backups (§8) | `deploy/backup_db.py`: a daily `pg_dump` to the developer's PUNEY_1 USB drive, read back in full, kept 14 days. The drive is not encrypted, so each file is (AES-256; the key stays on the Mac). Not stored on GitHub, because the repository is public. A deleted account can therefore remain in a backup for up to 14 days (or longer if backups keep failing, because old ones are deleted only after a success). |
 | Not added: OpenTelemetry | There is one process and one database, so a trace would show no more than the request ID and `db_ms` already do, and the free host has 0.1 CPU. Worth adding if a second service appears. |
 
+**Interaction patterns on the website (1 January 2027).** The same patterns as the Android app (mobile design §3.2). No API change. Styles are in the "Interaction patterns" part of `index.css`; each movement has a still version for reduced motion.
+
+| Area | Change |
+|---|---|
+| Internship page (§8.7) | Save and Apply are in a glass bar that stays at the bottom of the window (`action-bar`). Apply opens a dialog with the cover note and "Send application", because an application cannot be repeated. Afterwards "Track your application" replaces Apply and gets the focus. |
+| Dialogs (§9.7) | Below 640 px every `Modal` is a sheet from the bottom. Its header can be dragged down to close it and gives a little when pulled up (`utils/sheetDrag.js`). Escape and the buttons still work. On a phone a text field is not focused at once, so the keyboard stays closed. |
+| Recommendations (§8.6) | Only the best match is open and has a filled button. Other cards show the strongest reason and grow in place ("Skills and reasons"). |
+| Save | Shows its result at once, goes back if the server refuses, and confirms with a pulse. The ☆/★ characters are now an icon. |
+| Icons and numbers | Save, theme, password and menu icons cross-fade with a blur (`IconSwap`). Match scores, the result count and completeness roll like a counter (`RollingNumber`); the real text stays in the page for screen readers. Score bars are uncovered by a mask. |
+| Corners and glass | Cards, dialogs and the action bar use `corner-shape: squircle` where the browser has it. Floating bars are solid for people who ask for less transparency. |
+| Opening a page | Signed-in pages now open at the top, as the public ones did. A changed filter keeps its place. |
+| Not added | Vibration on the website (no iPhone browser has it) and results while typing in Search (every pause would be a request; the app does this). |
+
 ### 10.3 Requirement → design coverage
 
 | Requirement group | Design sections |

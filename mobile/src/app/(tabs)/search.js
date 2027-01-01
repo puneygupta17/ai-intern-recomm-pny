@@ -8,7 +8,7 @@ import { ScrollView, View } from 'react-native'
 
 import api from '../../api/client'
 import { ListingCard } from '../../components/internships'
-import { animateLayout } from '../../components/motion'
+import { animateLayout, Roll } from '../../components/motion'
 import Select from '../../components/Select'
 import SkillSearch from '../../components/SkillSearch'
 import { Button, Card, Chip, ErrorAlert, Field, LoadError, Message, PageTitle, Placeholder, Row, Screen, Txt } from '../../components/ui'
@@ -162,7 +162,9 @@ export default function Search() {
       {!data && (error ? <LoadError error={error} onRetry={reload} /> : <Placeholder />)}
       {data && (
         <>
-          <Txt size="small" colour="muted" accessibilityLiveRegion="polite">{`${results}${field ? ` in ${field}` : ''}`}</Txt>
+          <Roll value={data.total}>
+            {(total) => <Txt size="small" colour="muted" accessibilityLiveRegion="polite">{`${total} result${total === 1 ? '' : 's'}${field ? ` in ${field}` : ''}`}</Txt>}
+          </Roll>
           {data.items.length === 0 && <Message title="No internships match these filters" message={others.length ? 'Did you mean one of these?' : 'Try removing a filter or searching for something broader.'}
             action={(
               <Row style={{ justifyContent: 'center' }}>

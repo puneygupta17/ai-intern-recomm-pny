@@ -199,6 +199,9 @@ def test_recommendations_show_score_and_reasons(api, new_page, make_student):
     expect(cards.first).to_be_visible()
     percents = []
     for card in cards.all():
+        more = card.get_by_role("button", name=re.compile("^Skills and reasons"))
+        if more.count():  # only the best match is open from the start
+            more.click()
         expect(card.get_by_role("heading", name="Why this fits")).to_be_visible()
         expect(card.get_by_role("img", name=re.compile(r"^Match score \d+%"))).to_be_visible()
         percents.append(int(card.get_by_text(re.compile(r"^\d+% match$")).inner_text().split("%")[0]))
@@ -341,8 +344,9 @@ def test_apply_with_a_note_only_once(api, new_page, make_student, make_posting, 
     posting = make_posting(recruiter)
     page = new_page(student)
     page.goto(DETAIL.format(posting["id"]))
-    page.get_by_label("Cover note (optional)").fill("I would like to learn from your team.")
     page.get_by_role("button", name="Apply", exact=True).click()
+    page.get_by_label("Cover note (optional)").fill("I would like to learn from your team.")
+    page.get_by_role("button", name="Send application").click()
     expect(page.get_by_text("Application sent.")).to_be_visible()
     (application,) = applications(api, student)
     assert (application["internship"]["id"], application["status"]) == (posting["id"], "applied")
@@ -356,7 +360,8 @@ def test_apply_with_a_note_only_once(api, new_page, make_student, make_posting, 
     # A second application is blocked on the page and by the API
     page.goto(DETAIL.format(posting["id"]))
     expect(page.get_by_text("You have applied.")).to_be_visible()
-    expect(page.get_by_role("button", name="Apply", exact=True)).to_be_disabled()
+    expect(page.get_by_role("link", name="Track your application")).to_be_visible()
+    expect(page.get_by_role("button", name="Apply", exact=True)).to_have_count(0)
     again = api.post(f"/internships/{posting['id']}/applications", headers=student.headers, json={})
     assert again.status_code == 409, again.text
     assert len(applications(api, student)) == 1

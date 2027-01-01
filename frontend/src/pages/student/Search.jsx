@@ -6,9 +6,11 @@ import api from '../../api/client.js'
 import Alert from '../../components/Alert.jsx'
 import EmptyState from '../../components/EmptyState.jsx'
 import ErrorState from '../../components/ErrorState.jsx'
+import Icon from '../../components/Icon.jsx'
 import ListingCard from '../../components/ListingCard.jsx'
 import LoadingState from '../../components/LoadingState.jsx'
 import Pagination from '../../components/Pagination.jsx'
+import RollingNumber from '../../components/RollingNumber.jsx'
 import SkillPicker from '../../components/SkillPicker.jsx'
 import { useApi } from '../../hooks/useApi.js'
 import { useMetaOptions } from '../../hooks/useMetaOptions.js'
@@ -88,7 +90,7 @@ export default function Search() {
         <aside aria-label="Filters">
           <button type="button" className="btn-secondary w-full lg:hidden" aria-expanded={filtersOpen} aria-controls="filter-panel"
             onClick={() => setFiltersOpen(!filtersOpen)}>
-            Filters{activeFilters > 0 && ` (${activeFilters} active)`} <span aria-hidden="true" className="text-xl leading-none">{filtersOpen ? '▴' : '▾'}</span>
+            Filters{activeFilters > 0 && ` (${activeFilters} active)`} <Icon name="chevron" className={`h-4 w-4 transition-transform duration-300 ${filtersOpen ? 'rotate-180' : ''}`} />
           </button>
           <div id="filter-panel" className={`card h-fit space-y-4 max-lg:mt-3 ${filtersOpen ? '' : 'max-lg:hidden'}`}>
             <h2 className="font-semibold max-lg:hidden">Filters</h2>
@@ -157,7 +159,7 @@ export default function Search() {
         <section aria-labelledby="results" aria-busy={loading}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <h2 id="results" className="text-sm text-slate-600" aria-live="polite">
-              {data ? `${data.total} result${data.total === 1 ? '' : 's'}` : ' '}
+              {data ? <RollingNumber text={`${data.total} result${data.total === 1 ? '' : 's'}`} /> : ' '}
             </h2>
             <div className="flex items-center gap-2">
               <label htmlFor="sort" className="text-sm text-slate-600">Sort</label>

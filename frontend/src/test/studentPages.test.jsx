@@ -54,8 +54,8 @@ describe('Recommendations (FR-S-08)', () => {
     routeGets(api, { '/students/me/recommendations': recs({ items: [recommendation()] }) })
     api.put.mockResolvedValue({ data: null })
     renderPage(<Recommendations />, { user: users.student })
-    await userEvent.click(await screen.findByRole('button', { name: '☆ Save' }))
-    expect(await screen.findByRole('button', { name: '★ Saved' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true')
     expect(api.put).toHaveBeenCalledWith('/internships/7/save', null, { params: { source: 'recommendation' } })
   })
 
@@ -219,12 +219,27 @@ describe('InternshipDetail (FR-S-09, FR-S-14)', () => {
     renderPage(<InternshipDetail />, { user: users.student, route: '/student/internships/7?source=recommendation', path: '/student/internships/:id' })
     expect(await screen.findByRole('list', { name: 'Required skills you are missing' })).toHaveTextContent('SQL')
     expect(screen.getByRole('table', { name: 'Score breakdown' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    expect(api.post).not.toHaveBeenCalled() // the first click only opens the dialog
     await userEvent.type(screen.getByLabelText('Cover note (optional)'), 'I like APIs.')
     expect(screen.getByText('12/1000')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Send application' }))
     expect(await screen.findByText(/Application sent/)).toBeInTheDocument()
     expect(api.post).toHaveBeenCalledWith('/internships/7/applications', { cover_note: 'I like APIs.' }, { params: { source: 'recommendation' } })
-    expect(screen.getByRole('button', { name: 'Apply' })).toBeDisabled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Track your application' })).toHaveFocus()
+  })
+
+  it('keeps the dialog and the note when sending fails', async () => {
+    routeGets(api, { '/internships/7/skill-gap': gap, '/internships/7': detail() })
+    api.post.mockRejectedValue({ status: 500, code: 'X', message: 'Could not send.' })
+    renderPage(<InternshipDetail />, { user: users.student, route: '/student/internships/7', path: '/student/internships/:id' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Apply' }))
+    await userEvent.type(screen.getByLabelText('Cover note (optional)'), 'Hi')
+    await userEvent.click(screen.getByRole('button', { name: 'Send application' }))
+    expect(within(screen.getByRole('dialog')).getByRole('alert')).toHaveTextContent('Could not send.')
+    expect(screen.getByLabelText('Cover note (optional)')).toHaveValue('Hi')
   })
 
   it('shows a not-found page for an unknown or unpublished internship', async () => {

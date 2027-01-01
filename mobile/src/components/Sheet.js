@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { Animated, Keyboard, KeyboardAvoidingView, Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { tick } from '../haptics'
 import { useTheme } from '../theme'
 import { motionReduced, rubberBand } from './motion'
 import { Button, Txt } from './ui'
@@ -40,7 +41,11 @@ function Panel({ title, onClose, locked, children }) {
     onStartShouldSetPanResponder: () => true, // the Close button is above this view and is asked first
     onMoveShouldSetPanResponder: (_event, { dx, dy }) => Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx),
     onPanResponderMove: (_event, { dy }) => y.setValue(dy > 0 && !locked ? dy : Math.sign(dy) * rubberBand(Math.abs(dy))),
-    onPanResponderRelease: (_event, { dy, vy }) => (!locked && (dy > CLOSE_AT || (dy > 0 && vy > 0.8)) ? onClose() : settle()),
+    onPanResponderRelease: (_event, { dy, vy }) => {
+      if (locked || !(dy > CLOSE_AT || (dy > 0 && vy > 0.8))) return settle()
+      tick()
+      onClose()
+    },
     onPanResponderTerminate: settle,
   })
 

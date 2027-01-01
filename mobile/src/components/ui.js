@@ -38,7 +38,7 @@ export function Screen({ children, onRefresh, refreshing = false, gap = 16, foot
 export const PageTitle = ({ title, note, region }) => (
   <View style={{ gap: 4, paddingVertical: 8 }}>
     <Txt size="title">{title}</Txt>
-    {note && <Txt colour="muted">{note}</Txt>}
+    {typeof note === 'string' ? <Txt colour="muted">{note}</Txt> : note}
     {region && <Row style={{ paddingTop: 4 }}><Chip tone="tint" text="Internships in India only" /></Row>}
   </View>
 )

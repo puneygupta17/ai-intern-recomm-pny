@@ -10,6 +10,8 @@ jest.mock('expo-secure-store', () => {
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default)
 
+jest.mock('expo-haptics', () => ({ AndroidHaptics: { Context_Click: 'context-click', Confirm: 'confirm', Reject: 'reject' }, performAndroidHapticsAsync: jest.fn(async () => {}) }))
+
 jest.mock('expo-file-system', () => ({
   Paths: { cache: 'file:///cache' },
   File: jest.fn(function () { this.delete = jest.fn() }),

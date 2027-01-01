@@ -2,7 +2,7 @@
  * Small movements that explain a change. Each one has a still version for phones set to reduce motion.
  * Only React Native's own Animated and LayoutAnimation are used.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { AccessibilityInfo, Animated, Easing, LayoutAnimation, StyleSheet, View } from 'react-native'
 
 let reduced = false
@@ -65,6 +65,38 @@ export function Reveal({ children }) {
       <Animated.View style={[{ overflow: 'hidden', opacity: width ? 1 : 0 }, slide(-width)]}>
         <Animated.View style={slide(width)}>{children}</Animated.View>
       </Animated.View>
+    </View>
+  )
+}
+
+/**
+ * A number that rolls when it changes, like a counter: a larger one comes from below, a smaller one from above.
+ * `children(value)` draws it, so the text stays one normal text for screen readers.
+ */
+export function Roll({ value, children }) {
+  const [shown, setShown] = useState({ now: value, before: null })
+  const [step] = useState(() => new Animated.Value(1)) // 0: the old number is in place; 1: the new one is
+  const [height, setHeight] = useState(0)
+  if (value !== shown.now) setShown({ now: value, before: reduced ? null : shown.now })
+  const { now, before } = shown
+
+  // Before the first drawing of the new number, or it would be seen in place for a moment
+  useLayoutEffect(() => {
+    if (before == null) return
+    step.setValue(0)
+    const roll = Animated.timing(step, { toValue: 1, duration: 320, easing: Easing.out(Easing.cubic), useNativeDriver: true })
+    roll.start(({ finished }) => { if (finished) setShown((s) => ({ ...s, before: null })) })
+    return () => roll.stop()
+  }, [now, before, step])
+
+  const up = before == null || now >= before ? 1 : -1
+  const move = (from, to) => ({ transform: [{ translateY: step.interpolate({ inputRange: [0, 1], outputRange: [from * height * up, to * height * up] }) }] })
+  return (
+    <View style={{ overflow: 'hidden' }} onLayout={(event) => setHeight(event.nativeEvent.layout.height)}>
+      <Animated.View style={move(1, 0)}>{children(now)}</Animated.View>
+      {before != null && (
+        <Animated.View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, move(0, -1)]}>{children(before)}</Animated.View>
+      )}
     </View>
   )
 }

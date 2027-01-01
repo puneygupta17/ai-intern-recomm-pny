@@ -5,7 +5,7 @@ import InternshipMeta from './InternshipMeta.jsx'
 import SaveButton from './SaveButton.jsx'
 import SkillChips from './SkillChips.jsx'
 
-export default function ListingCard({ listing, source, onToggleSave, busy }) {
+export default function ListingCard({ listing, source, onToggleSave }) {
   const { eligibility } = listing
   return (
     <article className="card card-hover" aria-labelledby={`listing-${listing.id}`}>
@@ -22,7 +22,7 @@ export default function ListingCard({ listing, source, onToggleSave, busy }) {
           <InternshipMeta internship={listing} />
         </div>
         <div className="flex gap-2">
-          <SaveButton saved={listing.saved} disabled={busy} onToggle={() => onToggleSave(listing)} />
+          <SaveButton saved={listing.saved} onToggle={() => onToggleSave(listing)} />
           <Link to={`/student/internships/${listing.id}?source=${source}`} className="btn-primary">
             View
           </Link>

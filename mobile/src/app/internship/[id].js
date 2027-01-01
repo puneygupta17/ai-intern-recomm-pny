@@ -13,6 +13,7 @@ import { Meta, SaveButton, ScoreBar, Skills, StipendFact } from '../../component
 import { Pulse } from '../../components/motion'
 import Sheet from '../../components/Sheet'
 import { Alert, Button, Card, ErrorAlert, Field, IconTile, LoadError, Loading, Message, Screen, Txt } from '../../components/ui'
+import { refused as refusedTouch, success } from '../../haptics'
 import { useApi } from '../../hooks/useApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
 import { addRecent, removeRecent } from '../../recent'
@@ -86,9 +87,11 @@ export default function InternshipDetail() {
       const { data: application } = await api.post(`/internships/${i.id}/applications`, { cover_note: note.trim() || null }, { params: { source } })
       setData((d) => ({ ...d, applied: true, application_id: application.id,
         eligibility: { eligible: false, reasons: [{ rule: 'APPLIED', message: 'You have already applied.' }] } }))
+      success()
       setApplied(true)
       setWriting(false)
     } catch (err) {
+      refusedTouch()
       setActionError(err)
       // Refused, not merely unsent: stop offering Apply and ask what has changed.
       if ([403, 404, 409].includes(err.status)) {

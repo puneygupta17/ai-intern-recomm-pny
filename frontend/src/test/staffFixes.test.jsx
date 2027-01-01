@@ -78,7 +78,7 @@ describe('Double clicks (M23, M25)', () => {
     const onToggleSave = vi.fn(never)
     const listing = { ...internshipSummary(), saved: false, applied: false, eligibility: { eligible: true, reasons: [] } }
     renderPage(<ListingCard listing={listing} source="search" onToggleSave={onToggleSave} />)
-    await userEvent.dblClick(screen.getByRole('button', { name: '☆ Save' }))
+    await userEvent.dblClick(screen.getByRole('button', { name: 'Save' }))
     expect(onToggleSave).toHaveBeenCalledTimes(1)
   })
 

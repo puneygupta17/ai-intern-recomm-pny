@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 
+import { tick } from '../haptics'
 import { useTheme } from '../theme'
 import { formatDate, label, location, money, months } from '../utils/format'
 import { boardUrl, isImported, sourceName } from '../utils/sources'
@@ -91,7 +92,7 @@ export const Score = ({ percent, size = 'heading' }) => (
 )
 
 export const SaveButton = ({ saved, title, onPress }) =>
-  <IconButton icon="bookmark" on={Boolean(saved)} text={saved ? 'Saved' : 'Save'} label={saved ? `Saved. Unsave ${title}` : `Save ${title}`} onPress={onPress} />
+  <IconButton icon="bookmark" on={Boolean(saved)} text={saved ? 'Saved' : 'Save'} label={saved ? `Saved. Unsave ${title}` : `Save ${title}`} onPress={() => { tick(); onPress() }} />
 
 /**
  * `best` marks the top match: a larger score, the only filled button of the list, and its details open from the start.

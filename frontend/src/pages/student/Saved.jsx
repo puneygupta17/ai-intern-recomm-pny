@@ -16,7 +16,7 @@ import { scrollToTop } from '../../utils/scroll.js'
 export default function Saved() {
   const [page, setPage] = useState(1)
   const [actionError, setActionError] = useState(null)
-  const { data, error, loading, reload } = useApi(
+  const { data, error, loading, reload, setData } = useApi(
     (signal) => api.get('/students/me/saved', { params: { page, size: 10 }, signal }).then((r) => r.data), [page])
 
   async function onToggleSave(listing) {
@@ -24,7 +24,10 @@ export default function Saved() {
     try {
       await setSaved(listing.id, false, 'saved')
       if (page > 1 && data.items.length === 1) setPage(page - 1) // that was the last one on this page
-      else reload()
+      else {
+        setData((d) => ({ ...d, items: d.items.map((x) => (x.id === listing.id ? { ...x, saved: false } : x)) }))
+        reload()
+      }
     } catch (err) {
       setActionError(err)
     }

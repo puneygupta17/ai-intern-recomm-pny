@@ -95,9 +95,9 @@ export default function Recommendations() {
         )
       ) : (
         <ul className="space-y-4">
-          {data.items.map((item) => (
+          {data.items.map((item, n) => (
             <li key={item.internship.id}>
-              <RecommendationCard item={item} busy={busy.has(item.internship.id)} onToggleSave={onToggleSave} onDismiss={onDismiss} />
+              <RecommendationCard item={item} best={n === 0} busy={busy.has(item.internship.id)} onToggleSave={onToggleSave} onDismiss={onDismiss} />
             </li>
           ))}
         </ul>

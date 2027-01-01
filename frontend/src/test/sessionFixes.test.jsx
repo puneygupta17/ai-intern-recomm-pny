@@ -167,10 +167,10 @@ describe('saving', () => {
     let finish
     api.put.mockReturnValue(new Promise((resolve) => { finish = resolve }))
     renderPage(<Search />, student)
-    await userEvent.dblClick(await screen.findByRole('button', { name: '☆ Save' }))
+    await userEvent.dblClick(await screen.findByRole('button', { name: 'Save' }))
     expect(api.put).toHaveBeenCalledOnce()
     await act(async () => finish({}))
-    expect(screen.getByRole('button', { name: '★ Saved' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Saved' })).toBeEnabled()
   })
 
   it('keeps one card busy when another card finishes (L48)', async () => {
@@ -182,12 +182,15 @@ describe('saving', () => {
     const finish = []
     api.put.mockImplementation(() => new Promise((resolve) => finish.push(resolve)))
     renderPage(<Recommendations />, student)
-    const [first, second] = await screen.findAllByRole('button', { name: '☆ Save' })
+    const [first, second] = await screen.findAllByRole('button', { name: 'Save' })
     await userEvent.click(first)
     await userEvent.click(second)
     await act(async () => finish[1]({}))
-    expect(first).toBeDisabled()
-    expect(second).toBeEnabled()
+    // Save shows its result at once; "Not interested" waits for the request of its own card
+    expect(first).toHaveTextContent('Saved')
+    const [firstHide, secondHide] = screen.getAllByRole('button', { name: 'Not interested' })
+    expect(firstHide).toBeDisabled()
+    expect(secondHide).toBeEnabled()
   })
 })
 
@@ -253,7 +256,7 @@ describe('search', () => {
     searching(page([listing(1)]))
     api.put.mockRejectedValue({ status: 500, code: 'X', message: 'Could not save.' })
     renderPage(<Search />, student)
-    await userEvent.click(await screen.findByRole('button', { name: '☆ Save' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Save' }))
     expect((await screen.findByRole('alert')).parentElement).toHaveClass('sticky')
   })
 })

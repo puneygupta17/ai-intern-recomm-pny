@@ -93,7 +93,8 @@ Each part's weight is set in a configuration file. In this version the weights a
 
 Actions on each card:
 
-- **☆ Save** keeps the posting in **Saved**; click **★ Saved** to remove it.
+- **Save** keeps the posting in **Saved**; click **Saved** to remove it.
+- **Skills and reasons** opens the rest of the card. The best match, at the top, is open from the start.
 - **Not interested** removes the posting from your recommendations. It still appears in search.
 
 If you see "complete your profile", add skills or interests. If nothing is eligible, the page points you to **Search**.
@@ -110,7 +111,7 @@ Postings you are **not eligible** for are still shown, with a "Not eligible" lab
 
 The details page shows the posting (**About the role**), your eligibility, the skill gap (missing **required** and **preferred** skills), and the score breakdown.
 
-To apply, write an optional cover note (up to 1,000 characters) and click **Apply**. **Apply** is disabled when:
+**Save** and **Apply** stay at the bottom of the window. To apply, click **Apply**, write an optional cover note (up to 1,000 characters) and click **Send application**. On a phone this opens as a sheet; drag its top edge down to close it. **Apply** is not available when:
 
 - you are not eligible (the reasons are shown);
 - the posting is closed or its deadline has passed;
@@ -132,7 +133,7 @@ You can **Withdraw** only while the status is *applied* or *under review*. You a
 
 ### 2.7 Saved
 
-**Saved** (*Saved internships*) lists the postings you saved. Click **★ Saved** to remove one.
+**Saved** (*Saved internships*) lists the postings you saved. Click **Saved** to remove one.
 
 ### 2.8 Deleting your account
 
