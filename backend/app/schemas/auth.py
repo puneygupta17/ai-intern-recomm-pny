@@ -47,7 +47,7 @@ class LoginIn(BaseModel):
 
 
 class TokenOut(BaseModel):
-    access_token: str
+    access_token: str | None  # null for the website, which gets it in an HttpOnly cookie instead
     token_type: Literal["bearer"] = "bearer"
     expires_in: int
     user: UserOut

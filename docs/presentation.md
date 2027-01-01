@@ -291,8 +291,8 @@ It meets its target with 1,000 internships on a laptop. I did not test many simu
 **26. How are passwords and sessions protected?**
 Passwords are hashed with argon2id, which is slow and memory-hard. Sessions are signed tokens valid for 60 minutes, and a password reset ends earlier ones. Five failed logins within 15 minutes block further attempts for that email.
 
-**27. Why is the token in `localStorage`? Isn't that a risk?**
-Yes. A script injected into the page could read it. I accepted this for simplicity and reduced the risk with React's escaping, a Content Security Policy and short sessions. An HttpOnly cookie with CSRF protection is the planned improvement.
+**27. Where does the website keep the login token, and why?**
+In an HttpOnly cookie, so a script injected into the page cannot read it. The first version used `localStorage`, which scripts can read. Browsers send cookies by themselves, so the server also requires a custom header that other websites cannot add, and the cookie is `SameSite=Strict`. Together these prevent cross-site request forgery.
 
 **28. Why return 404 instead of 403 for another person's data?**
 A 403 would confirm that the item exists. A wrong role gets 403; another owner's resource gets 404.

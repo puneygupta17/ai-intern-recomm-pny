@@ -13,8 +13,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import Settings, get_settings
+from app.core.cookies import CLIENT_HEADER
+from app.core.deps import client_ip
 from app.core.errors import install_error_handlers
-from app.core.limits import BodyLimitMiddleware, InFlightLimitMiddleware
+from app.core.limits import BodyLimitMiddleware, InFlightLimitMiddleware, RateLimitMiddleware
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.security import LoginThrottle
 from app.core.spa import SpaFiles, SpaHeadersMiddleware
@@ -49,15 +51,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     install_error_handlers(app)
 
-    # Middleware added later runs earlier: request ID, then CORS, headers, body size, and last the queue
+    # Middleware added later runs earlier: request ID, then CORS, headers, requests per address, body size, and last
+    # the queue
     app.add_middleware(InFlightLimitMiddleware, limit=MAX_DB_REQUESTS, prefix=API_PREFIX + "/")
     app.add_middleware(BodyLimitMiddleware, upload_paths=(API_PREFIX + "/students/me/resume",),
                        max_upload_body=settings.max_upload_mb * 1024 * 1024 + MULTIPART_OVERHEAD,
                        max_upload_mb=settings.max_upload_mb)
+    if settings.rate_limit_per_minute:
+        app.add_middleware(RateLimitMiddleware, limit=settings.rate_limit_per_minute, prefix=API_PREFIX + "/",
+                           address_of=client_ip)
     if settings.frontend_dist:  # no nginx in front, so the API adds the security headers itself
         app.add_middleware(SpaHeadersMiddleware, prefixes=(API_PREFIX + "/", "/openapi.json"))
-    app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=False,
-                       allow_methods=["*"], allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
+                       allow_methods=["*"],
+                       allow_headers=["Authorization", "Content-Type", "X-Request-ID", CLIENT_HEADER],
                        expose_headers=["X-Request-ID"])
     app.add_middleware(RequestContextMiddleware)  # added last, so it runs first and every log line has the ID
 

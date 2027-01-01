@@ -1,7 +1,7 @@
-/** The Axios client: bearer token, error mapping (design §6.2) and the 401 logout hook. */
+/** The Axios client: login cookie, error mapping (design §6.2) and the 401 logout hook. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import api, { setUnauthorizedHandler, toApiError, TOKEN_KEY } from '../api/client.js'
+import api, { setUnauthorizedHandler, toApiError, SESSION_KEY } from '../api/client.js'
 
 const respondWith = (status, data) => (config) =>
   status < 400
@@ -33,15 +33,17 @@ describe('toApiError', () => {
 })
 
 describe('interceptors', () => {
-  it('sends the stored token as a bearer header', async () => {
-    localStorage.setItem(TOKEN_KEY, 'abc.def.ghi')
+  it('sends the login cookie with the header the server requires, and no token of its own', async () => {
+    localStorage.setItem(SESSION_KEY, 'some-session')
     let seen
     api.defaults.adapter = (config) => {
-      seen = config.headers.Authorization
+      seen = config
       return respondWith(200, {})(config)
     }
     await api.get('/auth/me')
-    expect(seen).toBe('Bearer abc.def.ghi')
+    expect(seen.withCredentials).toBe(true)
+    expect(seen.headers['X-Client']).toBe('web')
+    expect(seen.headers.Authorization).toBeUndefined()
   })
 
   it('rejects with the mapped error and reports a 401 so the app logs out', async () => {

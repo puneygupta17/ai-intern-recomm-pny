@@ -12,6 +12,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.core.clock import today
+from app.core.cookies import session_token
 from app.core.errors import Forbidden, Unauthenticated
 from app.core.security import LoginThrottle, decode_access_token
 from app.db.session import get_db
@@ -59,11 +60,15 @@ def get_today() -> date:
     return today()
 
 
-def get_current_user(db: DB, creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]) -> User:
-    """Re-reads the user on every request, so a deactivated account is rejected at once (FR-A-04)."""
-    if creds is None:
+def get_current_user(request: Request, db: DB,
+                     creds: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)]) -> User:
+    """The token comes from the Authorization header (mobile app) or the login cookie (website).
+
+    Re-reads the user on every request, so a deactivated account is rejected at once (FR-A-04)."""
+    token = creds.credentials if creds else session_token(request)
+    if not token:
         raise Unauthenticated("Please log in.")
-    claims = decode_access_token(creds.credentials)
+    claims = decode_access_token(token)
     if claims is None:
         raise Unauthenticated("Your session is invalid or has expired. Please log in again.")
     try:

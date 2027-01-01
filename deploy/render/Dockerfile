@@ -33,10 +33,12 @@ RUN pip install --no-deps -e ml -e backend \
 COPY --from=web /app/frontend/dist /app/site
 
 USER app
+# CORS_ORIGINS: the site and the API share one address, so no other website is allowed to call the API.
 # MALLOC_ARENA_MAX and the thread limits keep memory low on a small, single-CPU machine
 ENV EMBEDDER=tfidf \
     FRONTEND_DIST=/app/site \
     MAIL_OUTBOX_DIR=/data/outbox \
+    CORS_ORIGINS=[] \
     MALLOC_ARENA_MAX=2 \
     OMP_NUM_THREADS=1 \
     OPENBLAS_NUM_THREADS=1

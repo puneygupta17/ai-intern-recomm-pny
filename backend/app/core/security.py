@@ -67,6 +67,7 @@ EMAIL_CEILING_FACTOR = 10  # failures for one account from all addresses togethe
 IP_MAX_FAILURES = 30  # failed logins from one address, over all accounts
 REGISTER_PER_IP = 30
 FORGOT_PER_IP = 10
+RESUMES_PER_USER = 20  # reading a PDF is the most expensive request, and they are read one at a time
 MAX_TRACKED_KEYS = 10_000  # the oldest counter is dropped beyond this, so memory stays bounded
 
 
@@ -159,6 +160,6 @@ class LoginThrottle:
             for key in [k for k in self._events if k[0] in ("pair", "email") and k[1] == email]:
                 del self._events[key]
 
-    def allow(self, action: str, ip: str, limit: int) -> bool:
-        """At most `limit` requests of one kind from one address per window."""
-        return not ip or self._take([((action, ip), limit)])
+    def allow(self, action: str, who: str, limit: int) -> bool:
+        """At most `limit` requests of one kind from one address or user per window."""
+        return not who or self._take([((action, who), limit)])

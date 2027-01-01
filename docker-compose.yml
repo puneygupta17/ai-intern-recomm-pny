@@ -32,6 +32,7 @@ services:
       CLIENT_IP_HEADER: x-forwarded-for
       JWT_ALGORITHM: ${JWT_ALGORITHM:-HS256}
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-600}
       REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-60}
       MIN_ANDROID_BUILD: ${MIN_ANDROID_BUILD:-1}
       # nginx also limits the request size (client_max_body_size in frontend/nginx.conf)

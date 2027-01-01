@@ -1,19 +1,33 @@
 /**
- * The one Axios instance (design §9.7): base URL from VITE_API_BASE_URL, adds the bearer token,
+ * The one Axios instance (design §9.7): base URL from VITE_API_BASE_URL, sends the login cookie,
  * turns every failure into { status, code, message, details }, and reports a 401 so the app can log out.
  */
 import axios from 'axios'
 
-export const TOKEN_KEY = 'irs.token'
+/**
+ * The login token is in an HttpOnly cookie, which scripts cannot read (design §9.1). This key only records that
+ * there is a session, with a new value for each login, so that every tab notices a login, logout or switch.
+ */
+export const SESSION_KEY = 'irs.session'
+/** The user logged out, but the server has not yet confirmed that the cookie is gone. */
+export const LOGOUT_PENDING = 'logout-pending'
+
+export function hasSession() {
+  const session = localStorage.getItem(SESSION_KEY)
+  return Boolean(session) && session !== LOGOUT_PENDING
+}
+
+localStorage.removeItem('irs.token') // earlier versions kept the token itself here
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1',
   timeout: 30000,
+  withCredentials: true, // in development the API is on another port
+  headers: { 'X-Client': 'web' }, // without it the server ignores the cookie (protection against CSRF)
 })
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem(TOKEN_KEY)
-  if (token) config.headers.Authorization = `Bearer ${token}`
+  config.session = localStorage.getItem(SESSION_KEY)
   return config
 })
 
@@ -51,15 +65,14 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const apiError = toApiError(error)
-    // A late answer to a request made with an earlier token says nothing about the current session.
-    const sent = error?.config?.headers?.Authorization
-    const current = !sent || sent === `Bearer ${localStorage.getItem(TOKEN_KEY)}`
+    // A late answer to a request made in an earlier session says nothing about the current session.
+    const current = !error?.config || error.config.session === localStorage.getItem(SESSION_KEY)
     if (current && endsSession(apiError)) unauthorizedHandler(apiError)
     return Promise.reject(apiError)
   },
 )
 
-/** Download a file from an authorised endpoint (the token must be sent, so a plain link won't do). */
+/** Download a file from an authorised endpoint (it needs the X-Client header, so a plain link won't do). */
 export async function downloadFile(path, filename) {
   const response = await api.get(path, { responseType: 'blob' })
   const url = URL.createObjectURL(response.data)

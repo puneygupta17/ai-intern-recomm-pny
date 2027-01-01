@@ -5,8 +5,10 @@ from typing import Literal
 from fastapi import APIRouter, File, Query, Response, UploadFile
 
 from app.core.config import get_settings
-from app.core.deps import DB, Engine, Student, Today
+from app.core.deps import DB, Engine, Student, Throttle, Today
 from app.core.downloads import pdf_download
+from app.core.errors import RateLimited
+from app.core.security import RESUMES_PER_USER
 from app.schemas.application import ApplicationOut
 from app.schemas.auth import PasswordIn
 from app.schemas.common import Page, Paging
@@ -44,7 +46,9 @@ def put_preferences(data: PreferencesIn, user: Student, db: DB):
 
 # ----------------------------------------------------------------------------- resume
 @router.post("/resume", status_code=201, response_model=ResumeUploadOut)
-def upload_resume(user: Student, db: DB, engine: Engine, file: UploadFile = File(...)):
+def upload_resume(user: Student, db: DB, engine: Engine, throttle: Throttle, file: UploadFile = File(...)):
+    if not throttle.allow("resume", str(user.id), RESUMES_PER_USER):
+        raise RateLimited("Too many resume uploads. Please wait 15 minutes and try again.")
     max_bytes = get_settings().max_upload_mb * 1024 * 1024
     return resume_service.upload(db, user, engine.matcher, file.filename, file.content_type, file.file, max_bytes)
 
