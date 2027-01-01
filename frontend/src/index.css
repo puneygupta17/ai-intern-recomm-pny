@@ -148,7 +148,11 @@
   ::selection { background: var(--color-indigo-200); }
   /* Touch screens: iOS zooms the page when a field with text under 16 px gets focus */
   @media (pointer: coarse) { input, select, textarea { font-size: 1rem !important; } }
-  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
+  /* Keyboard focus must not stop underneath the action bar */
+  html:has(.action-bar) { scroll-padding-bottom: 7rem; }
+  /* Some people cannot read text on glass: give the floating bars a solid background */
+  @media (prefers-reduced-transparency: reduce) { .action-bar, header.sticky { background-color: var(--color-surface) !important; } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; } }
 }
 
 @utility btn {
@@ -188,20 +192,80 @@
 /* Edge draws its own eye; PasswordInput has one for every browser */
 input::-ms-reveal { display: none; }
 @utility label { @apply mb-1.5 block text-sm font-medium text-slate-900; }
-@utility card { @apply rounded-xl bg-surface p-6 shadow-card sm:p-7; }
+@utility card { @apply continuous rounded-xl bg-surface p-6 shadow-card sm:p-7; }
 @utility card-hover { @apply transition duration-300 hover:-translate-y-0.5 hover:shadow-lift; }
 /* Outline for flat panels; only visible in dark mode, where the background alone does not separate them */
 @utility dark-edge { box-shadow: var(--edge-shadow); }
 @utility hero-glow { background-image: var(--hero-glow); }
 /* Heading band of the example card on the home page. Fixed blues: white text passes 4.5:1 in both themes. */
 @utility summary-head { background-image: linear-gradient(120deg, #00458a, #0066cc 60%, #0071e3); }
-/* Score and progress bars grow from the left when they first appear */
+/* Score and progress bars are uncovered from the left by a mask: the bar itself keeps its shape (and its glow, hence -1rem) */
 @utility bar-fill {
-  transform-origin: left;
   animation: bar-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   box-shadow: var(--bar-glow);
 }
-@keyframes bar-grow { from { transform: scaleX(0); } }
+@keyframes bar-grow { from { clip-path: inset(-1rem 100% -1rem -1rem); } to { clip-path: inset(-1rem); } }
+
+/* --- Interaction patterns (design §10.2). Every movement is off with reduced motion or paused effects. --- */
+/* Corners that curve gradually instead of starting abruptly; browsers without corner-shape keep round ones */
+@utility continuous { corner-shape: squircle; }
+/* Confirms an action that turned something on */
+@utility pulse-once { display: inline-grid; animation: pulse-once 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes pulse-once { 35% { scale: 1.28; } }
+/* IconSwap: both icons lie in one grid cell */
+@utility icon-swap {
+  display: inline-grid;
+  & > span { grid-area: 1 / 1; transition: opacity 0.2s, filter 0.2s, scale 0.2s; }
+  &[data-on="true"] > :first-child, &[data-on="false"] > :last-child { opacity: 0; filter: blur(4px); scale: 0.7; }
+}
+/* RollingNumber: ::after holds the real digit (invisible: it gives the width and baseline), ::before is the strip 0–9 */
+@utility rolling-char { &::after { content: attr(data-char); white-space: pre; } }
+@utility rolling-digit {
+  position: relative;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  line-height: round(up, 1lh, 1px); /* whole pixels, or the lower digits of the strip drift off the line */
+  clip-path: inset(0);
+  &::after { content: attr(data-char); visibility: hidden; }
+  &::before {
+    content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+    white-space: pre;
+    position: absolute;
+    top: 0;
+    left: 0;
+    translate: 0 calc(var(--digit) * -1lh);
+    transition: translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+    @starting-style { translate: 0 0; }
+  }
+}
+/* Content that appears inside a card: the card grows to make room. Needs exactly one child. */
+@utility grow-in {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.3s ease, opacity 0.3s ease;
+  & > * { min-height: 0; overflow: hidden; }
+  @starting-style { grid-template-rows: 0fr; opacity: 0; }
+}
+/* Dialog on wide screens, sheet from the bottom on phones (Modal) */
+@utility sheet {
+  position: relative;
+  width: 100%;
+  max-width: 32rem;
+  transition: translate 0.35s cubic-bezier(0.2, 1.2, 0.4, 1);
+  animation: dialog-in 0.2s ease-out;
+  @media (width < 40rem) {
+    max-width: none;
+    animation: sheet-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    /* Covers the gap under the sheet while it is pulled up */
+    &::after { content: ""; position: absolute; inset: 100% 0 auto; height: 4rem; margin-top: -1px; background: var(--color-surface); }
+  }
+}
+@keyframes dialog-in { from { opacity: 0; scale: 0.96; } }
+@keyframes sheet-in { from { translate: 0 100%; } }
+/* Glass bar that stays at the bottom of the page, in reach of the thumb */
+@utility action-bar {
+  @apply continuous sticky bottom-3 z-10 rounded-xl border border-slate-300/70 bg-surface/80 p-3 shadow-lift backdrop-blur-xl backdrop-saturate-150 sm:bottom-5 sm:p-4;
+}
 /* Loading placeholders (LoadingState): a light band sweeps across. Still when motion is reduced or paused. */
 @utility skeleton {
   @apply rounded-md bg-slate-200;

@@ -10,6 +10,7 @@ import { homeFor, useAuth } from '../hooks/useAuth.js'
 import { lockScroll } from '../utils/scrollLock.js'
 
 import Icon from './Icon.jsx'
+import IconSwap from './IconSwap.jsx'
 import Logo from './Logo.jsx'
 import Modal from './Modal.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
@@ -62,18 +63,25 @@ function SkipLink() {
   )
 }
 
-/** A followed link opens at the top. Back/Forward and #anchors keep their own position. */
-function useScrollToTop() {
-  const { key, hash } = useLocation()
+/**
+ * A followed link opens at the top. Back/Forward and #anchors keep their own position.
+ * `everyLink` also counts a link to the page already open; without it, changing a filter does not move the page.
+ */
+function useScrollToTop(everyLink) {
+  const { key, pathname, hash } = useLocation()
   const type = useNavigationType()
+  const opened = everyLink ? key : pathname
+  const last = useRef(null)
   useLayoutEffect(() => {
+    if (last.current === opened) return // `type` alone changes too, from the first load to the first filter
+    last.current = opened
     // 'instant' overrides the smooth scrolling set on <html>.
     if (type !== 'POP' && !hash) window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [key, hash, type])
+  }, [opened, hash, type])
 }
 
 function PublicShell() {
-  useScrollToTop()
+  useScrollToTop(true)
   const [open, setOpen, menuButton] = useMenu(false)
   const link = ({ isActive }) =>
     `rounded-md px-3 py-2 pointer-coarse:py-2.5 text-base transition focus-visible:outline-2 focus-visible:outline-indigo-600 ${
@@ -96,7 +104,7 @@ function PublicShell() {
           <div className="flex items-center gap-1 lg:hidden">
             <ThemeToggle className="px-2.5" />
             <button ref={menuButton} type="button" className="btn-secondary px-3.5 py-1.5" aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen((o) => !o)}>
-              <Icon name={open ? 'close' : 'menu'} className="h-4 w-4" /> Menu
+              <IconSwap on={open} whenOff={<Icon name="menu" className="h-4 w-4" />} whenOn={<Icon name="close" className="h-4 w-4" />} /> Menu
             </button>
           </div>
         </div>
@@ -155,6 +163,7 @@ function Footer() {
 }
 
 function AppShell({ user, onLogout }) {
+  useScrollToTop(false)
   const [open, setOpen, menuButton] = useMenu(true)
   const [confirmLogout, setConfirmLogout] = useState(false)
   const links = NAV[user.role] || []

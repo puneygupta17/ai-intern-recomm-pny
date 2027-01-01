@@ -457,8 +457,9 @@ def test_full_chain_from_posting_to_shortlist(new_page, api, admin, make_recruit
     student_page.get_by_role("main").get_by_role("button", name="Search").click()
     expect(student_page.get_by_role("heading", name="1 result")).to_be_visible()
     student_page.get_by_role("link", name=title).first.click()
-    student_page.get_by_label("Cover note").fill("Please consider me.")
     student_page.get_by_role("button", name="Apply", exact=True).click()
+    student_page.get_by_label("Cover note").fill("Please consider me.")
+    student_page.get_by_role("button", name="Send application").click()
     expect(student_page.get_by_text("Application sent.")).to_be_visible()
 
     recruiter_page.reload()

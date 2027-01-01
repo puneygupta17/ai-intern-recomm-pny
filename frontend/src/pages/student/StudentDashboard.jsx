@@ -5,6 +5,7 @@ import api from '../../api/client.js'
 import EmptyState from '../../components/EmptyState.jsx'
 import ErrorState from '../../components/ErrorState.jsx'
 import LoadingState from '../../components/LoadingState.jsx'
+import RollingNumber from '../../components/RollingNumber.jsx'
 import StatusBadge from '../../components/StatusBadge.jsx'
 import { useApi } from '../../hooks/useApi.js'
 import { useAuth } from '../../hooks/useAuth.js'
@@ -50,7 +51,7 @@ export default function StudentDashboard() {
         <div className="mt-4 h-1.5 w-full rounded-full bg-slate-200" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="Profile completeness">
           <div className="bar-fill h-1.5 rounded-full bg-bar" style={{ width: `${percent}%` }} />
         </div>
-        <p className="mt-1 text-sm text-slate-600">{percent}% complete</p>
+        <p className="mt-1 text-sm text-slate-600"><RollingNumber text={`${percent}% complete`} /></p>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -70,7 +71,7 @@ export default function StudentDashboard() {
                     <span className="font-medium">{r.internship.title}</span>
                     <span className="text-slate-600"> — {r.internship.company.name}</span>
                   </Link>
-                  <span className="shrink-0 text-sm font-semibold text-indigo-800">{r.score_percent}%</span>
+                  <span className="shrink-0 text-sm font-semibold text-indigo-800"><RollingNumber text={`${r.score_percent}%`} /></span>
                 </li>
               ))}
             </ul>

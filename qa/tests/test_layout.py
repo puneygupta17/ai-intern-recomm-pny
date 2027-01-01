@@ -28,7 +28,7 @@ PAGES = {
     "student-dashboard": ("student", "/student", "main h2"),
     "recommendations": ("student", "/student/recommendations", "main article"),
     "search": ("student", "/student/internships", "main article"),
-    "internship-detail": ("student", "/student/internships/{posting}", "#cover-note"),
+    "internship-detail": ("student", "/student/internships/{posting}", "main .action-bar"),
     "saved": ("student", "/student/saved", "main article"),
     "applications": ("student", "/student/applications", TABLE),
     "profile": ("student", "/student/profile", "main form"),

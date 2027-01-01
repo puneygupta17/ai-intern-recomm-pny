@@ -1,16 +1,19 @@
 /** Shared components: score breakdown, recommendation card, skill picker, modal. */
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Link, MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import api from '../api/client.js'
+import Layout from '../components/Layout.jsx'
 import LoadingState from '../components/LoadingState.jsx'
 import Modal from '../components/Modal.jsx'
 import PasswordInput from '../components/PasswordInput.jsx'
 import RecommendationCard from '../components/RecommendationCard.jsx'
+import SaveButton from '../components/SaveButton.jsx'
 import ScoreBreakdown from '../components/ScoreBreakdown.jsx'
 import SkillPicker from '../components/SkillPicker.jsx'
+import { AuthContext } from '../context/authContext.js'
 import { page, recommendation, skill } from './fixtures.js'
 
 // vi.mock is hoisted above the imports, so the factory loads the helper itself.
@@ -38,11 +41,32 @@ describe('ScoreBreakdown', () => {
 
 describe('RecommendationCard', () => {
   it('shows the score, reasons and skills, and links with source=recommendation', () => {
-    render(<MemoryRouter><RecommendationCard item={recommendation()} onToggleSave={vi.fn()} onDismiss={vi.fn()} /></MemoryRouter>)
+    render(<MemoryRouter><RecommendationCard best item={recommendation()} onToggleSave={vi.fn()} onDismiss={vi.fn()} /></MemoryRouter>)
     expect(screen.getByText('72% match')).toBeInTheDocument()
     expect(screen.getByText('You have 1 of 2 required skills.')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Skills you are missing' })).toHaveTextContent('SQL')
     expect(screen.getByRole('link', { name: 'Backend Intern' })).toHaveAttribute('href', '/student/internships/7?source=recommendation')
+  })
+
+  it('opens only the best match; another card grows to show its details', async () => {
+    render(<MemoryRouter><RecommendationCard item={recommendation()} onToggleSave={vi.fn()} onDismiss={vi.fn()} /></MemoryRouter>)
+    expect(screen.queryByText('Best match')).toBeNull()
+    expect(screen.queryByRole('list', { name: 'Skills you are missing' })).toBeNull()
+    const more = screen.getByRole('button', { name: 'Skills and reasons for Backend Intern' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(more)
+    expect(screen.getByRole('list', { name: 'Skills you are missing' })).toHaveTextContent('SQL')
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('shows Saved at once, and goes back when the request ends without saving', async () => {
+    let finish
+    const onToggle = vi.fn(() => new Promise((resolve) => { finish = resolve }))
+    render(<SaveButton saved={false} onToggle={onToggle} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('button', { name: 'Saved' })).toHaveAttribute('aria-pressed', 'true')
+    await act(async () => finish())
+    expect(screen.getByRole('button', { name: 'Save' })).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('calls save and dismiss with the item', async () => {
@@ -95,6 +119,43 @@ describe('Modal', () => {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
+
+  describe('as a sheet on a phone', () => {
+    beforeEach(() => { window.matchMedia = () => ({ matches: true }) })
+    afterEach(() => { delete window.matchMedia })
+
+    const drag = (distance) => {
+      const onClose = vi.fn()
+      render(<Modal title="Apply" onClose={onClose}><input aria-label="Note" /></Modal>)
+      const header = screen.getByRole('heading', { name: 'Apply' }).parentElement
+      const at = (type, clientY) => fireEvent(header, Object.assign(new MouseEvent(type, { bubbles: true, clientY }), { pointerId: 1, isPrimary: true }))
+      at('pointerdown', 100)
+      at('pointermove', 100 + distance)
+      const moved = screen.getByRole('dialog').parentElement.style.translate
+      at('pointerup', 100 + distance)
+      return { onClose, moved }
+    }
+
+    it('closes when its header is dragged down', () => {
+      const { onClose, moved } = drag(150)
+      expect(moved).toBe('0px 150px')
+      expect(onClose).toHaveBeenCalledOnce()
+    })
+
+    it('gives only a little when pulled up, and stays open', () => {
+      const { onClose, moved } = drag(-480)
+      const shift = parseFloat(moved.split(' ')[1])
+      expect(shift).toBeLessThan(-20)
+      expect(shift).toBeGreaterThan(-48)
+      expect(onClose).not.toHaveBeenCalled()
+      expect(screen.getByRole('dialog').parentElement.style.translate).toBe('')
+    })
+
+    it('does not open the keyboard: the text field is not focused', () => {
+      drag(0)
+      expect(screen.getByRole('dialog')).toHaveFocus()
+    })
+  })
 })
 
 describe('LoadingState', () => {
@@ -122,5 +183,27 @@ describe('PasswordInput', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Hide password' }))
     expect(field).toHaveAttribute('type', 'password')
     expect(onSubmit).not.toHaveBeenCalled()
+  })
+})
+
+describe('Layout', () => {
+  it('opens a followed link at the top, but a changed filter keeps the place', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo')
+    render(
+      <AuthContext.Provider value={{ user: { role: 'student', full_name: 'Asha Rao' }, logout: vi.fn() }}>
+        <MemoryRouter initialEntries={['/student/internships']}>
+          <Routes><Route element={<Layout />}>
+            <Route path="/student/internships" element={<Link to="?sort=deadline">Sort</Link>} />
+            <Route path="/student/saved" element={<h1>Saved page</h1>} />
+          </Route></Routes>
+        </MemoryRouter>
+      </AuthContext.Provider>,
+    )
+    await userEvent.click(screen.getByRole('link', { name: 'Sort' }))
+    const forFilter = scrollTo.mock.calls.length
+    await userEvent.click(screen.getByRole('link', { name: 'Saved' }))
+    expect(screen.getByRole('heading', { name: 'Saved page' })).toBeInTheDocument()
+    expect(forFilter).toBe(0)
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
   })
 })

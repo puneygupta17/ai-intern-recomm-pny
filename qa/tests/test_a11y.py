@@ -80,7 +80,7 @@ def test_keyboard_student(new_page, make_student):
     page.keyboard.press("Enter")
     tab_to(page, page.get_by_role("link", name="View and apply").first)
     page.keyboard.press("Enter")
-    expect(page.get_by_label("Cover note (optional)")).to_be_visible()
+    expect(page.get_by_role("button", name="Apply", exact=True)).to_be_visible()
 
     save = page.get_by_role("button", name=re.compile("Save"))
     tab_to(page, save)
@@ -88,12 +88,15 @@ def test_keyboard_student(new_page, make_student):
     expect(save).to_have_attribute("aria-pressed", "true")
     expect(save).to_be_focused()
 
-    tab_to(page, page.get_by_label("Cover note (optional)"), key="Shift+Tab")
+    tab_to(page, page.get_by_role("button", name="Apply", exact=True), limit=2)
+    page.keyboard.press("Enter")
+    expect(page.get_by_label("Cover note (optional)")).to_be_focused()
     page.keyboard.type("I would like to learn from your team.")
-    tab_to(page, page.get_by_role("button", name="Apply", exact=True))
+    tab_to(page, page.get_by_role("button", name="Send application"), limit=2)
     page.keyboard.press("Enter")
     expect(page.get_by_text("Application sent.")).to_be_visible()
-    tab_to(page, save, key="Shift+Tab", limit=2)  # focus kept its place although Apply is now disabled
+    expect(page.get_by_role("link", name="Track your application")).to_be_focused()  # it replaced the Apply button
+    tab_to(page, save, key="Shift+Tab", limit=2)
 
     logout = page.get_by_role("button", name="Log out", exact=True)
     tab_to(page, logout, key="Shift+Tab")

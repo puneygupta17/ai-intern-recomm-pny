@@ -1,13 +1,19 @@
-/** Wireframe §8.7 (FR-S-09, FR-S-14): details, eligibility, skill gap, score breakdown, apply. */
-import { useState } from 'react'
+/**
+ * Wireframe §8.7 (FR-S-09, FR-S-14): details, eligibility, skill gap, score breakdown, apply.
+ * Save and Apply stay at the bottom of the window. Apply opens a dialog first, because an application cannot be repeated.
+ */
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import api from '../../api/client.js'
 import Alert from '../../components/Alert.jsx'
 import BoardLink from '../../components/BoardLink.jsx'
 import ErrorState from '../../components/ErrorState.jsx'
+import Icon from '../../components/Icon.jsx'
 import InternshipMeta from '../../components/InternshipMeta.jsx'
 import LoadingState from '../../components/LoadingState.jsx'
+import Modal from '../../components/Modal.jsx'
+import RollingNumber from '../../components/RollingNumber.jsx'
 import SaveButton from '../../components/SaveButton.jsx'
 import ScoreBreakdown from '../../components/ScoreBreakdown.jsx'
 import SkillChips from '../../components/SkillChips.jsx'
@@ -26,6 +32,10 @@ export default function InternshipDetail() {
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState(null)
   const [applied, setApplied] = useState(false)
+  const [writing, setWriting] = useState(false) // the dialog with the cover note is open
+  const trackLink = useRef(null)
+  // The Apply button that opened the dialog is gone now, so the focus goes to what took its place
+  useEffect(() => { if (applied) trackLink.current?.focus() }, [applied])
 
   const { data, error, loading, reload, setData } = useApi(async (signal) => {
     const [detail, gap] = await Promise.all([
@@ -79,6 +89,7 @@ export default function InternshipDetail() {
       setData((d) => ({ ...d, applied: true, application_id: application.id,
         eligibility: { eligible: false, reasons: [{ rule: 'APPLIED', message: 'You have already applied.' }] } }))
       setApplied(true)
+      setWriting(false)
     } catch (err) {
       setActionError(err)
     } finally {
@@ -103,7 +114,7 @@ export default function InternshipDetail() {
         </div>
         {e && (
           <p className="rounded-full bg-indigo-50 px-4 py-1.5 font-semibold text-indigo-800">
-            {Math.round(Object.values(e.contributions).reduce((a, b) => a + b, 0) * 100)}% match
+            <RollingNumber text={`${Math.round(Object.values(e.contributions).reduce((a, b) => a + b, 0) * 100)}% match`} />
           </p>
         )}
       </header>
@@ -113,9 +124,7 @@ export default function InternshipDetail() {
       ) : i.eligibility.eligible ? (
         <Alert kind="success">✓ You meet the eligibility requirements.</Alert>
       ) : i.applied ? (
-        <Alert kind="info">
-          ✓ You have applied. <Link to="/student/applications" className="tap-area font-medium underline">Track your application</Link>
-        </Alert>
+        <Alert kind="info">✓ You have applied.</Alert>
       ) : (
         <Alert kind="warning">
           ✗ Not eligible: {i.eligibility.reasons.map((r) => r.message).join(' ')} Applying is disabled.
@@ -181,40 +190,59 @@ export default function InternshipDetail() {
         </aside>
       </div>
 
-      <section className="card" aria-labelledby="apply-title">
-        <h2 id="apply-title" className="section-title">Apply</h2>
-        {applied && <div className="mt-2"><Alert kind="success">Application sent. You can follow it under My applications.</Alert></div>}
-        {actionError && <div className="mt-2"><Alert kind="error">{actionError.message}</Alert></div>}
-        {imported ? (
-          <div className="mt-3 space-y-3">
-            <p className="text-sm text-slate-700">
-              {onBoard
-                ? <>This internship by {i.company.name} is listed on <BoardLink source={i.source} />, a remote-job board, so you apply there.</>
-                : <>This internship is listed from {i.company.name}’s own careers site, so you apply there.</>}
-              {' '}Matching and the skill gap above still apply.
+      {imported && (
+        <section className="card" aria-labelledby="apply-title">
+          <h2 id="apply-title" className="section-title">How to apply</h2>
+          <p className="mt-2 text-sm text-slate-700">
+            {onBoard
+              ? <>This internship by {i.company.name} is listed on <BoardLink source={i.source} />, a remote-job board, so you apply there.</>
+              : <>This internship is listed from {i.company.name}’s own careers site, so you apply there.</>}
+            {' '}Matching and the skill gap above still apply.
+          </p>
+        </section>
+      )}
+
+      <section className="action-bar space-y-3" aria-label="Save or apply">
+        {actionError && !writing && <Alert kind="error">{actionError.message}</Alert>}
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {applied ? (
+            <p role="status" className="flex min-w-0 items-center gap-2 font-medium max-sm:w-full sm:mr-auto">
+              <span className="pulse-once shrink-0 rounded-full bg-green-100 p-1.5 text-green-800"><Icon name="check" className="h-4 w-4" /></span>
+              Application sent.
             </p>
-            <div className="flex flex-wrap justify-end gap-2">
-              <SaveButton saved={i.saved} onToggle={toggleSave} />
-              <a href={i.external_url} target="_blank" rel="noopener noreferrer" className="btn-primary text-center">
-                Apply on {onBoard ? sourceName(i.source) : `${i.company.name}’s site`} ↗
-              </a>
-            </div>
-          </div>
-        ) : (
-        <form onSubmit={apply} className="mt-3 space-y-3">
-          <div>
-            <label htmlFor="cover-note" className="label">Cover note (optional)</label>
-            <textarea id="cover-note" className="input" rows={4} maxLength={1000} disabled={!canApply}
-              value={note} onChange={(ev) => setNote(ev.target.value)} aria-describedby="note-count" />
-            <p id="note-count" className="mt-1 text-right text-xs text-slate-500">{note.length}/1000</p>
-          </div>
-          <div className="flex justify-end gap-2">
-            <SaveButton saved={i.saved} onToggle={toggleSave} />
-            <button type="submit" className="btn-primary" disabled={!canApply || busy}>{busy ? 'Applying…' : 'Apply'}</button>
-          </div>
-        </form>
-        )}
+          ) : (
+            <p className="mr-auto min-w-0 flex-1 truncate font-medium max-sm:hidden" aria-hidden="true">{i.title}</p>
+          )}
+          <SaveButton saved={i.saved} onToggle={toggleSave} />
+          {imported ? (
+            <a href={i.external_url} target="_blank" rel="noopener noreferrer" className="btn-primary min-w-0 text-center wrap-anywhere max-sm:flex-1">
+              Apply on {onBoard ? sourceName(i.source) : `${i.company.name}’s site`} ↗
+            </a>
+          ) : i.applied ? (
+            <Link ref={trackLink} to="/student/applications" className="btn-primary max-sm:flex-1">Track your application</Link>
+          ) : (
+            <button type="button" className="btn-primary max-sm:flex-1 sm:px-8" disabled={!canApply}
+              onClick={() => { setActionError(null); setWriting(true) }}>Apply</button>
+          )}
+        </div>
       </section>
+
+      {writing && (
+        <Modal title={`Apply to ${i.company.name}`} onClose={() => setWriting(false)}>
+          <form onSubmit={apply} className="space-y-4">
+            <p className="font-medium">{i.title}</p>
+            <div>
+              <label htmlFor="cover-note" className="label">Cover note (optional)</label>
+              <textarea id="cover-note" className="input" rows={5} maxLength={1000} readOnly={busy}
+                value={note} onChange={(ev) => setNote(ev.target.value)} aria-describedby="note-count" />
+              <p id="note-count" className="mt-1 text-right text-xs text-slate-500">{note.length}/1000</p>
+            </div>
+            <p className="text-sm text-slate-600">You can apply to an internship once, even if you withdraw later.</p>
+            {actionError && <Alert kind="error">{actionError.message}</Alert>}
+            <button type="submit" className="btn-primary btn-lg w-full" disabled={busy}>{busy ? 'Sending…' : 'Send application'}</button>
+          </form>
+        </Modal>
+      )}
     </div>
   )
 }
