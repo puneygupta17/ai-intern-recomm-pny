@@ -163,6 +163,7 @@
 }
 @utility btn-primary { @apply btn bg-indigo-600 text-white hover:bg-accent-hover active:bg-accent-active; &:hover:not(:disabled) { box-shadow: var(--button-glow); } }
 @utility btn-secondary { @apply btn bg-slate-200 text-slate-900 hover:bg-slate-300; }
+@utility btn-outline { @apply btn text-indigo-700 inset-ring inset-ring-indigo-600 hover:bg-indigo-50; }
 @utility btn-danger { @apply btn bg-red-600 text-white hover:bg-danger-hover; }
 @utility btn-link { @apply btn rounded-md px-0 py-0 text-indigo-700 underline-offset-4 hover:underline; }
 /* A small link or icon button that must stay small: the area that reacts to a finger grows, the look does not */

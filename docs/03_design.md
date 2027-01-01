@@ -2136,7 +2136,7 @@ Replaces decision D14 and the "Token storage in the SPA" row of §9.1. The Andro
 |---|---|
 | Internship page (§8.7) | Save and Apply are in a glass bar that stays at the bottom of the window (`action-bar`). Apply opens a dialog with the cover note and "Send application", because an application cannot be repeated. Afterwards "Track your application" replaces Apply and gets the focus. |
 | Dialogs (§9.7) | Below 640 px every `Modal` is a sheet from the bottom. Its header can be dragged down to close it and gives a little when pulled up (`utils/sheetDrag.js`). Escape and the buttons still work. On a phone a text field is not focused at once, so the keyboard stays closed. |
-| Recommendations (§8.6) | Only the best match is open and has a filled button. Other cards show the strongest reason and grow in place ("Skills and reasons"). |
+| Recommendations (§8.6) | Only the best match is open and has a filled button; "View and apply" on the other cards is outlined in blue (`btn-outline`), so it does not look disabled. Other cards show the strongest reason and grow in place ("Skills and reasons"). |
 | Save | Shows its result at once, goes back if the server refuses, and confirms with a pulse. The ☆/★ characters are now an icon. |
 | Icons and numbers | Save, theme, password and menu icons cross-fade with a blur (`IconSwap`). Match scores, the result count and completeness roll like a counter (`RollingNumber`); the real text stays in the page for screen readers. Score bars are uncovered by a mask. |
 | Corners and glass | Cards, dialogs and the action bar use `corner-shape: squircle` where the browser has it. Floating bars are solid for people who ask for less transparency. |
