@@ -33,12 +33,14 @@ The API address is the live site unless `EXPO_PUBLIC_API_BASE_URL` is set when t
 
 | File | Contents |
 |---|---|
-| `components/ui.js` | `Txt`, `Screen`, `Card`, `Button`, `Row`, `Field`, `PasswordField`, `Chip`, `Alert`, `ErrorAlert`, `Loading`, `Message`, `LoadError`. Touch targets are 48 dp |
-| `components/Select.js` | A field that opens a full-screen list |
+| `components/Frame.js` | Around every screen: the glass header and the glass under the tab bar |
+| `components/Logo.js`, `Icon.js`, `FieldArt.js` | The website's logo, outline icons and field posters, drawn with `react-native-svg` |
+| `components/ui.js` | `Txt`, `Screen`, `PageTitle`, `Card`, `Button`, `IconButton`, `ProgressBar`, `Row`, `Field`, `PasswordField`, `Chip`, `Alert`, `ErrorAlert`, `Loading`, `Message`, `LoadError`. Touch targets are 48 dp |
+| `components/Select.js` | A field that opens a list in a bottom sheet |
 | `components/SkillSearch.js` | Dictionary search with a 250 ms pause |
-| `components/internships.js` | `Meta`, `Skills`, `ScoreBar`, `RecommendationCard`, `ListingCard` |
-| `theme.js` | The website's colours, light and dark, chosen by the phone's setting |
-| `utils/format.js`, `sources.js`, `profile.js`, `internships.js`; `hooks/useApi.js`, `useMetaOptions.js` | **Copies of the website's files.** A test compares them, so a change on one side is noticed |
+| `components/internships.js` | `Meta`, `Skills`, `Score`, `ScoreBar`, `RecommendationCard`, `ListingCard` |
+| `theme.js` | Design tokens (§3.1): four text sizes, and the colours, light and dark, chosen by the phone's setting |
+| `utils/format.js`, `sources.js`, `profile.js`, `internships.js`, `fields.js`; `hooks/useApi.js`, `useMetaOptions.js` | **Copies of the website's files.** A test compares them, so a change on one side is noticed |
 
 Copies were chosen over a shared package because the Docker builds of the website copy only `frontend/`.
 
@@ -87,7 +89,24 @@ flowchart TD
 +--------------------------+
 ```
 
-The figures in the wireframes are examples. Screens that load data show `Loading`, `Message` (empty) or `LoadError`. Tabs stay in memory, so data is loaded again when a student returns to a screen.
+The figures in the wireframes are examples. Screens that load data show `Loading`, `Message` (empty) or `LoadError`. Tabs stay in memory, so data is loaded again when a student returns to a screen. The wireframes show the content; §3.1 describes the look.
+
+### 3.1 Visual design (1 January 2027)
+
+| Pattern | Rule in this app |
+|---|---|
+| Visual hierarchy | One focal point per screen and, in normal use, one filled button. Home starts with the best match, or with the next profile step until there is one. Other actions are outlined, text or icon buttons |
+| 8-point grid | Spaces, sizes and corner radii are multiples of 8. 4 is the half step, for text lines and things that belong together |
+| Four text sizes | 32 title, 20 heading, 16 body, 14 small. Weight and colour make the other differences |
+| Layered glass | Page → card → field or button on a card → floating bar. Each layer is see-through with a bright edge |
+
+Only the floating bars blur what is behind them (`expo-blur`, Android 12 and later; older versions get a plain see-through bar). Cards lie on a plain background, so blurring there would cost time and change nothing. `src/__tests__/design.test.js` checks the grid, the text sizes, and a contrast of at least 4.5:1 for text on glass.
+
+From the website: the logo on Log in, Home and the start screen; the blue heading band on the best match; field posters on internship cards and in "Browse by field" on Home, which opens Search with that category; icon tiles; the "Internships in India only" note; ✓ and ✗ on skills; status colours; loading placeholders. A category without a poster shows the logo. `scripts/make_icons.py` draws the app icon and splash image from `frontend/public/favicon.svg`.
+
+The tab is called "Applied" because "Applications" does not fit; the page keeps its full title.
+
+Session handling (1 January 2027): a renewal from an ended session is ignored, a deactivated account is signed out, the refresh request times out after 45 s and is retried once (inside the server's 60 s grace), and a retry retires the token whose answer was lost. Outside deep links lose their query and fragment. The cached resume copy is deleted after upload and at logout.
 
 ## 4. API and database changes (written)
 
@@ -165,6 +184,8 @@ Deadline reminders are scheduled on the device, so the server needs no scheduler
 | DM-4 | Version number in `/meta/options` | New endpoint | The app loads these options anyway |
 | DM-5 | Copied helpers with a comparing test | Shared package | No change to the website's build |
 | DM-6 | Password reset finishes on the website | Reset screen in the app | The link and page already exist |
+| DM-7 | Blur only on the floating bars | Blur on every card | Same look on a plain background, without slowing down scrolling on cheaper phones |
+| DM-8 | Logo and posters as SVG code, compared with the website by a test | Exported images | Sharp at every size, and a changed logo is noticed |
 
 ## 9. Viva questions
 

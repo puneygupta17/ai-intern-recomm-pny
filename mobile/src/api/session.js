@@ -4,11 +4,25 @@
  */
 import * as SecureStore from 'expo-secure-store'
 
+import { clearPickedFiles } from '../files'
+
 const KEY = 'refresh_token'
 let accessToken = null
+let generation = 0
 
 export const getAccessToken = () => accessToken
-export const getRefreshToken = () => SecureStore.getItemAsync(KEY)
+
+/** Goes up each time a session ends, so that work started for an ended session can tell. */
+export const getGeneration = () => generation
+
+/** An unreadable store (a damaged key, say) counts as logged out, so that the student can log in again. */
+export async function getRefreshToken() {
+  try {
+    return await SecureStore.getItemAsync(KEY)
+  } catch {
+    return null
+  }
+}
 
 export async function saveSession(data) {
   accessToken = data.access_token
@@ -16,6 +30,12 @@ export async function saveSession(data) {
 }
 
 export async function clearSession() {
+  generation += 1
   accessToken = null
-  await SecureStore.deleteItemAsync(KEY)
+  clearPickedFiles()
+  try {
+    await SecureStore.deleteItemAsync(KEY)
+  } catch {
+    // Logging out must still work. A leftover token is ended on the server, or expires by itself.
+  }
 }

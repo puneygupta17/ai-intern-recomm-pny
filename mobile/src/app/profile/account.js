@@ -44,7 +44,7 @@ export default function Account() {
       </Card>
       <Card title="Delete account">
         <Txt size="small" colour="muted">Deleting your account permanently removes your profile, resume, applications and activity.</Txt>
-        {!open ? <Button kind="danger" title="Delete my account" onPress={() => setOpen(true)} /> : (
+        {!open ? <Button kind="secondary" title="Delete my account" onPress={() => setOpen(true)} /> : (
           <>
             <Txt size="small" bold>This cannot be undone. Enter your password to confirm.</Txt>
             <PasswordField label="Password" autoComplete="current-password" value={password} onChangeText={setPassword} editable={!busy} />

@@ -8,6 +8,7 @@ import { useRef, useState } from 'react'
 import api from '../../api/client'
 import SkillSearch from '../../components/SkillSearch'
 import { Alert, Button, Card, Chip, ErrorAlert, LoadError, Loading, Row, Screen, Txt } from '../../components/ui'
+import { deletePickedFile } from '../../files'
 import { useApi } from '../../hooks/useApi'
 import { formatDate } from '../../utils/format'
 
@@ -51,16 +52,20 @@ export default function Resume() {
     const picked = await DocumentPicker.getDocumentAsync({ type: 'application/pdf', multiple: false, copyToCacheDirectory: true })
     if (picked.canceled) return
     const file = picked.assets[0]
-    if (!file.name.toLowerCase().endsWith('.pdf')) throw { message: 'Please choose a PDF file.' }
-    if (file.size > MAX_MB * 1024 * 1024) throw { message: `The file is larger than ${MAX_MB} MB.` }
-    const body = new FormData()
-    body.append('file', { uri: file.uri, name: file.name, type: 'application/pdf' }) // React Native reads the file from its uri
-    const { data } = await api.post('/students/me/resume', body, { headers: { 'Content-Type': 'multipart/form-data' } })
-    setExtracted(data.extracted_skills)
-    setChosen(data.extracted_skills.filter((s) => !have.has(s.id)))
-    setReviewing(true)
-    setConfirmDelete(false)
-    setData((p) => ({ ...p, resume: data.resume }))
+    try {
+      if (!file.name.toLowerCase().endsWith('.pdf')) throw { message: 'Please choose a PDF file.' }
+      if (file.size > MAX_MB * 1024 * 1024) throw { message: `The file is larger than ${MAX_MB} MB.` }
+      const body = new FormData()
+      body.append('file', { uri: file.uri, name: file.name, type: 'application/pdf' }) // React Native reads the file from its uri
+      const { data } = await api.post('/students/me/resume', body, { headers: { 'Content-Type': 'multipart/form-data' } })
+      setExtracted(data.extracted_skills)
+      setChosen(data.extracted_skills.filter((s) => !have.has(s.id)))
+      setReviewing(true)
+      setConfirmDelete(false)
+      setData((p) => ({ ...p, resume: data.resume }))
+    } finally {
+      deletePickedFile(file.uri) // the picker's copy of the resume must not stay on the phone
+    }
   })
 
   const confirm = () => run(async () => {

@@ -53,7 +53,7 @@ export default function Skills() {
           <Row style={{ justifyContent: 'space-between', flexWrap: 'nowrap' }}>
             <View style={{ flex: 1 }}>
               <Txt bold>{s.name}</Txt>
-              {s.source === 'resume' && <Txt size="tiny" colour="muted">from resume</Txt>}
+              {s.source === 'resume' && <Txt size="small" colour="muted">from resume</Txt>}
             </View>
             <Button kind="secondary" title="Remove" accessibilityLabel={`Remove ${s.name}`} disabled={busy} onPress={() => save(skills.filter((x) => x.id !== s.id))} />
           </Row>

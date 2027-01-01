@@ -1,55 +1,105 @@
-/** Small building blocks shared by every screen. Touch targets are at least 48 dp high. */
-import { useEffect, useState } from 'react'
-import { ActivityIndicator, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
+/** Small building blocks shared by every screen. Touch targets are at least 48 dp high. Design rules: see theme.js. */
+import { createContext, useContext, useEffect, useState } from 'react'
+import { AccessibilityInfo, Animated, KeyboardAvoidingView, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 
-import { useTheme } from '../theme'
+import { TYPE, useTheme } from '../theme'
+import Icon from './Icon'
+import { LogoMark } from './Logo'
 
-const SIZES = { title: 26, heading: 19, body: 16, small: 14, tiny: 13 }
+/** How much of a screen's top and bottom is under the floating bars (set by Frame). */
+export const FrameInsets = createContext({ top: 0, bottom: 0 })
 
 export function Txt({ size = 'body', bold, colour = 'text', style, ...props }) {
   const { c } = useTheme()
   const heading = size === 'title' || size === 'heading'
   return <Text accessibilityRole={heading ? 'header' : undefined} {...props}
-    style={[{ fontSize: SIZES[size], lineHeight: SIZES[size] * 1.4, color: c[colour], fontWeight: bold || heading ? '600' : '400' }, style]} />
+    style={[TYPE[size], { color: c[colour], fontWeight: size === 'title' ? '700' : bold || heading ? '600' : '400' }, style]} />
 }
 
 /** A scrolling page. `onRefresh` adds pull-to-refresh. */
 export function Screen({ children, onRefresh, refreshing = false, gap = 16 }) {
-  const { c } = useTheme()
+  const { top, bottom } = useContext(FrameInsets)
   return (
-    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={90} style={{ flex: 1, backgroundColor: c.page }}>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 48, gap }} keyboardShouldPersistTaps="handled"
-        refreshControl={onRefresh && <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, paddingTop: top + 16, paddingBottom: bottom + 32, gap }} keyboardShouldPersistTaps="handled"
+        refreshControl={onRefresh && <RefreshControl refreshing={refreshing} onRefresh={onRefresh} progressViewOffset={top} />}>
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
   )
 }
 
-export function Card({ title, children, style }) {
+/** The title of a tab's page, with an optional line below it. `region` adds the website's note on which country it covers. */
+export const PageTitle = ({ title, note, region }) => (
+  <View style={{ gap: 4, paddingVertical: 8 }}>
+    <Txt size="title">{title}</Txt>
+    {note && <Txt colour="muted">{note}</Txt>}
+    {region && <Row style={{ paddingTop: 4 }}><Chip tone="tint" text="Internships in India only" /></Row>}
+  </View>
+)
+
+/** Background and text colour of each tone, used by chips and icon tiles. */
+const tones = (c) => ({
+  plain: [c.track, c.text], have: [c.successTint, c.onSuccess], missing: [c.warningTint, c.onWarning], tint: [c.tint, c.onTint],
+  sky: [c.sky, c.onSky], violet: [c.violet, c.onViolet], danger: [c.dangerTint, c.onDanger],
+})
+
+/** An icon on a small tinted square. */
+export function IconTile({ icon, tone = 'tint' }) {
+  const { c } = useTheme()
+  const [bg, fg] = tones(c)[tone]
+  return <View style={[styles.tile, { backgroundColor: bg }]}><Icon name={icon} color={fg} /></View>
+}
+
+/** A sheet of glass: see-through, with a bright edge and a soft shadow. */
+export function Card({ title, icon, tone, children, style }) {
   const { c } = useTheme()
   return (
-    <View style={[{ backgroundColor: c.surface, borderRadius: 18, padding: 16, gap: 10 }, style]}>
-      {title && <Txt size="heading">{title}</Txt>}
+    <View style={[{ backgroundColor: c.glass, borderWidth: 1, borderColor: c.edge, boxShadow: c.shadow, borderRadius: 24, padding: 16, gap: 16 }, style]}>
+      {title && (icon
+        ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}><IconTile icon={icon} tone={tone} /><Txt size="heading" style={{ flex: 1 }}>{title}</Txt></View>
+        : <Txt size="heading">{title}</Txt>)}
       {children}
     </View>
   )
 }
 
+/** One `primary` button per screen or dialog, for what the student most likely wants next. */
 export function Button({ title, onPress, kind = 'primary', disabled, busy, style, ...props }) {
   const { c } = useTheme()
   const look = {
     primary: { box: { backgroundColor: c.accent }, text: '#ffffff' },
     danger: { box: { backgroundColor: c.danger }, text: '#ffffff' },
-    secondary: { box: { borderWidth: 1, borderColor: c.border }, text: c.text },
-    link: { box: { paddingHorizontal: 4 }, text: c.link },
+    secondary: { box: { backgroundColor: c.inner, borderWidth: 1, borderColor: c.border }, text: c.link },
+    link: { box: { paddingHorizontal: 8 }, text: c.link },
   }[kind]
   const off = disabled || busy
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: Boolean(off), busy: Boolean(busy) }} disabled={off} onPress={onPress}
       style={({ pressed }) => [styles.button, look.box, { opacity: off ? 0.5 : pressed ? 0.7 : 1 }, style]} {...props}>
-      <Text style={{ color: look.text, fontSize: 16, fontWeight: '600', textAlign: 'center' }}>{title}</Text>
+      <Text style={[TYPE.body, { color: look.text, fontWeight: '600', textAlign: 'center' }]}>{title}</Text>
     </Pressable>
+  )
+}
+
+/** A round button with a picture only, so `label` is required: screen readers say it. */
+export function IconButton({ icon, label, onPress, disabled, on }) {
+  const { c } = useTheme()
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress}
+      style={({ pressed }) => [styles.icon, { backgroundColor: on ? c.tint : c.inner, borderColor: on ? c.tint : c.border, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 }]}>
+      <Icon name={icon} color={on ? c.onTint : c.muted} fill={on ? c.onTint : 'none'} />
+    </Pressable>
+  )
+}
+
+export function ProgressBar({ percent, label }) {
+  const { c } = useTheme()
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: percent }}
+      style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.track }}>
+      <View style={{ height: 8, width: `${percent}%`, borderRadius: 4, backgroundColor: c.accent }} />
+    </View>
   )
 }
 
@@ -58,11 +108,11 @@ export const Row = ({ children, style }) => <View style={[{ flexDirection: 'row'
 export function Field({ label, hint, invalid, style, ...props }) {
   const { c } = useTheme()
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: 8 }}>
       <Txt size="small" bold>{label}</Txt>
       <TextInput accessibilityLabel={label} accessibilityHint={hint} placeholderTextColor={c.muted}
-        style={[styles.input, { color: c.text, borderColor: invalid ? c.danger : c.border, backgroundColor: c.surface }, style]} {...props} />
-      {hint && <Txt size="tiny" colour={invalid ? 'onDanger' : 'muted'}>{hint}</Txt>}
+        style={[styles.input, { color: c.text, borderColor: invalid ? c.danger : c.border, backgroundColor: c.inner }, style]} {...props} />
+      {hint && <Txt size="small" colour={invalid ? 'onDanger' : 'muted'}>{hint}</Txt>}
     </View>
   )
 }
@@ -80,16 +130,14 @@ export function PasswordField(props) {
 /** A pill. With `onPress` it is a toggle. */
 export function Chip({ text, tone = 'plain', selected, onPress, accessibilityLabel }) {
   const { c } = useTheme()
-  const [bg, fg] = {
-    plain: [c.track, c.text], have: [c.successTint, c.onSuccess], missing: [c.warningTint, c.onWarning], tint: [c.tint, c.onTint],
-  }[tone]
+  const [bg, fg] = tones(c)[tone]
   if (!onPress) {
-    return <View style={[styles.chip, { backgroundColor: bg }]}><Text style={{ color: fg, fontSize: 14 }}>{text}</Text></View>
+    return <View style={[styles.chip, { backgroundColor: bg }]}><Text style={[TYPE.small, { color: fg }]}>{text}</Text></View>
   }
   return (
     <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: Boolean(selected) }} accessibilityLabel={accessibilityLabel || text} onPress={onPress}
-      style={[styles.chip, styles.toggle, { backgroundColor: selected ? c.accent : c.surface, borderColor: selected ? c.accent : c.border }]}>
-      <Text style={{ color: selected ? '#ffffff' : c.text, fontSize: 15 }}>{selected ? '✓ ' : ''}{text}</Text>
+      style={[styles.chip, styles.toggle, { backgroundColor: selected ? c.accent : c.inner, borderColor: selected ? c.accent : c.border }]}>
+      <Text style={[TYPE.body, { color: selected ? '#ffffff' : c.text }]}>{selected ? '✓ ' : ''}{text}</Text>
     </Pressable>
   )
 }
@@ -99,7 +147,7 @@ export function Alert({ kind = 'info', children }) {
   if (!children) return null
   const [bg, fg] = { info: [c.tint, 'onTint'], error: [c.dangerTint, 'onDanger'], success: [c.successTint, 'onSuccess'], warning: [c.warningTint, 'onWarning'] }[kind]
   return (
-    <View accessibilityLiveRegion="polite" accessibilityRole={kind === 'error' ? 'alert' : undefined} style={{ backgroundColor: bg, borderRadius: 12, padding: 12 }}>
+    <View accessibilityLiveRegion="polite" accessibilityRole={kind === 'error' ? 'alert' : undefined} style={{ backgroundColor: bg, borderRadius: 16, padding: 16 }}>
       <Txt size="small" colour={fg}>{children}</Txt>
     </View>
   )
@@ -133,12 +181,54 @@ export function SlowNote({ waiting }) {
   return useSlow(waiting) ? <Alert>{WAKING}</Alert> : null
 }
 
-export function Loading({ label = 'Loading…' }) {
+/** A slow fade in and out, or a still shape when the phone is set to reduce motion. */
+function usePulse() {
+  const [opacity] = useState(() => new Animated.Value(1))
+  useEffect(() => {
+    const step = (toValue) => Animated.timing(opacity, { toValue, duration: 800, useNativeDriver: true })
+    const pulse = Animated.loop(Animated.sequence([step(0.4), step(1)]))
+    let shown = true
+    AccessibilityInfo.isReduceMotionEnabled().then((reduced) => { if (shown && !reduced) pulse.start() })
+    return () => {
+      shown = false
+      pulse.stop()
+    }
+  }, [opacity])
+  return opacity
+}
+
+/** Loading placeholder, as on the website: cards in the shape of what is coming. Screen readers get only `label`. */
+export function Placeholder({ label = 'Loading…' }) {
   const { c } = useTheme()
+  const opacity = usePulse()
+  const slow = useSlow(true)
+  const bar = (width, height = 16) => <View style={{ width, height, borderRadius: 8, backgroundColor: c.track }} />
+  return (
+    <View style={{ gap: 16 }}>
+      <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityLiveRegion="polite">
+        <Animated.View style={{ gap: 16, opacity }}>
+          {[1, 2, 3].map((k) => (
+            <Card key={k}>
+              <View style={{ flexDirection: 'row', gap: 16 }}>{bar(48, 48)}<View style={{ flex: 1, gap: 8 }}>{bar('80%', 24)}{bar('48%')}</View></View>
+              {bar('64%')}
+              <Row>{bar(64, 24)}{bar(80, 24)}{bar(56, 24)}</Row>
+            </Card>
+          ))}
+        </Animated.View>
+      </View>
+      {slow && <Alert>{WAKING}</Alert>}
+    </View>
+  )
+}
+
+export const Loading = ({ label }) => <Screen><Placeholder label={label} /></Screen>
+
+/** While the app starts: the logo, in the same place as on the splash screen. */
+export function Starting({ label }) {
   const slow = useSlow(true)
   return (
-    <View accessibilityLiveRegion="polite" style={[styles.centre, { backgroundColor: c.page }]}>
-      <ActivityIndicator size="large" color={c.accent} />
+    <View accessibilityLiveRegion="polite" style={styles.centre}>
+      <LogoMark size={96} />
       <Txt colour="muted">{label}</Txt>
       {slow && <Txt size="small" colour="muted" style={{ textAlign: 'center' }}>{WAKING}</Txt>}
     </View>
@@ -146,9 +236,8 @@ export function Loading({ label = 'Loading…' }) {
 }
 
 export function Message({ title, message, action }) {
-  const { c } = useTheme()
   return (
-    <View style={[styles.centre, { backgroundColor: c.page }]}>
+    <View style={styles.centre}>
       <Txt size="heading" style={{ textAlign: 'center' }}>{title}</Txt>
       {message && <Txt colour="muted" style={{ textAlign: 'center' }}>{message}</Txt>}
       {action}
@@ -160,9 +249,12 @@ export const LoadError = ({ error, onRetry, title = 'Couldn’t load this page' 
   <Message title={title} message={error.message} action={onRetry && <Button title="Try again" onPress={onRetry} />} />
 
 const styles = StyleSheet.create({
-  button: { minHeight: 48, borderRadius: 24, paddingHorizontal: 20, paddingVertical: 10, justifyContent: 'center' },
-  input: { minHeight: 48, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16 },
-  chip: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 5 },
+  button: { minHeight: 48, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 8, justifyContent: 'center' },
+  tile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  // No lineHeight: with it, Android cuts off the text in a field.
+  input: { minHeight: 48, borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8, fontSize: TYPE.body.fontSize },
+  chip: { borderRadius: 16, paddingHorizontal: 8, paddingVertical: 4 },
   toggle: { minHeight: 48, borderRadius: 24, justifyContent: 'center', borderWidth: 1, paddingHorizontal: 16 },
-  centre: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14 },
+  centre: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 16 },
 })

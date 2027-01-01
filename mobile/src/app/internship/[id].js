@@ -5,13 +5,17 @@ import { useRef, useState } from 'react'
 import { View } from 'react-native'
 
 import api from '../../api/client'
+import FieldArt from '../../components/FieldArt'
 import { Meta, ScoreBar, Skills } from '../../components/internships'
-import { Alert, Button, Card, Chip, ErrorAlert, Field, LoadError, Loading, Message, Row, Screen, Txt } from '../../components/ui'
+import { Alert, Button, Card, ErrorAlert, Field, LoadError, Loading, Message, Row, Screen, Txt } from '../../components/ui'
 import { useApi } from '../../hooks/useApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
 import { formatDate, listedLocation } from '../../utils/format'
 import { setSaved, SOURCES } from '../../utils/internships'
 import { boardUrl, isImported, sourceName } from '../../utils/sources'
+
+// A link from outside the app may carry anything, and the id becomes part of the API address.
+const isId = (id) => /^[1-9]\d{0,8}$/.test(id)
 
 const names = (items) => (items.length ? items.map((x) => x.name).join(', ') : 'any')
 
@@ -25,8 +29,10 @@ export default function InternshipDetail() {
   const [applied, setApplied] = useState(false)
   const [actionError, setActionError] = useState(null)
   const sending = useRef(false) // a second tap can arrive before the button is drawn as disabled
+  const [refused, setRefused] = useState(null) // the details on screen when the server refused an application
 
   const { data: i, error, loading, reload, setData } = useApi(async (signal) => {
+    if (!isId(id)) throw { status: 404, code: 'NOT_FOUND', message: 'Internship not found.', details: null }
     const [detail, gap] = await Promise.all([
       api.get(`/internships/${id}`, { params: { source }, signal }),
       api.get(`/internships/${id}/skill-gap`, { signal }),
@@ -44,7 +50,7 @@ export default function InternshipDetail() {
   const onBoard = Boolean(boardUrl(i.source)) // listed on a separate job board, not on the company's own site
   // An imported posting with no rules does not mean "open to all": the source board just doesn't list them.
   const unlisted = imported && !i.eligible_degrees.length && !i.eligible_branches.length && !i.eligible_years.length && i.min_cgpa == null
-  const canApply = i.eligibility.eligible && !i.applied
+  const canApply = i.eligibility.eligible && !i.applied && refused !== i
 
   async function toggleSave() {
     setSaving(true)
@@ -71,6 +77,11 @@ export default function InternshipDetail() {
       setApplied(true)
     } catch (err) {
       setActionError(err)
+      // Refused, not merely unsent: stop offering Apply and ask what has changed.
+      if ([403, 404, 409].includes(err.status)) {
+        setRefused(i)
+        reload()
+      }
     } finally {
       sending.current = false
       setBusy(false)
@@ -87,7 +98,8 @@ export default function InternshipDetail() {
 
   return (
     <Screen onRefresh={reload} refreshing={loading}>
-      <View style={{ gap: 6 }}>
+      <FieldArt name={i.category.name} width={64} height={64} radius={16} />
+      <View style={{ gap: 8 }}>
         <Txt size="title">{i.title}</Txt>
         <Txt bold>{i.company.name} · {i.category.name}</Txt>
         <Meta internship={i} />
@@ -95,7 +107,7 @@ export default function InternshipDetail() {
         {!imported && i.start_date && (
           <Txt size="small" colour="muted">Starts {formatDate(i.start_date)} · {i.openings} opening{i.openings === 1 ? '' : 's'}</Txt>
         )}
-        {e && <Row><Chip tone="tint" text={`${Math.round(score * 100)}% match`} /></Row>}
+        {e && <Txt size="heading" colour="link" accessibilityRole="text">{`${Math.round(score * 100)}% match`}</Txt>}
       </View>
       <ErrorAlert error={error} />
 
@@ -128,17 +140,17 @@ export default function InternshipDetail() {
 
       {e && (
         <Card title="Score breakdown">
-          {e.reasons.map((r) => <Txt key={r.component} size="small">• {r.text}</Txt>)}
+          <View style={{ gap: 4 }}>{e.reasons.map((r) => <Txt key={r.component} size="small">• {r.text}</Txt>)}</View>
           <ScoreBar contributions={e.contributions} numbers />
           <Txt size="small" bold>Total {score.toFixed(2)}</Txt>
         </Card>
       )}
 
       <Card title="About the role">
-        <Txt size="small" selectable>{i.description}</Txt>
+        <Txt selectable>{i.description}</Txt>
         <Txt size="small" bold>Eligibility</Txt>
         {unlisted ? <Txt size="small">Not listed for this posting.</Txt> : (
-          <View>
+          <View style={{ gap: 4 }}>
             <Txt size="small">• Degrees: {names(i.eligible_degrees)}</Txt>
             <Txt size="small">• Branches: {names(i.eligible_branches)}</Txt>
             <Txt size="small">• Years of study: {i.eligible_years.length ? i.eligible_years.join(', ') : 'any'}</Txt>
@@ -167,7 +179,7 @@ export default function InternshipDetail() {
           <>
             {canApply && (
               <Field label="Cover note (optional)" hint={`${note.length}/1000`} multiline maxLength={1000} value={note} onChangeText={setNote}
-                editable={!busy} style={{ minHeight: 110, textAlignVertical: 'top' }} />
+                editable={!busy} style={{ minHeight: 112, textAlignVertical: 'top' }} />
             )}
             <Row>
               {saveButton}
