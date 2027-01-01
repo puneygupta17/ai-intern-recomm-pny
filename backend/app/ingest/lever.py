@@ -77,6 +77,6 @@ def parse_posting(job: dict) -> Posting | None:
     departments = [name for key in ("department", "team") if (name := categories.get(key))]
     return Posting(
         external_id=str(job["id"]), title=title[:150], description=_description(job)[:MAX_DESCRIPTION_CHARS],
-        url=job["hostedUrl"][:500], location_text=location,
+        url=job["hostedUrl"], location_text=location,
         work_mode=mode or work_mode_from_location(india_part(location) or location),
         category_name=categorise(title, departments), deadline=None)  # Lever gives no application deadline

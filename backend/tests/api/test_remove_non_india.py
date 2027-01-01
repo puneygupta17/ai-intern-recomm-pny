@@ -82,6 +82,6 @@ def test_dry_run_changes_nothing_and_the_real_run_commits(db, monkeypatch, capsy
     assert "not in India, deleted: 1" in out and "nothing deleted" in out
     assert len(db.scalars(select(Internship)).all()) == 1 and names(db) == {"Acme Corp"}
     db.commit()
-    monkeypatch.setattr(sys, "argv", ["remove_non_india.py"])
+    monkeypatch.setattr(sys, "argv", ["remove_non_india.py", "--yes"])
     assert script.main() == 0
     assert db.scalars(select(Internship.id)).all() == [] and names(db) == set()

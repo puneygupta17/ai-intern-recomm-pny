@@ -8,10 +8,13 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from sqlalchemy.exc import DataError
+from sqlalchemy.exc import DataError, IntegrityError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 log = logging.getLogger("app.errors")
+
+MAX_ERROR_DETAILS = 20  # a long list of bad values must not turn into an even longer answer
+MAX_DETAIL_LENGTH = 200
 
 
 class AppError(Exception):
@@ -71,8 +74,9 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, exc: RequestValidationError):
-        details = [{"field": ".".join(str(p) for p in e["loc"] if p != "body"), "message": e["msg"]}
-                   for e in exc.errors()]
+        details = [{"field": ".".join(str(p) for p in e["loc"] if p != "body")[:MAX_DETAIL_LENGTH],
+                    "message": e["msg"][:MAX_DETAIL_LENGTH]}
+                   for e in exc.errors()[:MAX_ERROR_DETAILS]]
         return json_error(422, "VALIDATION_ERROR", "Some fields are invalid.", details, request)
 
     @app.exception_handler(DataError)
@@ -82,6 +86,16 @@ def install_error_handlers(app: FastAPI) -> None:
         log.warning("value refused by the database request_id=%s", getattr(request.state, "request_id", None),
                     exc_info=exc.orig)
         return json_error(422, "VALIDATION_ERROR", "A value is out of range or contains characters that are not allowed.",
+                          None, request)
+
+    @app.exception_handler(IntegrityError)
+    async def conflicting_change(request: Request, exc: IntegrityError):
+        """Safety net for two requests that change the same thing at once (a double submit): the database
+        refuses the second one. Only the constraint name is logged: the full message quotes the values."""
+        diag = getattr(exc.orig, "diag", None)
+        log.warning("constraint refused a change request_id=%s constraint=%s",
+                    getattr(request.state, "request_id", None), getattr(diag, "constraint_name", None))
+        return json_error(409, "CONFLICT", "This was changed by another request. Reload the page and try again.",
                           None, request)
 
     @app.exception_handler(StarletteHTTPException)

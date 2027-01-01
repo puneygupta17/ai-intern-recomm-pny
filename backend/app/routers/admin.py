@@ -39,8 +39,8 @@ def postings(admin: Admin, db: DB, paging: Paging,
 
 
 @router.post("/internships/{internship_id}/approve", response_model=StatusOut)
-def approve_posting(internship_id: int, admin: Admin, db: DB, engine: Engine):
-    return admin_service.approve_posting(db, engine, admin, internship_id)
+def approve_posting(internship_id: int, admin: Admin, db: DB, engine: Engine, today: Today):
+    return admin_service.approve_posting(db, engine, admin, internship_id, today)
 
 
 @router.post("/internships/{internship_id}/reject", response_model=StatusOut)

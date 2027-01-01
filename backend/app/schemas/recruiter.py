@@ -4,7 +4,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field, HttpUrl
 
-from .common import UserOut
+from .common import OptionalBlock, OptionalLine, UserOut
 from .internship import InternshipDetail, InternshipSummary
 
 
@@ -25,11 +25,11 @@ class RecruiterOut(BaseModel):
 
 class CompanyPatch(BaseModel):
     website: HttpUrl | None = None
-    description: str | None = Field(default=None, max_length=2000)
+    description: OptionalBlock = Field(default=None, max_length=2000)
 
 
 class RecruiterPatch(BaseModel):
-    job_title: str | None = Field(default=None, max_length=100)
+    job_title: OptionalLine = Field(default=None, max_length=100)
     company: CompanyPatch | None = None
 
 

@@ -65,5 +65,6 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    for table in ("skill_aliases", "skills", "cities", "categories", "branches", "degrees"):
-        op.execute(f"DELETE FROM {table}")
+    """Empty the reference tables. Profiles and postings point at these rows, so CASCADE empties every table that
+    refers to them too: going below 0002 deletes student and posting data. Back up first if it is wanted."""
+    op.execute("TRUNCATE skill_aliases, skills, cities, categories, branches, degrees CASCADE")

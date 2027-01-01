@@ -9,15 +9,16 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import Settings, get_settings
-from app.core.errors import FileTooLarge, json_error, install_error_handlers
+from app.core.errors import install_error_handlers
+from app.core.limits import BodyLimitMiddleware, InFlightLimitMiddleware
 from app.core.logging import RequestContextMiddleware, configure_logging
 from app.core.security import LoginThrottle
-from app.core.spa import SpaFiles
-from app.db.session import SessionLocal
+from app.core.spa import SpaFiles, SpaHeadersMiddleware
+from app.db.session import MAX_DB_REQUESTS, SessionLocal
 from app.routers import admin, applications, auth, health, internships, meta, recruiter, students
 from app.services.recommendation_service import RecommendationEngine
 
@@ -40,24 +41,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         app.state.engine = engine
         yield
 
+    docs = settings.docs_enabled
     app = FastAPI(title="AI-Based Internship Recommendation System", version="1.0.0",
-                  description=API_DESCRIPTION, lifespan=lifespan, docs_url="/docs", openapi_url="/openapi.json")
+                  description=API_DESCRIPTION, lifespan=lifespan, openapi_url="/openapi.json",
+                  docs_url="/docs" if docs else None, redoc_url="/redoc" if docs else None)
     app.state.login_throttle = LoginThrottle(settings.login_max_failures, settings.login_window_seconds)
 
     install_error_handlers(app)
 
-    max_body = settings.max_upload_mb * 1024 * 1024 + MULTIPART_OVERHEAD
-
-    @app.middleware("http")
-    async def limit_body_size(request: Request, call_next):
-        """Refuse an oversized upload from its Content-Length header, before the body is read. The resume
-        service checks the real size again while reading, for clients that send no length."""
-        length = request.headers.get("content-length")
-        if length is not None and length.isdigit() and int(length) > max_body:
-            exc = FileTooLarge(f"The file is larger than {settings.max_upload_mb} MB.")
-            return json_error(exc.status, exc.code, exc.message, None, request)
-        return await call_next(request)
-
+    # Middleware added later runs earlier: request ID, then CORS, headers, body size, and last the queue
+    app.add_middleware(InFlightLimitMiddleware, limit=MAX_DB_REQUESTS, prefix=API_PREFIX + "/")
+    app.add_middleware(BodyLimitMiddleware, upload_paths=(API_PREFIX + "/students/me/resume",),
+                       max_upload_body=settings.max_upload_mb * 1024 * 1024 + MULTIPART_OVERHEAD,
+                       max_upload_mb=settings.max_upload_mb)
+    if settings.frontend_dist:  # no nginx in front, so the API adds the security headers itself
+        app.add_middleware(SpaHeadersMiddleware, prefixes=(API_PREFIX + "/", "/openapi.json"))
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=False,
                        allow_methods=["*"], allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
                        expose_headers=["X-Request-ID"])

@@ -1,10 +1,12 @@
 """Permanently delete imported postings that are not available in India (the site serves India only).
 
     python scripts/remove_non_india.py --dry-run    # report, change nothing
-    python scripts/remove_non_india.py
+    python scripts/remove_non_india.py              # names the database, reports, and asks before deleting
+    python scripts/remove_non_india.py --yes        # deletes without asking
 
-Covers every import source, with the importer's own rule (app/ingest/india.py) on the stored location. A posting with applications is never
-deleted: it is closed and listed. Import accounts left without postings are deleted next, then import companies
+Covers every import source, with the importer's own rule (app/ingest/india.py) on the stored location. A posting with
+applications is never deleted: it is closed and listed. One an admin unpublished is closed and kept, because deleting
+it would let a later import publish it again. Import accounts left without postings are deleted next, then import companies
 left without recruiters. Postings by recruiters, real accounts and their companies are not touched. Everything
 runs in one transaction, and a second run finds nothing more to delete.
 """
@@ -16,8 +18,11 @@ import sys
 from dataclasses import dataclass, field
 
 from sqlalchemy import delete, exists, func, or_, select
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
+import app.ingest.cli  # noqa: F401  (first: plain messages for configuration mistakes)
+from app.core.config import get_settings
 from app.db.session import SessionLocal
 from app.ingest.india import is_available_in_india
 from app.ingest.sources import IMPORT_COMPANY_DESCRIPTIONS, IMPORT_SOURCES, import_email
@@ -33,6 +38,7 @@ class RemovalReport:
     with_applications: list[int] = field(default_factory=list)  # not deleted; closed instead
     accounts: int = 0
     companies: int = 0
+    taken_down: int = 0  # unpublished by an admin: closed and kept
 
     def lines(self) -> list[str]:
         out = [f"imported postings checked: {self.checked}",
@@ -40,7 +46,8 @@ class RemovalReport:
                f"not in India, deleted: {self.deleted} (with {self.saved_entries} saved entries of students)",
                f"not in India but with applications, closed instead: {len(self.with_applications)}",
                f"import accounts deleted: {self.accounts}",
-               f"import companies deleted: {self.companies}"]
+               f"import companies deleted: {self.companies}",
+               f"not in India but unpublished by an admin, kept: {self.taken_down}"]
         return out + [f"  has applications: internship {i}" for i in self.with_applications]
 
 
@@ -53,6 +60,9 @@ def remove_non_india(db: Session) -> RemovalReport:
         report.checked += 1
         if is_available_in_india(i.location_text or ""):
             report.kept += 1
+        elif i.rejection_reason is not None:
+            i.status = "closed"
+            report.taken_down += 1
         elif i.id in applied:
             i.status = "closed"
             report.with_applications.append(i.id)
@@ -81,16 +91,31 @@ def remove_non_india(db: Session) -> RemovalReport:
     return report
 
 
+def _confirmed() -> bool:
+    """True only if the person types "yes"; no terminal counts as no."""
+    try:
+        return input("Delete these for good? Type yes: ").strip().lower() == "yes"
+    except (EOFError, KeyboardInterrupt):
+        return False
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--dry-run", action="store_true", help="roll back at the end, so nothing is deleted")
+    parser.add_argument("--yes", action="store_true", help="delete without asking")
     args = parser.parse_args()
+    url = make_url(get_settings().database_url)  # never printed whole: it holds the password
+    print(f"database: {url.database} on {url.host or 'this machine'}")
     with SessionLocal() as db:
         report = remove_non_india(db)
         print("\n".join(report.lines()))
         if args.dry_run:
             db.rollback()
             print("dry run: nothing deleted")
+        elif not args.yes and not _confirmed():
+            db.rollback()
+            print("not confirmed: nothing deleted")
+            return 1
         else:
             db.commit()
     return 0

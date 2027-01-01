@@ -34,16 +34,28 @@ _CITIES = [
     "nellore", "tirupati", "sri city", "warangal", "coimbatore", "madurai", "tiruchirappalli", "trichy", "tiruppur",
     "vellore", "hosur", "sriperumbudur", "kochi", "cochin", "thiruvananthapuram", "trivandrum", "kozhikode", "calicut",
     "thrissur", "mysore", "mysuru", "mangalore", "mangaluru", "manipal", "hubli", "hubballi", "belgaum", "belagavi",
-    "panaji",
+    "panaji", "ambala", "karnal", "sonipat", "panipat", "rohtak", "hisar", "bhiwadi", "neemrana", "moradabad",
+    "aligarh", "bareilly", "gorakhpur", "jhansi", "ajmer", "bikaner", "bhavnagar", "jamnagar", "vapi", "navsari",
+    "sanand", "ujjain", "bilaspur", "bokaro", "kharagpur", "silchar", "dibrugarh", "aurangabad", "sambhajinagar",
+    "ahmednagar", "amravati", "nanded", "latur", "sangli", "satara", "jalgaon", "kanchipuram", "tirunelveli", "erode",
+    "kurnool", "rajahmundry", "kakinada", "karimnagar", "anantapur", "kollam", "kannur", "palakkad", "davangere",
+    "bellary", "tumkur", "udupi",
+    # Other ways of naming India or its capital region
+    "bharat", "ncr", "blr",
 ]
 # Longest first, so that "new delhi" is read as a whole and not as "delhi".
 _PLACE = re.compile(r"\b(" + "|".join(sorted(_STATES + _CITIES, key=len, reverse=True)) + r")\b", re.IGNORECASE)
 
 # "Indiana" does not match \bindia\b. The rest are places outside India whose name contains the word.
-_INDIA = re.compile(r"(?<!\blittle )\bindia\b(?! (quay|docks?|street|wharf|hook)\b)", re.IGNORECASE)
-# "Remote - APAC (excluding India)"
-_INDIA_EXCLUDED = re.compile(r"\b(excluding|excludes?|except(ing)?|outside|other than|not (in|available in|open to)|non)\b"
-                             r"[^;()]*?\bindia\b", re.IGNORECASE)
+_INDIA = re.compile(r"(?<!\blittle )\bindia\b(?! (quay|docks?|street|wharf|hook|point)\b)", re.IGNORECASE)
+# The country code. "IN" is also Indiana, so it counts only on its own; "IND" is matched in capitals.
+_INDIA_CODE = re.compile(r"^\s*IN\s*$|\bIND\b")
+# "Remote - APAC (excluding India)", "Remote (No India)", "India not supported"
+_INDIA_EXCLUDED = re.compile(
+    r"\b(excluding|excludes?|except(ing)?|other than|not (in|available in|open to))\b[^;()]*?\bindia\b|"
+    r"\b(no|non|ex|but|outside( of)?)[\s-]+india\b|"
+    r"\bindia\b[\s:-]*((is|are) )?(not (eligible|supported|included|available|accepted|considered)|excluded)",
+    re.IGNORECASE)
 
 # A same-named place in another country, told apart by what follows the name ("Delhi, NY", "Hyderabad, Pakistan").
 _NORTH_AMERICA = re.compile(
@@ -64,7 +76,11 @@ _NAMESAKES: dict[str, list[re.Pattern]] = {
     "hyderabad": [_PAKISTAN], "punjab": [_PAKISTAN], "kashmir": [_PAKISTAN],
     "delhi": [_NORTH_AMERICA], "madras": [_NORTH_AMERICA], "calcutta": [_NORTH_AMERICA], "bombay": [_NORTH_AMERICA],
     "baroda": [_NORTH_AMERICA], "lucknow": [_NORTH_AMERICA, _AUSTRALIA],
-    "howrah": [_AUSTRALIA], "mangalore": [_AUSTRALIA],
+    "howrah": [_AUSTRALIA], "mangalore": [_AUSTRALIA], "thane": [_AUSTRALIA],
+    "goa": [re.compile(r".*\b(philippines|camarines)\b", re.IGNORECASE)],
+    "ncr": [re.compile(r".*\b(philippines|manila|canada|ottawa|atlanta)\b", re.IGNORECASE)],
+    "patna": [re.compile(r".*\bscotland\b", re.IGNORECASE)],
+    "durgapur": [re.compile(r".*\bbangladesh\b", re.IGNORECASE)],
     "kochi": [re.compile(r".*\bjapan\b", re.IGNORECASE)], "surat": [re.compile(r"\s+thani\b", re.IGNORECASE)],
 }
 
@@ -83,12 +99,12 @@ def _names_india(part: str) -> bool:
     text = _plain(part)
     if _INDIA_EXCLUDED.search(text):
         return False
-    if _INDIA.search(text):
+    if _INDIA.search(text) or _INDIA_CODE.search(text):
         return True
     for m in _PLACE.finditer(text):
         after = text[m.end():]
-        # For Pakistan the province may also come first ("Lahore, Punjab"), so the whole item is checked.
-        blocked = any(p.match(text if p is _PAKISTAN else after) for p in _NAMESAKES.get(m.group().lower(), []))
+        # A pattern that starts with ".*" checks the whole item: the country may come first ("Lahore, Punjab").
+        blocked = any(p.match(text if p.pattern.startswith(".*") else after) for p in _NAMESAKES.get(m.group().lower(), []))
         if not blocked:
             return True
     return False

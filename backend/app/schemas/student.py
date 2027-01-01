@@ -5,11 +5,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from .common import CityOut, RefItem, Schema, SkillOut
+from .common import CityOut, OptionalLine, RefItem, Schema, SkillOut
 
 
 class ProfileIn(BaseModel):
-    institution: str | None = Field(default=None, max_length=150)
+    institution: OptionalLine = Field(default=None, max_length=150)
     degree_id: int | None = None
     branch_id: int | None = None
     year_of_study: int | None = Field(default=None, ge=1, le=5)

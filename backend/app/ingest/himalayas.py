@@ -17,8 +17,8 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from app.ingest.greenhouse import (MAX_DESCRIPTION_CHARS, MAX_LOCATION_CHARS, TIMEOUT_SECONDS, Posting, categorise,
-                                   html_to_text, is_internship)
+from app.ingest.greenhouse import (MAX_DESCRIPTION_CHARS, MAX_LOCATION_CHARS, NOT_THIS_MODE, TIMEOUT_SECONDS, Posting,
+                                   categorise, html_to_text, is_internship)
 from app.ingest.india import is_available_in_india
 
 SEARCH_URL = "https://himalayas.app/jobs/api/search"
@@ -47,12 +47,22 @@ _PLACE_LINES = [
     re.compile(r"\b[Mm]ust be (?:currently )?(?:staying|living|residing|based|located) in (?P<place>[A-Z]\w+(?: [A-Z]\w+)*)"),
 ]
 
-# The student is asked for money. "No registration fee" is the opposite, so a negation just before it does not count.
+# The student is asked for money. "No registration fee" is the opposite, so a negation shortly before it, in the same
+# clause, does not count.
+_MONEY = r"(rs\.?|inr|₹)\s?[\d,]+"
+_PAYER = r"(you|students?|candidates?|interns?|applicants?)"
 _FEE = re.compile(
-    r"(?P<before>[^.\n]{0,30})\b((registration|application|enrol?lment|training|course|joining|processing|program(me)?|"
-    r"internship|certificat(e|ion)|security) (fees?|deposit|charges?)|refundable (fee|deposit|amount)|"
-    r"(pay|deposit) (a|an|the|us) [^.\n]{0,20}(fee|deposit|amount))\b", re.IGNORECASE)
-_NEGATION = re.compile(r"\b(no|not|never|without|zero|free of|don['’]?t|doesn['’]?t|won['’]?t)\b", re.IGNORECASE)
+    r"(?P<before>[^.\n]{0,40})(\b(registration|application|enrol?lment|training|course|joining|processing|"
+    r"program(me)?|internship|certificat(e|ion)|security) (fees?|deposit|charges?)\b|\brefundable (fee|deposit|amount)\b|"
+    r"\b(pay|deposit) (a|an|the|us) [^.\n]{0,20}(fee|deposit|amount)\b|"
+    rf"\b{_PAYER} (must|needs? to|have to|has to|should|will) (pay|deposit)\b|"
+    rf"\b{_PAYER} (must|needs? to|have to|has to) (purchase|buy) (our|the|a)\b|"
+    rf"\bpay {_MONEY} (to (enrol+|register|join|apply)\b|as (a )?(deposit|fee)\b)|"
+    rf"\bfee of {_MONEY})", re.IGNORECASE)
+_NEGATION = re.compile(r"\b(no|not|never|without|zero|free of|don['’]?t|doesn['’]?t|won['’]?t)(\s+[\w'’]+){0,3}\s*$",
+                       re.IGNORECASE)
+# The work is about fees ("you handle application fees"), so nothing is asked of the student.
+_FEE_AS_WORK = re.compile(r"\b(handl|process|manag|collect|reconcil|calculat)\w*\s+$", re.IGNORECASE)
 
 # Some listings are renewed for years: "Free Internship 2021", "Expected Start Date: 12/09/2022".
 _YEAR = re.compile(r"\b(20\d\d)\b")
@@ -73,7 +83,11 @@ def _get_page(client: httpx.Client, page: int) -> dict:
         asked = response.headers.get("Retry-After", "")
         time.sleep(min(int(asked) if asked.isdigit() else 5 * 2 ** (attempt - 1), MAX_WAIT_SECONDS))
     response.raise_for_status()
-    return response.json()
+    data = response.json()
+    # An error answered with status 200 must not be read as the end of the list.
+    if not isinstance(data, dict) or not isinstance(data.get("jobs"), list):
+        raise IncompleteFetch("the answer holds no list of jobs")
+    return data
 
 
 def fetch_all(client: httpx.Client) -> list[dict]:
@@ -85,11 +99,11 @@ def fetch_all(client: httpx.Client) -> list[dict]:
             time.sleep(SECONDS_BETWEEN_REQUESTS)
         data = _get_page(client, page)
         announced = max(announced, int(data.get("totalCount") or 0))
-        if not data.get("jobs"):  # the documented end; a short page is not the end
+        if not data["jobs"]:  # the documented end; a short page is not the end
             break
         for job in data["jobs"]:
-            if job.get("guid"):
-                jobs.setdefault(job["guid"], job)
+            if isinstance(job, dict) and job.get("guid"):  # anything else is counted as missing below
+                jobs.setdefault(str(job["guid"]), job)
     else:
         raise IncompleteFetch(f"Himalayas still had results after {MAX_PAGES} pages")
     missing = announced - len(jobs)
@@ -115,7 +129,8 @@ def external_id(guid: str) -> str:
 
 def asks_for_fee(text: str) -> bool:
     """True if the text asks the student to pay (a sign of a scam)."""
-    return any(not _NEGATION.search(m["before"]) for m in _FEE.finditer(text))
+    return any(not _NEGATION.search(m["before"]) and not _FEE_AS_WORK.search(m["before"])
+               for m in _FEE.finditer(text))
 
 
 def is_outdated(title: str, text: str, year: int) -> bool:
@@ -138,6 +153,7 @@ def work_place(title: str, text: str, countries: list[str]) -> tuple[str, str]:
     """(work_mode, location_text). Remote, as on the board, unless the posting clearly says otherwise."""
     if "India" not in countries:  # also an empty list, which means worldwide
         return "remote", "Remote"
+    text, title = NOT_THIS_MODE.sub(" ", text), NOT_THIS_MODE.sub(" ", title)
     place = _stated_place(text)
     stated = _TITLE_MODE.search(title) or _STATED_MODE.search(text)
     if not _REMOTE.search(f"{title}\n{text}") and (stated or place):

@@ -5,7 +5,7 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.core.errors import NotFound
+from app.core.errors import NotFound, Unauthenticated
 from app.models import Branch, Category, City, Degree, StudentProfile, StudentSkill, User
 from app.schemas.student import PreferencesIn, ProfileIn, SkillsIn
 from app.services.lookups import require_row, require_rows, require_skills, two_decimals
@@ -17,6 +17,17 @@ def load_profile(db: Session, user: User) -> StudentProfile:
     if profile is None:  # every student gets a profile at registration; guard anyway
         raise NotFound("Profile")
     return profile
+
+
+def lock_student(db: Session, user_id: int) -> None:
+    """Make this student's writes run one after another until the transaction ends (a lock on the user row).
+
+    Without it a double submit inserts the same row twice (500), and a write racing an account deletion fails on a
+    missing row. Call it before reading anything the write depends on.
+    """
+    # FOR NO KEY UPDATE: blocks other writers and a delete, not the foreign key checks of other transactions
+    if db.scalar(select(User.id).where(User.id == user_id).with_for_update(key_share=True)) is None:
+        raise Unauthenticated("This account no longer exists.")
 
 
 def fresh_profile(db: Session, user: User) -> dict:
@@ -31,6 +42,7 @@ def get_profile(db: Session, user: User) -> dict:
 
 
 def update_education(db: Session, user: User, data: ProfileIn) -> dict:
+    lock_student(db, user.id)
     p = load_profile(db, user)
     require_row(db, Degree, data.degree_id, "degree_id")
     require_row(db, Branch, data.branch_id, "branch_id")
@@ -44,6 +56,7 @@ def update_education(db: Session, user: User, data: ProfileIn) -> dict:
 def replace_skills(db: Session, user: User, data: SkillsIn) -> dict:
     """PUT semantics: the request becomes the student's whole skill set. Skills kept from before keep their
     source (manual or resume); new ones are manual."""
+    lock_student(db, user.id)
     p = load_profile(db, user)
     current = {s.skill_id: s for s in p.skills}
     require_skills(db, [c.skill_id for c in data.skills], "skills", already_linked=current)
@@ -60,6 +73,7 @@ def replace_skills(db: Session, user: User, data: SkillsIn) -> dict:
 
 
 def update_preferences(db: Session, user: User, data: PreferencesIn) -> dict:
+    lock_student(db, user.id)
     p = load_profile(db, user)
     p.interests = require_rows(db, Category, data.interest_category_ids, "interest_category_ids")
     p.preferred_cities = require_rows(db, City, data.preferred_city_ids, "preferred_city_ids")

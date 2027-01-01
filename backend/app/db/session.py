@@ -12,7 +12,14 @@ from app.core.config import get_settings
 
 log = logging.getLogger("app.db")
 
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
+POOL_SIZE = 5
+MAX_OVERFLOW = 10
+# API requests allowed to run at once (app/core/limits.py). Kept below the pool's 15 connections, because a
+# request now and then opens a second session (skill_service).
+MAX_DB_REQUESTS = POOL_SIZE + MAX_OVERFLOW - 3
+
+engine = create_engine(get_settings().database_url, pool_pre_ping=True, pool_size=POOL_SIZE,
+                       max_overflow=MAX_OVERFLOW)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 

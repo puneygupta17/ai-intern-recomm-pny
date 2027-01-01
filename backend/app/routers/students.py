@@ -62,11 +62,13 @@ def get_resume_file(user: Student, db: DB):
 
 @router.post("/resume/confirm", response_model=ProfileOut)
 def confirm_resume_skills(data: ConfirmSkillsIn, user: Student, db: DB):
+    profile_service.lock_student(db, user.id)
     return resume_service.confirm(db, user, data.skill_ids)
 
 
 @router.delete("/resume", status_code=204)
 def delete_resume(user: Student, db: DB) -> None:
+    profile_service.lock_student(db, user.id)
     resume_service.delete(db, user)
 
 

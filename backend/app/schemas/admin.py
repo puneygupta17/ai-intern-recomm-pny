@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from .common import CityOut, RefItem, SkillOut, UserOut
+from .common import CityOut, Line, RefItem, SkillOut, UserOut
 from .internship import InternshipDetail
 
 SkillType = Literal["language", "framework", "library", "tool", "platform", "concept", "soft"]
@@ -51,23 +51,26 @@ class SkillUsage(BaseModel):
 class AdminSkillOut(SkillOut):
     aliases: list[AliasOut]
     is_active: bool
+    case_sensitive: bool
     usage: SkillUsage
 
 
 class SkillCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=80)
+    name: Line = Field(min_length=1, max_length=80)
     skill_type: SkillType
-    aliases: list[str] = Field(default_factory=list, max_length=20)
+    aliases: list[Line] = Field(default_factory=list, max_length=20)
+    case_sensitive: bool = False  # for short or English-like names: resume text must match the case
 
 
 class SkillPatch(BaseModel):
-    name: str | None = Field(default=None, min_length=1, max_length=80)
+    name: Line | None = Field(default=None, min_length=1, max_length=80)
     skill_type: SkillType | None = None
     is_active: bool | None = None
+    case_sensitive: bool | None = None
 
 
 class AliasIn(BaseModel):
-    alias: str = Field(min_length=1, max_length=80)
+    alias: Line = Field(min_length=1, max_length=80)
 
 
 class MergeIn(BaseModel):

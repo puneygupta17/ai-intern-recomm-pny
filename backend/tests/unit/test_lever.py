@@ -109,13 +109,14 @@ def test_script_skips_a_failed_site_and_still_imports_an_empty_one(monkeypatch, 
             raise httpx.ConnectError("no route")
         return [] if site == "empty" else [job(), job(id="abc-2", text="Manager", categories={})]
 
-    def fake_import(db, source, token, name, postings, matcher, today, ttl_days):
+    def fake_import(db, source, token, name, postings, matcher, today, ttl_days, close_missing):
         imported[source, token, name] = [p.external_id for p in postings]
         return SimpleNamespace(line=lambda: f"{token} done")
 
     db = SimpleNamespace(commit=lambda: ended.update(["commit"]), rollback=lambda: ended.update(["rollback"]))
     monkeypatch.setattr(ingest_lever, "fetch_site", fake_fetch)
     monkeypatch.setattr(ingest_lever, "import_postings", fake_import)
+    monkeypatch.setattr(ingest_lever, "guarded", lambda db, source, today, force, work, token=None: (work(), None))
     monkeypatch.setattr(ingest_lever, "SessionLocal", lambda: nullcontext(db))
     monkeypatch.setattr(ingest_lever, "skill_entries", lambda db: [])
     monkeypatch.setattr(ingest_lever, "CRAWL_DELAY_SECONDS", 0)
