@@ -5,6 +5,7 @@
 import * as SecureStore from 'expo-secure-store'
 
 import { clearPickedFiles } from '../files'
+import { clearRecent } from '../recent'
 
 const KEY = 'refresh_token'
 let accessToken = null
@@ -33,6 +34,7 @@ export async function clearSession() {
   generation += 1
   accessToken = null
   clearPickedFiles()
+  clearRecent()
   try {
     await SecureStore.deleteItemAsync(KEY)
   } catch {

@@ -6,6 +6,7 @@ import { Alert as Dialog, View } from 'react-native'
 import api from '../../api/client'
 import FieldArt from '../../components/FieldArt'
 import { openInternship } from '../../components/internships'
+import { animateLayout } from '../../components/motion'
 import Select from '../../components/Select'
 import { Button, Card, Chip, ErrorAlert, LoadError, Loading, Message, PageTitle, Row, Screen, Txt } from '../../components/ui'
 import { usePagedApi } from '../../hooks/usePagedApi'
@@ -77,7 +78,7 @@ export default function Applications() {
           <Row>
             <Button kind="secondary" title="View" accessibilityLabel={`View ${a.internship.title}`} onPress={() => openInternship(a.internship.id, 'direct')} />
             <Button kind="link" title={openId === a.id ? 'Hide history' : 'History'} accessibilityLabel={`History of ${a.internship.title}`} aria-expanded={openId === a.id}
-              onPress={() => setOpenId(openId === a.id ? null : a.id)} />
+              onPress={() => { animateLayout(); setOpenId(openId === a.id ? null : a.id) }} />
             {WITHDRAWABLE.includes(a.status) && (
               <Button kind="link" title="Withdraw" accessibilityLabel={`Withdraw from ${a.internship.title}`} busy={busyId === a.id} onPress={() => confirmWithdraw(a)} />
             )}

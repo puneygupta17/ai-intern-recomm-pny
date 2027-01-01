@@ -11,6 +11,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { useMetaOptions } from '../../hooks/useMetaOptions'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
+import { useRecent } from '../../recent'
 import { BAND } from '../../theme'
 import { FIELDS } from '../../utils/fields'
 import { label } from '../../utils/format'
@@ -29,6 +30,7 @@ export default function Home() {
   }, [])
   useReloadOnFocus(reload)
   const { data: options } = useMetaOptions()
+  const recent = useRecent()
 
   if (!data) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />
 
@@ -97,6 +99,26 @@ export default function Home() {
         ))}
         <Button kind="secondary" title="See all recommendations" onPress={() => router.navigate('/matches')} />
       </Card>
+
+      {recent.length > 0 && (
+        <View style={{ gap: 16 }}>
+          <Txt size="heading">Recently viewed</Txt>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 16 }}>
+            {recent.map((r) => (
+              <Pressable key={r.id} accessibilityRole="button" accessibilityLabel={`${r.title}, ${r.company}, viewed recently`} onPress={() => openInternship(r.id, 'direct')}
+                style={({ pressed }) => ({ width: 240, opacity: pressed ? 0.7 : 1 })}>
+                <Card style={{ flex: 1, flexDirection: 'row', boxShadow: 'none' }}>
+                  <FieldArt name={r.category} width={48} height={48} />
+                  <View style={{ flex: 1 }}>
+                    <Txt bold numberOfLines={2}>{r.title}</Txt>
+                    <Txt size="small" colour="muted" numberOfLines={1}>{r.company}</Txt>
+                  </View>
+                </Card>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       <Card title="Skills to learn next" icon="layers" tone="missing">
         {data.gap.skills.length === 0 ? (

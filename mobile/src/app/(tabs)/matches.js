@@ -9,7 +9,7 @@ import { Alert, Button, ErrorAlert, LoadError, Loading, FrameInsets, Message, Pa
 import { useApi } from '../../hooks/useApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
 import { useTheme } from '../../theme'
-import { setSaved } from '../../utils/internships'
+import { saveNow } from '../../utils/saveNow'
 
 export default function Matches() {
   const { c } = useTheme()
@@ -39,10 +39,15 @@ export default function Matches() {
 
   const sameAs = (item) => (x) => x.internship.id === item.internship.id
 
-  const onToggleSave = (item) => act(item, async () => {
-    await setSaved(item.internship.id, !item.saved, 'recommendation')
-    setData((d) => ({ ...d, items: d.items.map((x) => (sameAs(item)(x) ? { ...x, saved: !item.saved } : x)) }))
-  })
+  async function onToggleSave(item) {
+    setActionError(null)
+    try {
+      await saveNow({ id: item.internship.id, saved: item.saved }, 'recommendation', (saved) =>
+        setData((d) => ({ ...d, items: d.items.map((x) => (sameAs(item)(x) ? { ...x, saved } : x)) })))
+    } catch (err) {
+      setActionError(err)
+    }
+  }
 
   const onDismiss = (item) => act(item, async () => {
     await api.post(`/internships/${item.internship.id}/dismiss`, {}, { params: { source: 'recommendation' } })

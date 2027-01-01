@@ -61,7 +61,7 @@ flowchart TD
 | Login, Register, Forgot password | `(auth)/` | `/auth/login`, `/auth/register`, `/auth/forgot-password` |
 | Home | `(tabs)/index.js` | profile, recommendations (3), skill gap, applications |
 | For you | `(tabs)/matches.js` | recommendations, save, dismiss |
-| Search | `(tabs)/search.js` | `/internships`, `/meta/options`, `/skills` |
+| Search | `(tabs)/search.js` | `/internships`, `/meta/options`, `/skills`, profile (for the quick filters) |
 | Applications | `(tabs)/applications.js` | applications, withdraw |
 | Profile | `(tabs)/profile.js` | profile; links to the sections, log out |
 | Internship | `internship/[id].js` | detail, skill gap, save, apply |
@@ -107,6 +107,28 @@ From the website: the logo on Log in, Home and the start screen; the blue headin
 The tab is called "Applied" because "Applications" does not fit; the page keeps its full title.
 
 Session handling (1 January 2027): a renewal from an ended session is ignored, a deactivated account is signed out, the refresh request times out after 45 s and is retried once (inside the server's 60 s grace), and a retry retires the token whose answer was lost. Outside deep links lose their query and fragment. The cached resume copy is deleted after upload and at logout.
+
+### 3.2 Interaction patterns (1 January 2027)
+
+No change to the API. Movements are in `components/motion.js`; each has a still version for phones set to reduce motion. Tests: `src/__tests__/patterns.test.js`.
+
+| Pattern | Where in this app |
+|---|---|
+| Sticky action bar, Fitts's law | Save and Apply stay at the bottom of the internship page (`Screen footer`), in reach of the thumb |
+| Stage the focus | Apply opens a sheet over a dimmed page with the cover note and "Send application". An application cannot be repeated, so it takes two taps |
+| Price upfront | The stipend is first and bold on cards. The internship page shows it with the total for the whole duration, or "Stipend not listed" |
+| Hick's law, expand the same element | In For you, only the best match is open. Other cards show the strongest reason and grow in place. Filters and application history do the same |
+| Icons need labels | Save and Hide show their word below the icon |
+| Forgiving search | When a search finds two results or fewer, the app offers the nearest known skill, field or city (`utils/suggest.js`, edit distance). Skill search and lists of ten or more options forgive typos too |
+| Live preview, Doherty threshold | Results follow the typing after 350 ms; the filter panel's button counts the results; Save changes at once and goes back if the server refuses (`utils/saveNow.js`) |
+| Smart defaults | Quick filters in Search come from the student's preferred cities and interests |
+| Inline validation | The e-mail address is checked on leaving the field; the password shows how many characters are missing |
+| Recently viewed | The last five internships, on Home (`recent.js`) |
+| Pulse to confirm, cross-fade with blur | The Save icon, and the tick after an application is sent |
+| Reveal with a mask | Score bars and progress bars |
+| Rubber band | A sheet pulled up gives a little and springs back; dragged down it closes. Page edges use Android's own stretch |
+
+Not used: address autocomplete, because the app asks for no address; the searchable city list is the nearest thing to it.
 
 ## 4. API and database changes (written)
 
@@ -186,6 +208,8 @@ Deadline reminders are scheduled on the device, so the server needs no scheduler
 | DM-6 | Password reset finishes on the website | Reset screen in the app | The link and page already exist |
 | DM-7 | Blur only on the floating bars | Blur on every card | Same look on a plain background, without slowing down scrolling on cheaper phones |
 | DM-8 | Logo and posters as SVG code, compared with the website by a test | Exported images | Sharp at every size, and a changed logo is noticed |
+| DM-9 | Recently viewed is kept on the phone, in encrypted storage, and deleted when the session ends | A new endpoint | No API change, and the next person to log in on that phone does not see it |
+| DM-10 | Typing mistakes are corrected in the app | Fuzzy search on the server | No migration, and the website's results do not change |
 
 ## 9. Viva questions
 

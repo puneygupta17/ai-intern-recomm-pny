@@ -2,7 +2,7 @@
 import { useState } from 'react'
 
 import api from '../../api/client'
-import { Alert, Button, Card, ErrorAlert, Field, Screen, SlowNote, Txt } from '../../components/ui'
+import { Alert, Button, Card, EmailField, ErrorAlert, Screen, SlowNote, Txt } from '../../components/ui'
 
 export default function ForgotPassword() {
   const [email, setEmail] = useState('')
@@ -27,7 +27,7 @@ export default function ForgotPassword() {
     <Screen>
       <Card>
         <Txt size="small" colour="muted">We will e-mail you a link. Set the new password on the page it opens, then log in here.</Txt>
-        <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" />
+        <EmailField value={email} onChangeText={setEmail} />
         <Alert kind="success">{message}</Alert>
         <ErrorAlert error={error} />
         <SlowNote waiting={busy} />

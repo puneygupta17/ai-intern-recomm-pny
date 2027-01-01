@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 
 import Logo from '../../components/Logo'
-import { Button, Card, ErrorAlert, Field, PageTitle, PasswordField, Screen, SlowNote } from '../../components/ui'
+import { Button, Card, EmailField, ErrorAlert, PageTitle, PasswordField, Screen, SlowNote } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 
 export default function Login() {
@@ -32,7 +32,7 @@ export default function Login() {
         <PageTitle title="Find internships in India, and see why they fit you." />
       </View>
       <Card title="Log in">
-        <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" />
+        <EmailField value={email} onChangeText={setEmail} />
         <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="current-password" />
         <ErrorAlert error={error} />
         <SlowNote waiting={busy} />
