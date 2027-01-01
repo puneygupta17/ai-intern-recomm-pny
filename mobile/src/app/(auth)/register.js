@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Linking } from 'react-native'
 
-import { Button, Card, ErrorAlert, Field, PasswordField, Screen, SlowNote, Txt } from '../../components/ui'
+import { Button, Card, EmailField, ErrorAlert, Field, PasswordField, Screen, SlowNote, Txt } from '../../components/ui'
 import { SITE_URL } from '../../config'
 import { useAuth } from '../../context/AuthContext'
 
@@ -34,8 +34,9 @@ export default function Register() {
       <Txt colour="muted">For students, and for internships in India only. Recruiters, please use the website.</Txt>
       <Card>
         <Field label="Full name" value={name} onChangeText={setName} maxLength={100} autoComplete="name" />
-        <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" />
-        <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="new-password" hint="At least 8 characters." invalid={tooShort} />
+        <EmailField value={email} onChangeText={setEmail} />
+        <PasswordField label="Password" value={password} onChangeText={setPassword} autoComplete="new-password" invalid={tooShort}
+          hint={tooShort ? `${8 - password.length} more character${password.length === 7 ? '' : 's'} needed.` : password ? '✓ Long enough.' : 'At least 8 characters.'} />
         <ErrorAlert error={error} />
         <SlowNote waiting={busy} />
         <Button title={created ? (busy ? 'Logging in…' : 'Log in') : busy ? 'Creating account…' : 'Create account'} busy={busy}

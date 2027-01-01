@@ -1,17 +1,24 @@
-/** One internship: details, eligibility, skill gap, score breakdown and apply (FR-S-09, FR-S-14). */
+/**
+ * One internship: details, eligibility, skill gap, score breakdown and apply (FR-S-09, FR-S-14).
+ * Save and Apply stay at the bottom of the screen. Apply opens a sheet first, because an application cannot be repeated.
+ */
 import { router, useLocalSearchParams } from 'expo-router'
 import * as WebBrowser from 'expo-web-browser'
-import { useRef, useState } from 'react'
-import { View } from 'react-native'
+import { useEffect, useRef, useState } from 'react'
+import { ScrollView, View } from 'react-native'
 
 import api from '../../api/client'
 import FieldArt from '../../components/FieldArt'
-import { Meta, ScoreBar, Skills } from '../../components/internships'
-import { Alert, Button, Card, ErrorAlert, Field, LoadError, Loading, Message, Row, Screen, Txt } from '../../components/ui'
+import { Meta, SaveButton, ScoreBar, Skills, StipendFact } from '../../components/internships'
+import { Pulse } from '../../components/motion'
+import Sheet from '../../components/Sheet'
+import { Alert, Button, Card, ErrorAlert, Field, IconTile, LoadError, Loading, Message, Screen, Txt } from '../../components/ui'
 import { useApi } from '../../hooks/useApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
+import { addRecent, removeRecent } from '../../recent'
 import { formatDate, listedLocation } from '../../utils/format'
-import { setSaved, SOURCES } from '../../utils/internships'
+import { SOURCES } from '../../utils/internships'
+import { saveNow } from '../../utils/saveNow'
 import { boardUrl, isImported, sourceName } from '../../utils/sources'
 
 // A link from outside the app may carry anything, and the id becomes part of the API address.
@@ -25,7 +32,7 @@ export default function InternshipDetail() {
   const source = SOURCES.includes(params.source) ? params.source : 'direct'
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const [saving, setSaving] = useState(false)
+  const [writing, setWriting] = useState(false) // the sheet with the cover note is open
   const [applied, setApplied] = useState(false)
   const [actionError, setActionError] = useState(null)
   const sending = useRef(false) // a second tap can arrive before the button is drawn as disabled
@@ -41,7 +48,16 @@ export default function InternshipDetail() {
   }, [id, source])
   useReloadOnFocus(reload)
 
-  if (error?.status === 404) return <Message title="Internship not found" message="It may have been removed or is not published." />
+  const gone = error?.status === 404
+  const opened = i?.id
+  useEffect(() => {
+    if (gone) removeRecent(Number(id))
+    else if (opened) addRecent(i)
+    // Once per internship, not after every reload
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gone, opened])
+
+  if (gone) return <Message title="Internship not found" message="It may have been removed or is not published." />
   if (!i) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />
 
   const e = i.explanation
@@ -53,15 +69,11 @@ export default function InternshipDetail() {
   const canApply = i.eligibility.eligible && !i.applied && refused !== i
 
   async function toggleSave() {
-    setSaving(true)
     setActionError(null)
     try {
-      await setSaved(i.id, !i.saved, source)
-      setData((d) => ({ ...d, saved: !i.saved }))
+      await saveNow(i, source, (saved) => setData((d) => ({ ...d, saved })))
     } catch (err) {
       setActionError(err)
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -75,11 +87,13 @@ export default function InternshipDetail() {
       setData((d) => ({ ...d, applied: true, application_id: application.id,
         eligibility: { eligible: false, reasons: [{ rule: 'APPLIED', message: 'You have already applied.' }] } }))
       setApplied(true)
+      setWriting(false)
     } catch (err) {
       setActionError(err)
       // Refused, not merely unsent: stop offering Apply and ask what has changed.
       if ([403, 404, 409].includes(err.status)) {
         setRefused(i)
+        setWriting(false) // the reason is shown above the buttons
         reload()
       }
     } finally {
@@ -91,18 +105,33 @@ export default function InternshipDetail() {
   const openListing = () => WebBrowser.openBrowserAsync(i.external_url).catch(() =>
     setActionError({ message: 'Could not open the browser on this phone.' }))
 
-  const saveButton = (
-    <Button kind="secondary" title={i.saved ? '★ Saved' : '☆ Save'} accessibilityLabel={i.saved ? 'Unsave this internship' : 'Save this internship'}
-      busy={saving} style={{ flexGrow: 1 }} onPress={toggleSave} />
+  const main = { style: { flex: 1 } }
+  const footer = (
+    <>
+      {applied && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+          <Pulse on atStart><IconTile icon="check" tone="have" /></Pulse>
+          <Txt bold accessibilityLiveRegion="polite" style={{ flex: 1 }}>Application sent</Txt>
+        </View>
+      )}
+      {!writing && <ErrorAlert error={actionError} />}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <SaveButton saved={i.saved} title="this internship" onPress={toggleSave} />
+        {imported ? <Button {...main} title={`Apply on ${onBoard ? sourceName(i.source) : `${i.company.name}’s site`} ↗`} onPress={openListing} />
+          : i.applied ? <Button {...main} title="Track your application" onPress={() => router.navigate('/applications')} />
+            : <Button {...main} title="Apply" disabled={!canApply} onPress={() => { setActionError(null); setWriting(true) }} />}
+      </View>
+    </>
   )
 
   return (
-    <Screen onRefresh={reload} refreshing={loading}>
+    <Screen onRefresh={reload} refreshing={loading} footer={footer}>
       <FieldArt name={i.category.name} width={64} height={64} radius={16} />
       <View style={{ gap: 8 }}>
         <Txt size="title">{i.title}</Txt>
         <Txt bold>{i.company.name} · {i.category.name}</Txt>
-        <Meta internship={i} />
+        <StipendFact internship={i} />
+        <Meta internship={i} stipend={false} />
         {listedLocation(i) && <Txt size="small" colour="muted">Location as listed: {listedLocation(i)}</Txt>}
         {!imported && i.start_date && (
           <Txt size="small" colour="muted">Starts {formatDate(i.start_date)} · {i.openings} opening{i.openings === 1 ? '' : 's'}</Txt>
@@ -116,10 +145,7 @@ export default function InternshipDetail() {
       ) : i.eligibility.eligible ? (
         <Alert kind="success">✓ You meet the eligibility requirements.</Alert>
       ) : i.applied ? (
-        <>
-          <Alert>✓ You have applied.</Alert>
-          <Button kind="secondary" title="Track your application" onPress={() => router.navigate('/applications')} />
-        </>
+        <Alert>✓ You have applied.</Alert>
       ) : (
         <Alert kind="warning">✗ Not eligible: {i.eligibility.reasons.map((r) => r.message).join(' ')} Applying is disabled.</Alert>
       )}
@@ -159,35 +185,27 @@ export default function InternshipDetail() {
         )}
       </Card>
 
-      <Card title="Apply">
-        {applied && <Alert kind="success">Application sent. You can follow it under My applications.</Alert>}
-        <ErrorAlert error={actionError} />
-        {imported ? (
-          <>
-            <Txt size="small">
-              {onBoard
-                ? `This internship by ${i.company.name} is listed on ${sourceName(i.source)}, a remote-job board, so you apply there.`
-                : `This internship is listed from ${i.company.name}’s own careers site, so you apply there.`}
-              {' '}Matching and the skill gap above still apply.
-            </Txt>
-            <Row>
-              {saveButton}
-              <Button title={`Apply on ${onBoard ? sourceName(i.source) : `${i.company.name}’s site`} ↗`} style={{ flexGrow: 1 }} onPress={openListing} />
-            </Row>
-          </>
-        ) : (
-          <>
-            {canApply && (
-              <Field label="Cover note (optional)" hint={`${note.length}/1000`} multiline maxLength={1000} value={note} onChangeText={setNote}
-                editable={!busy} style={{ minHeight: 112, textAlignVertical: 'top' }} />
-            )}
-            <Row>
-              {saveButton}
-              <Button title={busy ? 'Applying…' : 'Apply'} disabled={!canApply} busy={busy} style={{ flexGrow: 1 }} onPress={apply} />
-            </Row>
-          </>
-        )}
-      </Card>
+      {imported && (
+        <Card title="How to apply">
+          <Txt size="small">
+            {onBoard
+              ? `This internship by ${i.company.name} is listed on ${sourceName(i.source)}, a remote-job board, so you apply there.`
+              : `This internship is listed from ${i.company.name}’s own careers site, so you apply there.`}
+            {' '}Matching and the skill gap above still apply.
+          </Txt>
+        </Card>
+      )}
+
+      <Sheet open={writing} title={`Apply to ${i.company.name}`} locked={busy} onClose={() => setWriting(false)}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 16, gap: 16 }}>
+          <Txt bold>{i.title}</Txt>
+          <Field label="Cover note (optional)" hint={`${note.length}/1000`} multiline maxLength={1000} value={note} onChangeText={setNote}
+            editable={!busy} style={{ minHeight: 112, maxHeight: 200, textAlignVertical: 'top' }} />
+          <Txt size="small" colour="muted">You can apply to an internship once, even if you withdraw later.</Txt>
+          <ErrorAlert error={actionError} />
+          <Button title={busy ? 'Sending…' : 'Send application'} disabled={!canApply} busy={busy} onPress={apply} />
+        </ScrollView>
+      </Sheet>
     </Screen>
   )
 }

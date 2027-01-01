@@ -5,6 +5,7 @@ import { AccessibilityInfo, Animated, KeyboardAvoidingView, Pressable, RefreshCo
 import { TYPE, useTheme } from '../theme'
 import Icon from './Icon'
 import { LogoMark } from './Logo'
+import { Crossfade, Pulse, Reveal } from './motion'
 
 /** How much of a screen's top and bottom is under the floating bars (set by Frame). */
 export const FrameInsets = createContext({ top: 0, bottom: 0 })
@@ -16,15 +17,19 @@ export function Txt({ size = 'body', bold, colour = 'text', style, ...props }) {
     style={[TYPE[size], { color: c[colour], fontWeight: size === 'title' ? '700' : bold || heading ? '600' : '400' }, style]} />
 }
 
-/** A scrolling page. `onRefresh` adds pull-to-refresh. */
-export function Screen({ children, onRefresh, refreshing = false, gap = 16 }) {
+/** A scrolling page. `onRefresh` adds pull-to-refresh; `footer` stays at the bottom, in reach of the thumb. */
+export function Screen({ children, onRefresh, refreshing = false, gap = 16, footer }) {
+  const { c } = useTheme()
   const { top, bottom } = useContext(FrameInsets)
   return (
     <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, paddingTop: top + 16, paddingBottom: bottom + 32, gap }} keyboardShouldPersistTaps="handled"
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 16, paddingTop: top + 16, paddingBottom: (footer ? 0 : bottom) + 32, gap }} keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh && <RefreshControl refreshing={refreshing} onRefresh={onRefresh} progressViewOffset={top} />}>
         {children}
       </ScrollView>
+      {footer && (
+        <View style={[styles.footer, { paddingBottom: bottom + 16, backgroundColor: c.surface, borderColor: c.line, boxShadow: c.shadow }]}>{footer}</View>
+      )}
     </KeyboardAvoidingView>
   )
 }
@@ -82,13 +87,19 @@ export function Button({ title, onPress, kind = 'primary', disabled, busy, style
   )
 }
 
-/** A round button with a picture only, so `label` is required: screen readers say it. */
-export function IconButton({ icon, label, onPress, disabled, on }) {
+/**
+ * An icon with its word below it. `label` is the longer name for screen readers and must contain `text`.
+ * When `on` changes, the outline and the filled icon cross-fade; turning on is confirmed with a pulse.
+ */
+export function IconButton({ icon, text, label, onPress, disabled, on = false }) {
   const { c } = useTheme()
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress}
       style={({ pressed }) => [styles.icon, { backgroundColor: on ? c.tint : c.inner, borderColor: on ? c.tint : c.border, opacity: disabled ? 0.5 : pressed ? 0.7 : 1 }]}>
-      <Icon name={icon} color={on ? c.onTint : c.muted} fill={on ? c.onTint : 'none'} />
+      <Pulse on={on}>
+        <Crossfade on={on} whenOff={<Icon name={icon} color={c.muted} />} whenOn={<Icon name={icon} color={c.onTint} fill={c.onTint} />} />
+      </Pulse>
+      <Txt size="small" numberOfLines={1} maxFontSizeMultiplier={1.25} colour={on ? 'onTint' : 'muted'}>{text}</Txt>
     </Pressable>
   )
 }
@@ -98,7 +109,7 @@ export function ProgressBar({ percent, label }) {
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityValue={{ min: 0, max: 100, now: percent }}
       style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.track }}>
-      <View style={{ height: 8, width: `${percent}%`, borderRadius: 4, backgroundColor: c.accent }} />
+      <Reveal><View style={{ height: 8, width: `${percent}%`, borderRadius: 4, backgroundColor: c.accent }} /></Reveal>
     </View>
   )
 }
@@ -115,6 +126,15 @@ export function Field({ label, hint, invalid, style, ...props }) {
       {hint && <Txt size="small" colour={invalid ? 'onDanger' : 'muted'}>{hint}</Txt>}
     </View>
   )
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+/** Checks the address when the student leaves the field, not while they are still typing it. */
+export function EmailField({ value, ...props }) {
+  const [left, setLeft] = useState(false)
+  const wrong = left && value.trim() !== '' && !EMAIL.test(value.trim())
+  return <Field label="Email" value={value} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email"
+    onBlur={() => setLeft(true)} invalid={wrong} hint={wrong ? 'Enter a full address, such as name@example.com.' : undefined} {...props} />
 }
 
 export function PasswordField(props) {
@@ -251,7 +271,8 @@ export const LoadError = ({ error, onRetry, title = 'Couldn’t load this page' 
 const styles = StyleSheet.create({
   button: { minHeight: 48, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 8, justifyContent: 'center' },
   tile: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  icon: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  icon: { minWidth: 64, minHeight: 56, borderRadius: 16, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 4, alignItems: 'center', justifyContent: 'center' },
+  footer: { borderTopWidth: 1, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 16, gap: 16 },
   // No lineHeight: with it, Android cuts off the text in a field.
   input: { minHeight: 48, borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 8, fontSize: TYPE.body.fontSize },
   chip: { borderRadius: 16, paddingHorizontal: 8, paddingVertical: 4 },

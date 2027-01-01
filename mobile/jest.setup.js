@@ -1,4 +1,4 @@
-/** Stand-ins for phone features: encrypted storage kept in memory, and fixed screen insets. */
+/** Stand-ins for phone features: encrypted storage kept in memory, fixed screen insets, and motion turned off. */
 jest.mock('expo-secure-store', () => {
   const store = new Map()
   return {
@@ -15,3 +15,6 @@ jest.mock('expo-file-system', () => ({
   File: jest.fn(function () { this.delete = jest.fn() }),
   Directory: jest.fn(function () { this.exists = false }),
 }))
+
+// The still versions: a running animation would update components after a test has finished.
+jest.spyOn(require('react-native').AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true)
