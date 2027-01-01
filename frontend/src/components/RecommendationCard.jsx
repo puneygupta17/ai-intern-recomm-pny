@@ -1,6 +1,6 @@
 /**
  * One recommendation (wireframe §8.6): score, reasons, skills, score breakdown and actions.
- * `best` marks the top match: the only filled button of the list, and its details are open from the start.
+ * `best` marks the top match: the only filled button of the list (the others are outlined in blue), and its details are open from the start.
  * Other cards show the strongest reason; the same card grows to show the rest.
  */
 import { useId, useState } from 'react'
@@ -95,7 +95,7 @@ export default function RecommendationCard({ item, best = false, onToggleSave, o
         <button type="button" className="btn-secondary max-sm:grow" disabled={busy} onClick={() => onDismiss(item)}>
           Not interested
         </button>
-        <Link to={detail} className={`${best ? 'btn-primary' : 'btn-secondary'} max-sm:w-full`}>
+        <Link to={detail} className={`${best ? 'btn-primary' : 'btn-outline'} max-sm:w-full`}>
           View and apply
         </Link>
       </div>

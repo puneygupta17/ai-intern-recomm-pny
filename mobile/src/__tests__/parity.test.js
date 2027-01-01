@@ -2,7 +2,7 @@
 import fs from 'fs'
 import path from 'path'
 
-const FILES = ['utils/format.js', 'utils/sources.js', 'utils/profile.js', 'utils/internships.js', 'hooks/useApi.js', 'hooks/useMetaOptions.js']
+const FILES = ['utils/description.js', 'utils/format.js', 'utils/sources.js', 'utils/profile.js', 'utils/internships.js', 'hooks/useApi.js', 'hooks/useMetaOptions.js']
 // Files with another place or name on the website
 const MOVED = [['utils/fields.js', 'effects/fields.js']]
 

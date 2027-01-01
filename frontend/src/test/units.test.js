@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { nextStatuses } from '../utils/applications.js'
+import { descriptionParts, isHeading } from '../utils/description.js'
 import { formatDate, label, listedLocation, location, money, percent } from '../utils/format.js'
 import { sourceOf } from '../utils/internships.js'
 import { EMPTY_POSTING, fromPosting, toPayload, validatePosting } from '../utils/posting.js'
@@ -121,5 +122,19 @@ describe('completeness', () => {
     expect(completeness(profile)).toEqual({ percent: 60, next: 'Choose your interests' })
     const done = { completeness: { has_skills: true, has_interests: true, has_education: true }, cgpa: 8, resume: {} }
     expect(completeness(done)).toEqual({ percent: 100, next: null })
+  })
+})
+
+describe('description headings', () => {
+  it.each(['About the Role', 'Key Responsibilities:', 'What You’ll Do', '🔑 Key Responsibilities', 'REQUIREMENTS', '**What You’ll Do**', 'Why Join Us?'])(
+    '%s is a heading', (line) => expect(isHeading(line)).toBe(true))
+  it.each(['', 'Good communication skills', 'Location: Noida', 'Experience with Python', 'What you do here matters.', '- Requirements gathering', 'Oct 21, 2024'])(
+    '"%s" is not a heading', (line) => expect(isHeading(line)).toBe(false))
+  it('keeps every character of the description', () => {
+    const text = 'Intro.\n\nRequirements\n\nPython\nBenefits:\nLunch'
+    const parts = descriptionParts(text)
+    expect(parts.map((p) => p.text).join('')).toBe(text)
+    expect(parts.filter((p) => p.heading).map((p) => p.text.trim())).toEqual(['Requirements', 'Benefits:'])
+    expect(descriptionParts(null)).toEqual([])
   })
 })
