@@ -18,6 +18,7 @@ import SaveButton from '../../components/SaveButton.jsx'
 import ScoreBreakdown from '../../components/ScoreBreakdown.jsx'
 import SkillChips from '../../components/SkillChips.jsx'
 import { useApi } from '../../hooks/useApi.js'
+import { descriptionParts } from '../../utils/description.js'
 import { formatDate, listedLocation } from '../../utils/format.js'
 import { setSaved, sourceOf } from '../../utils/internships.js'
 import { boardUrl, isImported, sourceName } from '../../utils/sources.js'
@@ -140,7 +141,9 @@ export default function InternshipDetail() {
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="card lg:col-span-2" aria-labelledby="about">
           <h2 id="about" className="section-title">About the role</h2>
-          <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-800">{i.description}</p>
+          <p className="mt-2 whitespace-pre-line text-sm leading-6 text-slate-800">
+            {descriptionParts(i.description).map((p, n) => (p.heading ? <strong key={n} className="font-bold text-slate-900">{p.text}</strong> : p.text))}
+          </p>
           <h3 className="mt-5 text-sm font-semibold">Eligibility</h3>
           {unlisted ? (
             <p className="mt-1 text-sm text-slate-700">Not listed for this posting.</p>

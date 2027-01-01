@@ -17,6 +17,7 @@ import { refused as refusedTouch, success } from '../../haptics'
 import { useApi } from '../../hooks/useApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
 import { addRecent, removeRecent } from '../../recent'
+import { descriptionParts } from '../../utils/description'
 import { formatDate, listedLocation } from '../../utils/format'
 import { SOURCES } from '../../utils/internships'
 import { saveNow } from '../../utils/saveNow'
@@ -176,7 +177,9 @@ export default function InternshipDetail() {
       )}
 
       <Card title="About the role">
-        <Txt selectable>{i.description}</Txt>
+        <Txt selectable>
+          {descriptionParts(i.description).map((p, n) => (p.heading ? <Txt key={n} style={{ fontWeight: '700' }}>{p.text}</Txt> : p.text))}
+        </Txt>
         <Txt size="small" bold>Eligibility</Txt>
         {unlisted ? <Txt size="small">Not listed for this posting.</Txt> : (
           <View style={{ gap: 4 }}>
