@@ -5,6 +5,9 @@ import { BrowserRouter } from 'react-router'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import './index.css'
+import { startPressFeedback } from './utils/pressFeedback.js'
+
+startPressFeedback()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
