@@ -1,11 +1,11 @@
 /** For you: recommendations with reasons, save, and "Not interested" with undo (FR-S-08, FR-S-13, FR-E-10). */
 import { router } from 'expo-router'
-import { useRef, useState } from 'react'
+import { useContext, useRef, useState } from 'react'
 import { View } from 'react-native'
 
 import api from '../../api/client'
 import { RecommendationCard } from '../../components/internships'
-import { Alert, Button, ErrorAlert, LoadError, Loading, Message, Screen, Txt } from '../../components/ui'
+import { Alert, Button, ErrorAlert, LoadError, Loading, FrameInsets, Message, PageTitle, Screen, Txt } from '../../components/ui'
 import { useApi } from '../../hooks/useApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
 import { useTheme } from '../../theme'
@@ -13,6 +13,7 @@ import { setSaved } from '../../utils/internships'
 
 export default function Matches() {
   const { c } = useTheme()
+  const { bottom } = useContext(FrameInsets)
   const { data, error, loading, reload, setData } = useApi(
     (signal) => api.get('/students/me/recommendations', { signal }).then((r) => r.data), [])
   useReloadOnFocus(reload)
@@ -73,25 +74,22 @@ export default function Matches() {
   )
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.page }}>
+    <View style={{ flex: 1 }}>
       <Screen onRefresh={reload} refreshing={loading}>
-        <View>
-          <Txt size="title">Recommended for you ({data.items.length})</Txt>
-          <Txt size="small" colour="muted">Internships in India only.</Txt>
-        </View>
+        <PageTitle title="For you" note={`${data.items.length} recommended`} region />
         <ErrorAlert error={error} />
         {data.cold_start && data.items.length > 0 && (
           <Alert>
             New here? These matches are based on your profile. Once you have viewed, saved or applied to five internships, what similar students engaged with is used too.
           </Alert>
         )}
-        {data.items.length === 0 ? empty : data.items.map((item) => (
-          <RecommendationCard key={item.internship.id} item={item} busy={busyId === item.internship.id} onToggleSave={onToggleSave} onDismiss={onDismiss} />
+        {data.items.length === 0 ? empty : data.items.map((item, n) => (
+          <RecommendationCard key={item.internship.id} item={item} best={n === 0} busy={busyId === item.internship.id} onToggleSave={onToggleSave} onDismiss={onDismiss} />
         ))}
       </Screen>
       {(actionError || dismissed) && (
-        // Below the list, so it is visible wherever the tapped card was
-        <View style={{ padding: 12, gap: 8, borderTopWidth: 1, borderColor: c.line, backgroundColor: c.surface }}>
+        // Floats over the list, so it is visible wherever the tapped card was
+        <View style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 8, padding: 8, paddingLeft: 16, gap: 8, borderRadius: 24, boxShadow: c.shadow, backgroundColor: c.surface }}>
           <ErrorAlert error={actionError} />
           {dismissed && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

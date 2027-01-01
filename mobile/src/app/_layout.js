@@ -1,11 +1,12 @@
 /** The whole app: login state, which screens may be opened, and colours for the system's light or dark setting. */
 import Constants from 'expo-constants'
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router'
+import { DarkTheme, DefaultTheme, router, Stack, ThemeProvider } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { Linking } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
-import { Button, Loading, Message } from '../components/ui'
+import Frame from '../components/Frame'
+import { Button, Message, Starting } from '../components/ui'
 import { SITE_URL } from '../config'
 import { AuthProvider, useAuth } from '../context/AuthContext'
 import { useMetaOptions } from '../hooks/useMetaOptions'
@@ -13,24 +14,33 @@ import { useTheme } from '../theme'
 
 const BUILD = Constants.expoConfig?.android?.versionCode ?? 1
 
+// A screen opened from a link has nothing to go back to, so Back then goes to the first screen.
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'))
+
+/** Every screen gets the glass header. The tabs and the log-in page draw their own top. */
+const frame = ({ children, route, options }) => {
+  if (route.name === '(tabs)') return children
+  return <Frame title={options.title} onBack={route.name === '(auth)/login' ? undefined : goBack}>{children}</Frame>
+}
+
 function Screens() {
   const { user, status, restore } = useAuth()
   const { data: options } = useMetaOptions() // a failed request leaves this empty, so it never blocks the app
   const { c } = useTheme()
 
   if ((options?.min_android_build ?? 0) > BUILD) {
-    return <Message title="Please update the app" message="This version is too old to work with the server. Install the latest version to continue."
-      action={<Button title="Open the website" onPress={() => Linking.openURL(SITE_URL)} />} />
+    return <Frame><Message title="Please update the app" message="This version is too old to work with the server. Install the latest version to continue."
+      action={<Button title="Open the website" onPress={() => Linking.openURL(SITE_URL)} />} /></Frame>
   }
-  if (status === 'checking') return <Loading label="Signing you in…" />
+  if (status === 'checking') return <Frame><Starting label="Signing you in…" /></Frame>
   if (status === 'offline') {
-    return <Message title="Can’t reach the server" message="You are still logged in. Check your connection and try again."
-      action={<Button title="Try again" onPress={restore} />} />
+    return <Frame><Message title="Can’t reach the server" message="You are still logged in. Check your connection and try again."
+      action={<Button title="Try again" onPress={restore} />} /></Frame>
   }
   return (
-    <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerTintColor: c.link, headerTitleStyle: { color: c.text }, contentStyle: { backgroundColor: c.page } }}>
+    <Stack screenLayout={frame} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.page } }}>
       <Stack.Protected guard={Boolean(user)}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
+        <Stack.Screen name="(tabs)" options={{ title: 'Home' }} />
         <Stack.Screen name="internship/[id]" options={{ title: 'Internship' }} />
         <Stack.Screen name="saved" options={{ title: 'Saved internships' }} />
         <Stack.Screen name="profile/education" options={{ title: 'Education' }} />
@@ -40,7 +50,7 @@ function Screens() {
         <Stack.Screen name="profile/account" options={{ title: 'Account' }} />
       </Stack.Protected>
       <Stack.Protected guard={!user}>
-        <Stack.Screen name="(auth)/login" options={{ headerShown: false, title: 'Log in' }} />
+        <Stack.Screen name="(auth)/login" options={{ title: 'Log in' }} />
         <Stack.Screen name="(auth)/register" options={{ title: 'Create your account' }} />
         <Stack.Screen name="(auth)/forgot" options={{ title: 'Forgot password' }} />
       </Stack.Protected>

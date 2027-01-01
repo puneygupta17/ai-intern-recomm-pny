@@ -5,8 +5,9 @@ import { useRef, useState } from 'react'
 import { View } from 'react-native'
 
 import api from '../../api/client'
+import FieldArt from '../../components/FieldArt'
 import { Meta, ScoreBar, Skills } from '../../components/internships'
-import { Alert, Button, Card, Chip, ErrorAlert, Field, LoadError, Loading, Message, Row, Screen, Txt } from '../../components/ui'
+import { Alert, Button, Card, ErrorAlert, Field, LoadError, Loading, Message, Row, Screen, Txt } from '../../components/ui'
 import { useApi } from '../../hooks/useApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
 import { formatDate, listedLocation } from '../../utils/format'
@@ -87,7 +88,8 @@ export default function InternshipDetail() {
 
   return (
     <Screen onRefresh={reload} refreshing={loading}>
-      <View style={{ gap: 6 }}>
+      <FieldArt name={i.category.name} width={64} height={64} radius={16} />
+      <View style={{ gap: 8 }}>
         <Txt size="title">{i.title}</Txt>
         <Txt bold>{i.company.name} · {i.category.name}</Txt>
         <Meta internship={i} />
@@ -95,7 +97,7 @@ export default function InternshipDetail() {
         {!imported && i.start_date && (
           <Txt size="small" colour="muted">Starts {formatDate(i.start_date)} · {i.openings} opening{i.openings === 1 ? '' : 's'}</Txt>
         )}
-        {e && <Row><Chip tone="tint" text={`${Math.round(score * 100)}% match`} /></Row>}
+        {e && <Txt size="heading" colour="link" accessibilityRole="text">{`${Math.round(score * 100)}% match`}</Txt>}
       </View>
       <ErrorAlert error={error} />
 
@@ -128,17 +130,17 @@ export default function InternshipDetail() {
 
       {e && (
         <Card title="Score breakdown">
-          {e.reasons.map((r) => <Txt key={r.component} size="small">• {r.text}</Txt>)}
+          <View style={{ gap: 4 }}>{e.reasons.map((r) => <Txt key={r.component} size="small">• {r.text}</Txt>)}</View>
           <ScoreBar contributions={e.contributions} numbers />
           <Txt size="small" bold>Total {score.toFixed(2)}</Txt>
         </Card>
       )}
 
       <Card title="About the role">
-        <Txt size="small" selectable>{i.description}</Txt>
+        <Txt selectable>{i.description}</Txt>
         <Txt size="small" bold>Eligibility</Txt>
         {unlisted ? <Txt size="small">Not listed for this posting.</Txt> : (
-          <View>
+          <View style={{ gap: 4 }}>
             <Txt size="small">• Degrees: {names(i.eligible_degrees)}</Txt>
             <Txt size="small">• Branches: {names(i.eligible_branches)}</Txt>
             <Txt size="small">• Years of study: {i.eligible_years.length ? i.eligible_years.join(', ') : 'any'}</Txt>
@@ -167,7 +169,7 @@ export default function InternshipDetail() {
           <>
             {canApply && (
               <Field label="Cover note (optional)" hint={`${note.length}/1000`} multiline maxLength={1000} value={note} onChangeText={setNote}
-                editable={!busy} style={{ minHeight: 110, textAlignVertical: 'top' }} />
+                editable={!busy} style={{ minHeight: 112, textAlignVertical: 'top' }} />
             )}
             <Row>
               {saveButton}

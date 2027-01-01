@@ -1,19 +1,22 @@
-/** Home: profile completeness, top matches, skills to learn next, application counts. */
+/** Home: the best match first (or, until there is one, the next step of the profile), then what is less urgent. */
 import { router } from 'expo-router'
-import { Pressable, View } from 'react-native'
+import { Pressable, ScrollView, View } from 'react-native'
 
 import api from '../../api/client'
+import FieldArt from '../../components/FieldArt'
+import Logo from '../../components/Logo'
 import { openInternship } from '../../components/internships'
-import { Button, Card, Chip, ErrorAlert, LoadError, Loading, Row, Screen, Txt } from '../../components/ui'
+import { Button, Card, ErrorAlert, LoadError, Loading, PageTitle, ProgressBar, Row, Screen, Txt } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
+import { useMetaOptions } from '../../hooks/useMetaOptions'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
-import { useTheme } from '../../theme'
+import { BAND } from '../../theme'
+import { FIELDS } from '../../utils/fields'
 import { label } from '../../utils/format'
 import { completeness } from '../../utils/profile'
 
 export default function Home() {
-  const { c } = useTheme()
   const { user } = useAuth()
   const { data, error, loading, reload } = useApi(async (signal) => {
     const [profile, recs, gap, apps] = await Promise.all([
@@ -25,6 +28,7 @@ export default function Home() {
     return { profile: profile.data, recs: recs.data, gap: gap.data, apps: apps.data }
   }, [])
   useReloadOnFocus(reload)
+  const { data: options } = useMetaOptions()
 
   if (!data) return error ? <LoadError error={error} onRetry={reload} /> : <Loading />
 
@@ -33,29 +37,57 @@ export default function Home() {
   const counts = {}
   data.apps.items.forEach((a) => (counts[a.status] = (counts[a.status] || 0) + 1))
 
+  const [best, ...others] = data.recs.items
+  const openMatch = (r) => openInternship(r.internship.id, 'recommendation')
+
+  // The fields of the website's home page that exist as categories on the server
+  const fields = FIELDS.map((f) => options?.categories.find((x) => x.name === f.name)).filter(Boolean)
+
   return (
     <Screen onRefresh={reload} refreshing={loading}>
-      <Txt size="title">Welcome, {user?.full_name.split(' ')[0]}</Txt>
+      <Logo />
+      <PageTitle title={`Welcome, ${user?.full_name.split(' ')[0]}`} />
       <ErrorAlert error={error} />
 
-      <Card title="Profile completeness">
-        <View accessible accessibilityRole="progressbar" accessibilityLabel="Profile completeness" accessibilityValue={{ min: 0, max: 100, now: percent }}
-          style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.track }}>
-          <View style={{ height: 8, width: `${percent}%`, backgroundColor: c.accent }} />
-        </View>
-        <Txt size="small" colour="muted">{percent}% complete</Txt>
-        {next && <Button kind="secondary" title={`Next: ${next}`} onPress={() => router.navigate('/profile')} />}
-      </Card>
+      {best && (
+        <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 24, paddingVertical: 16,
+            experimental_backgroundImage: `linear-gradient(120deg, ${BAND[0]} 0%, ${BAND[1]} 60%, ${BAND[2]} 100%)` }}>
+            <Txt size="heading" style={{ flex: 1, color: '#ffffff' }}>Your best match</Txt>
+            <Txt size="title" accessibilityRole="text" accessibilityLabel={`${best.score_percent}% match`} style={{ color: '#ffffff' }}>{best.score_percent}%</Txt>
+          </View>
+          <View style={{ padding: 24, gap: 16 }}>
+            <View style={{ flexDirection: 'row', gap: 16 }}>
+              <FieldArt name={best.internship.category?.name} width={64} height={64} radius={16} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Txt size="heading">{best.internship.title}</Txt>
+                <Txt>{best.internship.company.name}</Txt>
+              </View>
+            </View>
+            {best.explanation?.reasons?.[0] && <Txt size="small" colour="muted">{best.explanation.reasons[0].text}</Txt>}
+            <Button title="View internship" accessibilityLabel={`View ${best.internship.title}`} onPress={() => openMatch(best)} />
+          </View>
+        </Card>
+      )}
 
-      <Card title="Top matches">
-        {data.recs.items.length === 0 ? (
+      {next && (
+        <Card title="Complete your profile" icon="user">
+          <ProgressBar percent={percent} label="Profile completeness" />
+          <Txt size="small" colour="muted">{percent}% complete</Txt>
+          <Button kind={best ? 'secondary' : 'primary'} title={`Next: ${next}`} onPress={() => router.navigate('/profile')} />
+        </Card>
+      )}
+
+      <Card title={best ? 'More matches' : 'Top matches'} icon="spark" tone="violet">
+        {!best && (
           <Txt size="small" colour="muted">
             {incomplete ? 'Add skills or interests to your profile to get recommendations.' : 'No open internships match your eligibility right now.'}
           </Txt>
-        ) : data.recs.items.map((r) => (
+        )}
+        {others.map((r) => (
           <Pressable key={r.internship.id} accessibilityRole="button" accessibilityLabel={`${r.internship.title}, ${r.internship.company.name}, ${r.score_percent}% match`}
-            onPress={() => openInternship(r.internship.id, 'recommendation')}
-            style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}>
+            onPress={() => openMatch(r)}
+            style={({ pressed }) => ({ minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 16, opacity: pressed ? 0.6 : 1 })}>
             <View style={{ flex: 1 }}>
               <Txt bold>{r.internship.title}</Txt>
               <Txt size="small" colour="muted">{r.internship.company.name}</Txt>
@@ -66,26 +98,57 @@ export default function Home() {
         <Button kind="secondary" title="See all recommendations" onPress={() => router.navigate('/matches')} />
       </Card>
 
-      <Card title="Skills to learn next">
+      <Card title="Skills to learn next" icon="layers" tone="missing">
         {data.gap.skills.length === 0 ? (
           <Txt size="small" colour="muted">
             {data.gap.based_on > 0 ? 'No missing skills across your top matches.' : incomplete ? 'Add skills to see what to learn.' : 'No matches to compare yet.'}
           </Txt>
-        ) : data.gap.skills.slice(0, 5).map((g, n) => (
-          <Txt key={g.skill.id} size="small">
-            {n + 1}. <Txt size="small" bold>{g.skill.name}</Txt> (needed by {g.needed_by} of {data.gap.based_on})
-          </Txt>
-        ))}
+        ) : (
+          <View style={{ gap: 8 }}>
+            {data.gap.skills.slice(0, 5).map((g) => (
+              <Row key={g.skill.id} style={{ justifyContent: 'space-between' }}>
+                <Txt bold>{g.skill.name}</Txt>
+                <Txt size="small" colour="muted">needed by {g.needed_by} of {data.gap.based_on}</Txt>
+              </Row>
+            ))}
+          </View>
+        )}
       </Card>
 
-      <Card title="My applications">
+      {fields.length > 0 && (
+        <View style={{ gap: 16 }}>
+          <Txt size="heading">Browse by field</Txt>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 16 }}>
+            {fields.map((f) => (
+              <Pressable key={f.id} accessibilityRole="button" accessibilityLabel={`Browse ${f.name}`}
+                onPress={() => router.navigate({ pathname: '/search', params: { category: f.id, at: Date.now() } })}
+                style={({ pressed }) => ({ width: 160, gap: 8, opacity: pressed ? 0.7 : 1 })}>
+                <FieldArt name={f.name} width={160} height={104} radius={16} />
+                <Txt size="small" bold>{f.name}</Txt>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      <Card title="My applications" icon="doc" tone="sky">
         {data.apps.total === 0
           ? <Txt size="small" colour="muted">No applications yet. Apply from a recommendation or a search result.</Txt>
-          : <Row>{Object.entries(counts).map(([status, n]) => <Chip key={status} text={`${label(status)}: ${n}`} />)}</Row>}
-        <Button kind="secondary" title="View all applications" onPress={() => router.navigate('/applications')} />
+          : (
+            <Row style={{ columnGap: 24 }}>
+              {Object.entries(counts).map(([status, n]) => (
+                <View key={status} accessible accessibilityLabel={`${label(status)}: ${n}`}>
+                  <Txt size="heading" accessibilityRole="text">{n}</Txt>
+                  <Txt size="small" colour="muted">{label(status)}</Txt>
+                </View>
+              ))}
+            </Row>
+          )}
+        <Row style={{ marginHorizontal: -8 }}>
+          <Button kind="link" title="View all applications" onPress={() => router.navigate('/applications')} />
+          <Button kind="link" title="Saved internships" onPress={() => router.push('/saved')} />
+        </Row>
       </Card>
-
-      <Button kind="secondary" title="Saved internships" onPress={() => router.push('/saved')} />
     </Screen>
   )
 }

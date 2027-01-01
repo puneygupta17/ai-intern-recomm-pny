@@ -114,10 +114,10 @@ describe('recommendations', () => {
   test('dismiss removes the card and undo puts it back in the same place', async () => {
     serve({ '/students/me/recommendations': recs([rec(1, 'First'), rec(2, 'Second')]) })
     await render(<Matches />)
-    await screen.findByText('Recommended for you (2)')
+    await screen.findByText(/^2 recommended/)
     await press('Not interested in First')
     expect(api.post).toHaveBeenCalledWith('/internships/1/dismiss', {}, { params: { source: 'recommendation' } })
-    expect(screen.getByText('Recommended for you (1)')).toBeTruthy()
+    expect(screen.getByText(/^1 recommended/)).toBeTruthy()
     await press('Undo')
     expect(api.delete).toHaveBeenCalledWith('/internships/1/dismiss')
     expect(screen.getAllByRole('button', { name: /^View and apply/ }).map((b) => b.props.accessibilityLabel))
@@ -180,6 +180,16 @@ describe('search', () => {
     await fireEvent(stipend, 'endEditing')
     await fireEvent.press(screen.getByRole('checkbox', { name: /Only internships/ }))
     await waitFor(() => expect(lastSearch()).toEqual({ q: 'data', category_id: 2, min_stipend: '10000', eligible_only: true, page: 1, size: 10 }))
+    await press('Clear filters')
+    await waitFor(() => expect(lastSearch()).toEqual({ page: 1, size: 10 }))
+  })
+
+  test('opens with the category chosen under "Browse by field"', async () => {
+    mockParams = { category: '2', at: '1' }
+    await render(<Search />)
+    expect(await screen.findByText('12 results in Data')).toBeTruthy()
+    expect(lastSearch()).toEqual({ category_id: 2, page: 1, size: 10 })
+    await press('Filters, 1 active')
     await press('Clear filters')
     await waitFor(() => expect(lastSearch()).toEqual({ page: 1, size: 10 }))
   })

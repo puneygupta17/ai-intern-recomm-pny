@@ -4,16 +4,17 @@ import { useRef, useState } from 'react'
 import { Alert as Dialog, View } from 'react-native'
 
 import api from '../../api/client'
+import FieldArt from '../../components/FieldArt'
 import { openInternship } from '../../components/internships'
 import Select from '../../components/Select'
-import { Button, Card, Chip, ErrorAlert, LoadError, Loading, Message, Row, Screen, Txt } from '../../components/ui'
+import { Button, Card, Chip, ErrorAlert, LoadError, Loading, Message, PageTitle, Row, Screen, Txt } from '../../components/ui'
 import { usePagedApi } from '../../hooks/usePagedApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
 import { formatDate, label } from '../../utils/format'
 
 const STATUSES = ['applied', 'under_review', 'shortlisted', 'selected', 'rejected', 'withdrawn']
 const WITHDRAWABLE = ['applied', 'under_review'] // OI-4: only before shortlisting
-const TONES = { applied: 'tint', under_review: 'missing', shortlisted: 'have', selected: 'have' }
+const TONES = { applied: 'sky', under_review: 'tint', shortlisted: 'violet', selected: 'have', rejected: 'danger' }
 
 export default function Applications() {
   const [status, setStatus] = useState(null)
@@ -49,6 +50,7 @@ export default function Applications() {
 
   return (
     <Screen onRefresh={reload} refreshing={loading}>
+      <PageTitle title="Applications" />
       <Select label="Status" empty="All statuses" value={status} options={STATUSES.map((s) => ({ value: s, label: label(s) }))} onChange={setStatus} />
       <ErrorAlert error={actionError || error} />
       {data.items.length === 0 && (
@@ -57,8 +59,13 @@ export default function Applications() {
       )}
       {data.items.map((a) => (
         <Card key={a.id}>
-          <Txt size="heading">{a.internship.title}</Txt>
-          <Txt size="small">{a.internship.company.name}</Txt>
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            <FieldArt name={a.internship.category?.name} width={48} height={48} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <Txt size="heading">{a.internship.title}</Txt>
+              <Txt>{a.internship.company.name}</Txt>
+            </View>
+          </View>
           <Row><Chip text={label(a.status)} tone={TONES[a.status]} /><Txt size="small" colour="muted">Applied {formatDate(a.applied_at)}</Txt></Row>
           {openId === a.id && (
             <View accessibilityLabel={`Status history for ${a.internship.title}`} style={{ gap: 4 }}>
@@ -69,10 +76,10 @@ export default function Applications() {
           )}
           <Row>
             <Button kind="secondary" title="View" accessibilityLabel={`View ${a.internship.title}`} onPress={() => openInternship(a.internship.id, 'direct')} />
-            <Button kind="secondary" title={openId === a.id ? 'Hide history' : 'History'} accessibilityLabel={`History of ${a.internship.title}`} aria-expanded={openId === a.id}
+            <Button kind="link" title={openId === a.id ? 'Hide history' : 'History'} accessibilityLabel={`History of ${a.internship.title}`} aria-expanded={openId === a.id}
               onPress={() => setOpenId(openId === a.id ? null : a.id)} />
             {WITHDRAWABLE.includes(a.status) && (
-              <Button kind="secondary" title="Withdraw" accessibilityLabel={`Withdraw from ${a.internship.title}`} busy={busyId === a.id} onPress={() => confirmWithdraw(a)} />
+              <Button kind="link" title="Withdraw" accessibilityLabel={`Withdraw from ${a.internship.title}`} busy={busyId === a.id} onPress={() => confirmWithdraw(a)} />
             )}
           </Row>
         </Card>

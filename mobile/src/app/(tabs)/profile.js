@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 
 import api from '../../api/client'
-import { Button, Card, LoadError, Loading, Screen, Txt } from '../../components/ui'
+import Icon from '../../components/Icon'
+import { Button, Card, IconTile, LoadError, Loading, PageTitle, ProgressBar, Screen, Txt } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 import { useApi } from '../../hooks/useApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
@@ -20,12 +21,12 @@ function names(list, none) {
 function sections(p) {
   const education = [p.degree?.name, p.branch?.name, p.year_of_study && `Year ${p.year_of_study}`, p.cgpa != null && `CGPA ${p.cgpa}`]
   return [
-    { path: '/profile/education', title: 'Education', summary: education.filter(Boolean).join(' · ') || 'Not added yet' },
-    { path: '/profile/skills', title: 'Skills', summary: names(p.skills.map((s) => s.skill.name), 'No skills yet') },
-    { path: '/profile/preferences', title: 'Interests and preferences',
+    { path: '/profile/education', title: 'Education', icon: 'building', tone: 'tint', summary: education.filter(Boolean).join(' · ') || 'Not added yet' },
+    { path: '/profile/skills', title: 'Skills', icon: 'layers', tone: 'missing', summary: names(p.skills.map((s) => s.skill.name), 'No skills yet') },
+    { path: '/profile/preferences', title: 'Interests and preferences', icon: 'target', tone: 'violet',
       summary: `${names(p.interests.map((i) => i.name), 'No interests yet')} · Work mode: ${label(p.work_mode)}` },
-    { path: '/profile/resume', title: 'Resume', summary: p.resume?.original_filename ?? 'No resume uploaded' },
-    { path: '/profile/account', title: 'Account and privacy', summary: 'Privacy policy, delete my account' },
+    { path: '/profile/resume', title: 'Resume', icon: 'doc', tone: 'have', summary: p.resume?.original_filename ?? 'No resume uploaded' },
+    { path: '/profile/account', title: 'Account and privacy', icon: 'lock', tone: 'sky', summary: 'Privacy policy, delete my account' },
   ]
 }
 
@@ -54,25 +55,23 @@ export default function ProfileTab() {
   const { percent, next } = completeness(profile)
   return (
     <Screen onRefresh={reload} refreshing={loading}>
+      <PageTitle title={user?.full_name} note={user?.email} />
       <Card>
-        <Txt size="heading">{user?.full_name}</Txt>
-        <Txt size="small" colour="muted">{user?.email}</Txt>
-        <View accessible accessibilityRole="progressbar" accessibilityLabel="Profile completeness" accessibilityValue={{ min: 0, max: 100, now: percent }}
-          style={{ height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.track }}>
-          <View style={{ height: 8, width: `${percent}%`, backgroundColor: c.accent }} />
-        </View>
-        <Txt size="small" colour="muted">{percent}% complete{next ? ` · Next: ${next}` : ''}</Txt>
+        <Txt size="heading">{percent}% complete</Txt>
+        <ProgressBar percent={percent} label="Profile completeness" />
+        {next && <Txt size="small" colour="muted">Next: {next}</Txt>}
       </Card>
-      <Card style={{ paddingVertical: 4, gap: 0 }}>
+      <Card style={{ paddingVertical: 0, gap: 0 }}>
         {sections(profile).map((s, index) => (
           <Pressable key={s.path} accessibilityRole="button" accessibilityLabel={`${s.title}: ${s.summary}`} onPress={() => router.push(s.path)}
-            style={({ pressed }) => ({ minHeight: 64, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12,
+            style={({ pressed }) => ({ minHeight: 64, paddingVertical: 16, flexDirection: 'row', alignItems: 'center', gap: 16,
               borderTopWidth: index ? 1 : 0, borderColor: c.line, opacity: pressed ? 0.6 : 1 })}>
-            <View style={{ flex: 1 }}>
+            <IconTile icon={s.icon} tone={s.tone} />
+            <View style={{ flex: 1, gap: 4 }}>
               <Txt bold>{s.title}</Txt>
               <Txt size="small" colour="muted" numberOfLines={2}>{s.summary}</Txt>
             </View>
-            <Txt colour="muted">›</Txt>
+            <Icon name="next" size={16} color={c.muted} />
           </Pressable>
         ))}
       </Card>

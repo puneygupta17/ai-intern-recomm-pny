@@ -1,15 +1,14 @@
 /** FR-S-02. Logging in changes `user`, and the root layout then shows the student screens. */
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { View } from 'react-native'
 
-import { Button, Card, ErrorAlert, Field, PasswordField, Screen, SlowNote, Txt } from '../../components/ui'
+import Logo from '../../components/Logo'
+import { Button, Card, ErrorAlert, Field, PageTitle, PasswordField, Screen, SlowNote } from '../../components/ui'
 import { useAuth } from '../../context/AuthContext'
 
 export default function Login() {
   const { login } = useAuth()
-  const insets = useSafeAreaInsets()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
@@ -28,9 +27,9 @@ export default function Login() {
 
   return (
     <Screen>
-      <View style={{ paddingTop: insets.top + 32, gap: 4 }}>
-        <Txt size="title">intern&INTERN</Txt>
-        <Txt colour="muted">Internships in India, matched to your skills.</Txt>
+      <View style={{ paddingTop: 16, gap: 24 }}>
+        <Logo />
+        <PageTitle title="Find internships in India, and see why they fit you." />
       </View>
       <Card title="Log in">
         <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" />

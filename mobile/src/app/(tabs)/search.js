@@ -1,11 +1,12 @@
 /** Search with filters (FR-S-11). Internships the student is not eligible for are shown and labelled (OI-1). */
+import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { View } from 'react-native'
 
 import { ListingCard } from '../../components/internships'
 import Select from '../../components/Select'
 import SkillSearch from '../../components/SkillSearch'
-import { Button, Card, Chip, ErrorAlert, Field, LoadError, Loading, Message, Row, Screen, Txt } from '../../components/ui'
+import { Button, Card, Chip, ErrorAlert, Field, LoadError, Message, PageTitle, Placeholder, Row, Screen, Txt } from '../../components/ui'
 import { useMetaOptions } from '../../hooks/useMetaOptions'
 import { usePagedApi } from '../../hooks/usePagedApi'
 import { useReloadOnFocus } from '../../hooks/useReloadOnFocus'
@@ -40,6 +41,15 @@ export default function Search() {
     setFilters({})
   }
 
+  // "Browse by field" on Home opens this tab with a category; `at` tells a new tap from the last one.
+  const { category, at } = useLocalSearchParams()
+  const [opened, setOpened] = useState(null)
+  if (at && at !== opened) {
+    setOpened(at)
+    clear()
+    setFilters({ category_id: Number(category) })
+  }
+
   async function onToggleSave(listing) {
     setActionError(null)
     try {
@@ -51,14 +61,17 @@ export default function Search() {
   }
 
   const opts = options.data
+  const field = opts?.categories.find((x) => x.id === filters.category_id)?.name
   return (
     <Screen onRefresh={reload} refreshing={Boolean(data) && loading}>
-      <Txt size="small" colour="muted">Internships in India only.</Txt>
+      <PageTitle title="Search" region />
       <Field label="Search title, description or company" value={draft} onChangeText={setDraft} maxLength={100} returnKeyType="search"
         onSubmitEditing={() => update({ q: draft.trim() })} />
-      <Button title="Search" onPress={() => update({ q: draft.trim() })} />
-      <Button kind="secondary" title={`Filters${active > 0 ? ` (${active} active)` : ''} ${open ? '▴' : '▾'}`} accessibilityLabel={`Filters, ${active} active`}
-        aria-expanded={open} onPress={() => setOpen(!open)} />
+      <Row style={{ flexWrap: 'nowrap' }}>
+        <Button title="Search" style={{ flex: 1 }} onPress={() => update({ q: draft.trim() })} />
+        <Button kind="secondary" title={`Filters${active > 0 ? ` (${active})` : ''} ${open ? '▴' : '▾'}`} accessibilityLabel={`Filters, ${active} active`}
+          style={{ flex: 1 }} aria-expanded={open} onPress={() => setOpen(!open)} />
+      </Row>
 
       {open && (
         <Card>
@@ -68,7 +81,7 @@ export default function Search() {
               <Select label="Category" value={filters.category_id} options={named(opts.categories)} onChange={(v) => update({ category_id: v })} />
               <Select label="City" value={filters.city_id} options={named(opts.cities)} onChange={(v) => update({ city_id: v })} />
               {filters.city_id && (
-                <Txt size="tiny" colour="muted">
+                <Txt size="small" colour="muted">
                   Leaves out internships with no city listed, such as some remote ones. One in several cities is found only under the first.
                 </Txt>
               )}
@@ -78,9 +91,9 @@ export default function Search() {
           <Field label="Stipend at least (₹)" keyboardType="number-pad" maxLength={7} value={stipend} onChangeText={(t) => setStipend(t.replace(/\D/g, ''))}
             onEndEditing={() => update({ min_stipend: stipend })} />
           <Select label="Duration at most" value={filters.max_duration} options={DURATIONS} onChange={(v) => update({ max_duration: v })} />
-          <Txt size="tiny" colour="muted">We don’t have stipend or duration for imported postings, so these two filters always include them.</Txt>
+          <Txt size="small" colour="muted">We don’t have stipend or duration for imported postings, so these two filters always include them.</Txt>
           {skill ? (
-            <View style={{ gap: 6 }}>
+            <View style={{ gap: 8 }}>
               <Txt size="small" bold>Requires skill</Txt>
               <Row><Chip selected text={skill.name} accessibilityLabel={`Remove ${skill.name}`} onPress={() => { setSkill(null); update({ skill_id: null }) }} /></Row>
             </View>
@@ -95,10 +108,10 @@ export default function Search() {
       <Select label="Sort" empty={null} options={SORTS} value={filters.sort || 'newest'} onChange={(v) => update({ sort: v })} />
       <ErrorAlert error={actionError} />
       {data && <ErrorAlert error={error} />}
-      {!data && (error ? <LoadError error={error} onRetry={reload} /> : <Loading />)}
+      {!data && (error ? <LoadError error={error} onRetry={reload} /> : <Placeholder />)}
       {data && (
         <>
-          <Txt size="small" colour="muted" accessibilityLiveRegion="polite">{data.total} result{data.total === 1 ? '' : 's'}</Txt>
+          <Txt size="small" colour="muted" accessibilityLiveRegion="polite">{`${data.total} result${data.total === 1 ? '' : 's'}${field ? ` in ${field}` : ''}`}</Txt>
           {data.items.length === 0 && <Message title="No internships match these filters" message="Try removing a filter or searching for something broader." />}
           {data.items.map((l) => <ListingCard key={l.id} listing={l} source="search" onToggleSave={onToggleSave} />)}
           <ErrorAlert error={moreError} />
