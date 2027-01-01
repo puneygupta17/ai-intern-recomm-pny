@@ -11,7 +11,8 @@ services:
     # The home page, not /api/v1/health: that one queries the database, and constant checks would
     # stop Neon from sleeping and use up its free compute hours. The page is served only after start-up.
     healthCheckPath: /
-    autoDeployTrigger: commit    # every push to the main branch goes live
+    # Every push to main goes live. "off" once GitHub Actions deploys after the tests (docs/deploy_render.md).
+    autoDeployTrigger: commit
     envVars:
       - key: DATABASE_URL        # the Neon connection string
         sync: false

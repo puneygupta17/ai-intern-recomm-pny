@@ -1,0 +1,103 @@
+# Every push and pull request: all automated suites. On main, when they pass: deploy to Render, check the live
+# site, and go back to the previous version if the check fails (deploy/release.py; steps in docs/deploy_render.md).
+name: CI
+
+on:
+  push:
+    branches: [main, pny-working-branch]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}  # never stop a deployment half-way
+
+jobs:
+  backend:  # 360+ integration tests: the API against a real PostgreSQL, with the packages of the Render image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine  # the live site's major version; development uses 15
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: intern_rec_test
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U ci" --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://ci:ci-only@localhost:5432/intern_rec_test
+      JWT_SECRET_KEY: only-for-automated-tests
+      IRS_SKIP_MODEL_TESTS: "1"  # the MiniLM model is not downloaded here
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: {python-version: "3.11", cache: pip, cache-dependency-path: "**/requirements*.txt"}
+      - run: |
+          grep -vE '^(torch|sentence-transformers)==' ml/requirements.txt > "$RUNNER_TEMP/ml.txt"
+          pip install -r "$RUNNER_TEMP/ml.txt" -r backend/requirements-dev.txt -c deploy/constraints.txt
+          pip install --no-deps -e ml -e backend
+      - name: PostgreSQL 18 tools, for the backup test
+        run: |
+          sudo apt-get update -q && sudo apt-get install -qy postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -qy postgresql-client-18
+          echo /usr/lib/postgresql/18/bin >> "$GITHUB_PATH"
+      - run: ruff check ml backend tests qa deploy
+      - run: python -m pytest -q
+        working-directory: backend
+      - run: python -m pytest -q deploy/tests
+
+  recommender:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: {python-version: "3.11", cache: pip, cache-dependency-path: "**/requirements*.txt"}
+      - run: |
+          pip install "$(grep '^torch==' ml/requirements.txt)" --index-url https://download.pytorch.org/whl/cpu
+          pip install -r ml/requirements-dev.txt
+          pip install --no-deps -e ml
+      - run: python -m pytest -q
+        working-directory: ml
+        env: {HF_HUB_OFFLINE: "1"}
+
+  web-and-app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        folder: [frontend, mobile]
+    defaults:
+      run:
+        working-directory: ${{ matrix.folder }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with: {node-version: 22.23.5, cache: npm, cache-dependency-path: "${{ matrix.folder }}/package-lock.json"}
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - if: matrix.folder == 'frontend'
+        run: npm run build
+
+  release:
+    needs: [backend, recommender, web-and-app]
+    # Does nothing until the repository variable RENDER_SERVICE_ID exists (docs/deploy_render.md)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.RENDER_SERVICE_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: {persist-credentials: false, fetch-depth: 0}  # all commits, to see whether migrations changed
+      - run: python3 deploy/release.py
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          SITE_URL: https://intern-and-intern.onrender.com
